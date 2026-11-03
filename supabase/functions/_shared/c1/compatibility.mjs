@@ -54,7 +54,8 @@ export async function verifyIdentityBackup(input, cryptoConfig) {
     for (const r of backup.requests) {
       if (!object(r) || typeof r.id !== 'string' || !uuid.test(r.id) || records.has(r.id)
           || typeof r.ic_protected !== 'boolean' || typeof r.creation_tracked !== 'boolean'
-          || typeof r.patient_ic !== 'string') return fail();
+          || typeof r.patient_ic !== 'string'
+          || (Object.hasOwn(r, 'is_cancer') && typeof r.is_cancer !== 'boolean')) return fail();
       records.set(r.id, r);
     }
     for (const i of backup.identities) {

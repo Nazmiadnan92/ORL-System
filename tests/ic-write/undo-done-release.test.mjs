@@ -82,29 +82,16 @@ test('068 installer classifies only exact boolean presence metadata; installed s
  assert.doesNotMatch(installedBranch,/pg_dump|pg_restore|-f \$migration/);
 });
 
-test('068 Edge manifest pins every current actual input and every transitive source import',()=>{
- const manifest=JSON.parse(read('security/release/edge-068-inputs.json')),deploy=normalize(read('security/release/deploy-edge-068.ps1'));
+test('historical 068 Edge manifest stays immutable and differs from current 072 code',()=>{
+ const text=normalize(read('security/release/edge-068-inputs.json')),manifest=JSON.parse(text),deploy=normalize(read('security/release/deploy-edge-068.ps1'));
+ const expected='756B3C5F617386783993636631EEFF6BD8E05C916FC9C596DC117F9DA3232294';
+ assert.equal(digest(text),expected);assert.ok(deploy.includes(expected));
  assert.equal(manifest.format,'ORL-068-EDGE-INPUTS');assert.equal(manifest.normalization,'UTF8-NO-BOM-LF');
  assert.equal(manifest.project_ref,'imrfmilqehcrvassuvuw');assert.equal(manifest.function,'ic-requests');
  assert.equal(manifest.files.length,14);assert.equal(new Set(manifest.files.map(x=>x.path)).size,14);
- assert.ok(deploy.includes(digest(normalize(read('security/release/edge-068-inputs.json')))),'manifest itself must be pinned');
- const known=new Set(manifest.files.map(x=>x.path));
- const walk=p=>readdirSync(file(p),{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(p+'/'+x.name):[p+'/'+x.name]);
- assert.deepEqual([...known].sort(),['supabase/config.toml',...walk('supabase/functions/_shared'),...walk('supabase/functions/ic-requests')].sort());
- for(const entry of manifest.files){
-  assert.match(entry.sha256,/^[A-F0-9]{64}$/);const contents=read(entry.path);
-  assert.equal(digest(normalize(contents)),entry.sha256,entry.path);
-  assert.equal(digest(normalize(contents.replace(/\r?\n/g,'\r\n'))),entry.sha256,'Windows line endings must not affect normalized pin');
-  for(const match of contents.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)){
-   assert.ok(match[1].startsWith('.'),'Remote/package imports need separate review');
-   const imported=new URL(match[1],file(entry.path));
-   const path=fileURLToPath(imported).slice(fileURLToPath(root).length).replaceAll('\\','/');
-   assert.ok(known.has(path),'Unpinned imported source: '+path);
-  }
- }
- assert.doesNotMatch(deploy,/docs\//);assert.doesNotMatch(deploy,/Get-FileHash|secrets\s+(?:list|set|unset)|pg_dump|pg_restore/);
+ assert.ok(manifest.files.some(f=>digest(normalize(read(f.path)))!==f.sha256),'Do not repin 068 to newer sources.');
  assert.match(deploy,/Unreviewed Deno configuration/);assert.match(deploy,/Compare-Object \(\$known/);
- assert.doesNotMatch(deploy,/PENDING_REVIEWED_/);
+ assert.doesNotMatch(deploy,/Get-FileHash|secrets\s+(?:list|set|unset)|pg_dump|pg_restore/);
 });
 
 test('068 Edge release requires fresh exact sanitized installation evidence, project, pinned CLI and separate explicit confirmation',()=>{
@@ -172,7 +159,7 @@ test('068 report verifier rejects stale, wrong-project, mismatched, missing and 
  }
 });
 
-test('068 manifest validator accepts reviewed current input without invoking CLI or reading private reports',t=>{
+test('068 validator rejects changed 072 sources without invoking CLI or reading private reports',t=>{
  const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
  const deploy=normalize(read('security/release/deploy-edge-068.ps1'));
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Get-VerifiedInstallReport'));
@@ -181,6 +168,6 @@ test('068 manifest validator accepts reviewed current input without invoking CLI
   ';$manifestFile='+quote(fileURLToPath(file('security/release/edge-068-inputs.json')))+
   ";$manifestHash='"+digest(normalize(read('security/release/edge-068-inputs.json')))+"';$orlProjectRef='imrfmilqehcrvassuvuw';"+
   "$migrationHash='"+digest(readFileSync(file(migrationPath)))+"';$auditHash='"+digest(readFileSync(file(auditPath)))+
-  "';Test-ReviewedEdgeInputs;'VALID_REVIEWED_INPUTS'";
- assert.equal(execFileSync(pwsh,['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000}).trim(),'VALID_REVIEWED_INPUTS');
+  "';try{Test-ReviewedEdgeInputs;'UNEXPECTED'}catch{if($_.Exception.Message -like 'Reviewed Edge input changed:*'){'REJECTED_SUPERSEDED_INPUTS'}else{throw}}";
+ assert.equal(execFileSync(pwsh,['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000}).trim(),'REJECTED_SUPERSEDED_INPUTS');
 });

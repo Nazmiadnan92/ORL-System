@@ -32,3 +32,5 @@
 /security/release/audit-day-notes.sql text eol=lf
 /supabase/071_pending_request_assignment.sql text eol=lf
 /security/release/audit-pending-assignment.sql text eol=lf
+/supabase/072_cancer_case_flag.sql text eol=lf
+/security/release/audit-cancer-case.sql text eol=lf

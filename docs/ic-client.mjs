@@ -77,6 +77,7 @@ const generationUuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a
 const pastFields=['patient_name','mrn','age','age_months','diagnosis','surgery','doctor','specialist','sub_specialty','phone','remark','patient_ic'];
 const pastStatuses=['DRAFT','CONFIRMED','PENDING REVIEW','APPROVED','REJECTED','SCHEDULED','CANCELLED','COMPLETED'];
 const pastObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const hasCancerFlag=data=>pastObject(data)&&Object.prototype.hasOwnProperty.call(data,'is_cancer');
 const pastTimestamp=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value));
 function validPastView(view,slot){
  if(!pastObject(view)||view.slot_id!==slot||![view.slot_id,view.session_id,view.generation].every(generationUuid)
@@ -87,6 +88,7 @@ function validPastView(view,slot){
  if(view.mode==='ADD')return view.request_id===null&&view.request_status===null&&view.expected_version===null&&view.patient===null
   &&['AVAILABLE','CLOSED'].includes(view.slot_status)&&!view.ot_hold&&view.postpone_count===0;
  if(!generationUuid(view.request_id)||!pastTimestamp(view.expected_version)||!pastStatuses.includes(view.request_status)||!pastObject(view.patient))return false;
+ if(hasCancerFlag(view.patient)&&typeof view.patient.is_cancer!=='boolean')return false;
  if(!pastFields.every(key=>key==='age'||key==='age_months'?view.patient[key]===null||Number.isInteger(view.patient[key])&&view.patient[key]>=0&&view.patient[key]<=(key==='age'?130:11):typeof view.patient[key]==='string'))return false;
  return /^(?:|\d{6}-\*{2}-\*{4}|\*{6}-\*{2}-\d{4}|\*{4,8}[A-Za-z0-9]{4}|\*{4})$/.test(view.patient.patient_ic);
 }
@@ -211,7 +213,7 @@ export function createIcRpcRouter({ send, legacy, session, creation }) {
       if(!owner||args.p_session_token!==owner)throw Error('Please sign in again.');
       if(!pastObject(c)||pastIssued.get(c)!==owner||pastUsed.has(c)||!generationUuid(args.p_request_id)
         ||(c.mode==='EDIT'&&args.p_request_id!==c.request_id)||!pastObject(data)||JSON.stringify(data).length>16384
-        ||!Object.entries(data).every(([key,value])=>pastFields.includes(key)&&typeof value==='string')
+        ||!Object.entries(data).every(([key,value])=>key==='is_cancer'?typeof value==='boolean':pastFields.includes(key)&&typeof value==='string')
         ||!['KEEP','SET'].includes(args.p_ic_mode)||(c.mode==='ADD'&&args.p_ic_mode!=='SET')
         ||(args.p_ic_mode==='KEEP'?Object.prototype.hasOwnProperty.call(data,'patient_ic'):typeof data.patient_ic!=='string'||/[*•]/.test(data.patient_ic))
         ||typeof args.p_reason!=='string'||!args.p_reason.trim()||args.p_reason.length>2000
@@ -429,6 +431,7 @@ export function createIcRpcRouter({ send, legacy, session, creation }) {
     if (!session() || args.p_session_token !== session()) throw new Error('Please sign in again.');
     if (name === 'orl_create_request') {
       if (!creation) throw new Error('Save recovery is not configured. Nothing was submitted.');
+      if (hasCancerFlag(args.p_data) && typeof args.p_data.is_cancer !== 'boolean') throw new Error('Review the Cancer case selection.');
       return creation.create(args.p_data);
     }
     if (name === 'orl_db_remove_patient') {
@@ -456,6 +459,9 @@ export function createIcRpcRouter({ send, legacy, session, creation }) {
       return (await send('BACKUP_RESTORE', { password: args.p_password, backup: args.p_backup })).result;
     }
     if (!['KEEP', 'SET'].includes(args.p_ic_mode)) throw new Error('IC field is not ready. Reopen the form.');
+    if (hasCancerFlag(args.p_data) && (typeof args.p_data.is_cancer !== 'boolean'
+        || name !== 'orl_edit_scheduled_request_checked' || args.p_action !== 'CONFIRM'))
+      throw new Error('Save the Cancer case change with Confirm before moving or cancelling the case.');
     if(!generationUuid(args.p_generation))throw new Error('Reload the schedule and reopen this form.');
     if(typeof args.p_expected_version!=='string'||!args.p_expected_version||args.p_expected_version.length>64)
       throw new Error('The patient record version is missing. Reload the schedule and reopen this form.');

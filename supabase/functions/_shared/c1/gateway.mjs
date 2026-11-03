@@ -16,7 +16,7 @@ const fields = new Set(['patient_ic', 'age', 'age_months', 'mrn', 'patient_name'
   'doctor', 'specialist', 'sub_specialty', 'phone', 'remark', 'cancel_reason', 'postpone_count']);
 const exact = (body, keys) => Object.keys(body).sort().join(',') === [...keys].sort().join(',');
 const validData = data => object(data) && JSON.stringify(data).length <= 16384
-  && Object.entries(data).every(([key, value]) => fields.has(key) && typeof value === 'string');
+  && Object.entries(data).every(([key, value]) => key === 'is_cancer' ? typeof value === 'boolean' : fields.has(key) && typeof value === 'string');
 const password = value => typeof value === 'string' && value.length > 0 && value.length <= 1024;
 
 export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, rateLimit }) {
@@ -296,7 +296,8 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
       if (!exact(body, ['operation', 'request_id', 'generation', 'data'])) return reply(400, { error: 'Invalid creation request.' });
       // Reuse the tested creation handler; SQL still revalidates the session at commit.
       return createIcRequestHandler({ enabled: true, origins, authorize: async () => true,
-        cryptoConfig, commit: args => rpc('orl_ic_c1_create', args) })(new Request(request.url, {
+        // A flagged write must not reach an older procedure that could ignore it.
+        cryptoConfig, commit: args => rpc(Object.hasOwn(args.p_data, 'is_cancer') ? 'orl_ic_c1_create_072' : 'orl_ic_c1_create', args) })(new Request(request.url, {
         method: 'POST', headers: request.headers,
         body: JSON.stringify({ request_id: body.request_id, generation: body.generation, data: body.data }),
       }));
@@ -395,6 +396,9 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
           || (body.operation === 'EDIT' && !['CONFIRM', 'CANCEL'].includes(body.action)))
         return reply(400, { error: 'Invalid slot update.' });
       if (body.ic_mode === 'SET' && actor.role === 'STAFF') return reply(403, { error: 'IC changes require Admin or Webmaster.' });
+      const editsCancer = Object.hasOwn(body.data, 'is_cancer');
+      if (editsCancer && (body.operation !== 'EDIT' || body.action !== 'CONFIRM'))
+        return reply(400, { error: 'Save the Cancer case change with Confirm before moving or cancelling the case.' });
       if (Object.hasOwn(body.data, 'postpone_count')) {
         if (actor.role !== 'WEBMASTER') return reply(403, { error: 'Postpone count requires Webmaster.' });
         if (body.operation !== 'EDIT' || !/^[0-9]{1,3}$/.test(body.data.postpone_count))
@@ -405,7 +409,7 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
         requestId: body.expected_request.toLowerCase(), cryptoConfig: body.ic_mode === 'SET' ? cryptoConfig() : undefined }); }
       catch { return reply(400, { error: 'IC change could not be verified. Nothing submitted.' }); }
       try {
-        const result = await rpc('orl_ic_c1_mutate', { p_session_token: token, p_operation: body.operation,
+        const result = await rpc(editsCancer ? 'orl_ic_c1_mutate_072' : 'orl_ic_c1_mutate', { p_session_token: token, p_operation: body.operation,
           p_from_slot: body.from_slot, p_to_slot: body.to_slot || null, p_expected_request: body.expected_request,
           p_data: change.data, p_action: body.action || null, p_reason: body.reason || '', p_ic_mode: body.ic_mode,
           p_envelope: change.envelope, p_search: change.search, p_generation: body.generation,

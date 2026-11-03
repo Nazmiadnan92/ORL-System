@@ -7,7 +7,8 @@ const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Nu
 const exact=(value,keys)=>object(value)&&Object.keys(value).sort().join(',')===[...keys].sort().join(',');
 const clinical=['patient_name','mrn','age','age_months','diagnosis','surgery','doctor','specialist','sub_specialty','phone','remark','patient_ic'];
 const states=['DRAFT','CONFIRMED','PENDING REVIEW','APPROVED','REJECTED','SCHEDULED','CANCELLED','COMPLETED'];
-const validData=value=>object(value)&&JSON.stringify(value).length<=16384&&Object.entries(value).every(([key,text])=>clinical.includes(key)&&typeof text==='string');
+const validData=value=>object(value)&&JSON.stringify(value).length<=16384&&Object.entries(value).every(([key,field])=>
+ key==='is_cancer'?typeof field==='boolean':clinical.includes(key)&&typeof field==='string');
 const password=value=>typeof value==='string'&&value.length>0&&value.length<=1024;
 const snapshot=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
 function safeView(value,slotId){
@@ -24,11 +25,13 @@ function safeView(value,slotId){
   for(const key of clinical){const field=value.patient[key];if(key==='age'||key==='age_months'){
    if(field!==null&&(!Number.isInteger(field)||field<0||field>(key==='age'?130:11)))throw Error('Invalid age');
   }else if(typeof field!=='string')throw Error('Invalid patient field')}
+  if(Object.hasOwn(value.patient,'is_cancer')&&typeof value.patient.is_cancer!=='boolean')throw Error('Invalid case flag');
   if(maskIdentityDisplay(value.patient.patient_ic)!==value.patient.patient_ic)throw Error('Unmasked patient identity');
  }
  // Release display fields only, never extra database/envelope fields.
  return Object.fromEntries(['mode','slot_id','session_id','ot_date','slot_type','slot_number','slot_status','session_status','request_id','request_status','ot_hold','postpone_count','generation','expected_version','snapshot'].map(key=>[key,value[key]]).concat([
-  ['patient',value.patient===null?null:Object.fromEntries(clinical.map(key=>[key,value.patient[key]]))]
+  ['patient',value.patient===null?null:{...Object.fromEntries(clinical.map(key=>[key,value.patient[key]])),
+    ...(Object.hasOwn(value.patient,'is_cancer')?{is_cancer:value.patient.is_cancer}:{})}]
  ]));
 }
 export async function handlePastCase({body,actor,token,rpc,cryptoConfig,reply}){
@@ -52,7 +55,7 @@ export async function handlePastCase({body,actor,token,rpc,cryptoConfig,reply}){
  try{change=await prepareIdentityChange({mode:body.ic_mode,data:body.data,requestId:body.request_id.toLowerCase(),cryptoConfig:body.ic_mode==='SET'?cryptoConfig():undefined})}
  catch{return reply(400,{error:'IC / Passport protection failed. No historical record was submitted.'})}
  try{
-  const result=await rpc('orl_ic_past_case_save',{p_session_token:token,p_password:body.password,p_mode:body.mode,
+  const result=await rpc(Object.hasOwn(change.data,'is_cancer')?'orl_ic_past_case_save_072':'orl_ic_past_case_save',{p_session_token:token,p_password:body.password,p_mode:body.mode,
    p_slot_id:body.slot_id,p_request_id:body.request_id,p_data:change.data,p_reason:body.reason,p_ic_mode:body.ic_mode,
    p_envelope:change.envelope,p_search:change.search,p_generation:body.generation,p_snapshot:body.snapshot,p_expected_version:body.expected_version});
   if(!object(result)||result.request_id!==body.request_id||result.slot_id!==body.slot_id||result.mode!==body.mode

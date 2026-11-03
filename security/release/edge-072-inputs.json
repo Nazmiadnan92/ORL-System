@@ -1,0 +1,64 @@
+{
+  "format": "ORL-072-EDGE-INPUTS",
+  "normalization": "UTF8-NO-BOM-LF",
+  "project_ref": "imrfmilqehcrvassuvuw",
+  "function": "ic-requests",
+  "files": [
+    {
+      "path": "supabase/config.toml",
+      "sha256": "68CE70E496F4CA828A9108C45D65039CE099669F7A42AF96334E6F5381670A40"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/backend.mjs",
+      "sha256": "59DC650AAD3B1E6772B57180E29C57922E018905713B25B29D4270F5C7F9AC4E"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/c2-maintenance.mjs",
+      "sha256": "BDB31D63D424A28E8D05D19228687F81B61652300FAEB630194D71B1794A9032"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/c3-reveal.mjs",
+      "sha256": "6C5C90F9C4FC382C0F892E826077986A91D0DCA09FD5CD1ADB16450AC8BC58EF"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/compatibility.mjs",
+      "sha256": "4DC3648CEBFE5DDD5BA170B85D7D71E27A0E70F007A0C037F7BF511D5EE4734C"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/controls.mjs",
+      "sha256": "997065930355923D0C93FFFB1C1D08836BDD9C431F4AC5F779C01789C297DD2E"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/gateway.mjs",
+      "sha256": "F6FBCCED8D9045A42AE1781C48E4BE108924C7528BD97D08DC18723E20D0B50D"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/handler.mjs",
+      "sha256": "66EF545993813E6D5A7BBB56A5619C8A1E835D7D070EC991D0B8D74A1BAB02AE"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/legacy-backup.mjs",
+      "sha256": "03A197B760A06140DBE3E832649B30E346F9BE1DBC945C5005E85FDF19550621"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/ot-export.mjs",
+      "sha256": "F68DF69CABA91D1C5F9EC29591726FF7B5C23C6A84EA3CE48577A3AFE393B75B"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/past-cases.mjs",
+      "sha256": "2782E3738FB9226DBFD653311662E50FD6E563E2680E61E987C5F1F41999FECC"
+    },
+    {
+      "path": "supabase/functions/_shared/c1/runtime-policy.mjs",
+      "sha256": "4140E6C9F09E402DA64920AFC891FB1CCB54EB90A995F53A00C607A85E5C3D70"
+    },
+    {
+      "path": "supabase/functions/_shared/ic-crypto.mjs",
+      "sha256": "1D98FFA55F03D5AC570DE894741DC78EACFD173EE697E0AC7288E5B77F96DC82"
+    },
+    {
+      "path": "supabase/functions/ic-requests/index.ts",
+      "sha256": "3DADC93CCF82F1100F447C97E4406DEFE930DE04B2309E87667FA27130286E20"
+    }
+  ]
+}

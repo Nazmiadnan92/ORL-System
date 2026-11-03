@@ -8,8 +8,8 @@ const app = readFileSync(new URL('../../docs/app.js', import.meta.url), 'utf8');
 const dateHelpers=readFileSync(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8').split('function refreshPastOtCards')[0];
 const helpers = app.slice(app.indexOf('let protectedIcClientPromise;'), app.indexOf('function toast('));
 const active = name => {
-  if(name==='completePostpone'){
-    const start=app.lastIndexOf('async function completePostpone('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
+  if(name==='completePostpone'||name==='editSlot'){
+    const start=app.lastIndexOf((name==='completePostpone'?'async ':'')+'function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
     return end<0?rest:rest.slice(0,end);
   }
   return app.split(/\r?\n/).filter(line =>
@@ -320,7 +320,7 @@ function harness({ enabled = true, role = 'ADMIN' } = {}) {
     route: client.createIcRpcRouter({ session: () => session, send, legacy }) };
   const ctx = vm.createContext({
     cfg: { icProtectionEnabled: enabled }, token: session, user: { role },
-    window: { _schedule: [{ ot_date: '2026-11-01', slots: [record] }], _scheduleYM: { year: 2026, month: 11 } },
+    window: { _schedule: [{ ot_date: `${new Date().getUTCFullYear()+1}-11-01`, slots: [record] }], _scheduleYM: { year: new Date().getUTCFullYear()+1, month: 11 } },
     $: selector => {
       const field = selector.match(/^#(\w+) \[name="(\w+)"\]$/);
       if (field) return forms[field[1]].elements[field[2]];

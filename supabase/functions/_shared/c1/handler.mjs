@@ -69,7 +69,8 @@ export function createIcRequestHandler({ enabled = false, origins, authorize, co
           || typeof body.request_id !== 'string' || !uuid.test(body.request_id) || !object(body.data))
         throw new Error('Invalid input');
       for (const [key, value] of Object.entries(body.data)) {
-        if (!fields.has(key) || (typeof value !== 'string' && !(key === 'allow_duplicate' && typeof value === 'boolean')))
+        if (key === 'is_cancer' ? typeof value !== 'boolean'
+            : !fields.has(key) || (typeof value !== 'string' && !(key === 'allow_duplicate' && typeof value === 'boolean')))
           throw new Error('Invalid input');
       }
       requestId = body.request_id.toLowerCase();
