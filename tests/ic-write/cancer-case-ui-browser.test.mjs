@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 // Load the shipped HTML and scripts in their real order. Only synthetic assets and
 // mocked responses are served; not even the checked-in public connection config is loaded.
-test('real ORL pages: reversible case flag on both entry paths and permitted edits; badge only under diagnosis', async () => {
+test('real ORL pages: reversible case flag on both entry paths and permitted edits; badge below IC in the patient cell', async () => {
   const { chromium } = await import(pathToFileURL(resolve(dirname(process.execPath), '../node_modules/playwright/index.mjs')));
   const browser = await chromium.launch({executablePath:'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',headless:true});
   try {
@@ -85,18 +85,27 @@ test('real ORL pages: reversible case flag on both entry paths and permitted edi
     }
     await page.evaluate(()=>{
       closeModal();user.role='STAFF';row.is_cancer=true;
-      $('#content').innerHTML='<div id="flagged">'+slotCard(row,day,false)+'</div><div id="unflagged">'+
+      const heldCase={...row,patient_ic:'990101-**-****',postpone_count:2,ot_hold:true};
+      $('#content').innerHTML='<div id="flagged">'+slotCard(heldCase,day,false)+'</div><div id="unflagged">'+
         [false,'true',null,undefined].map(is_cancer=>slotCard({...row,diagnosis:'Cancer in text only',is_cancer},day,false)).join('')+
         slotCard({...row,patient_name:null,request_id:null,status:'AVAILABLE'},day,false)+'</div>';
     });
     const badge=page.locator('.slot-cancer-flag');
     assert.equal(await badge.count(),1);assert.equal(await badge.textContent(),'CANCER');
-    assert.equal(await badge.evaluate(el=>el.closest('[data-label]').dataset.label),'Diagnosis');
-    assert.match(await page.locator('#flagged [data-label="Slot / Status"]').innerText(),/CONFIRMED/);
+    assert.equal(await badge.evaluate(el=>el.closest('[data-label]').dataset.label),'Patient / MRN / IC / Postpone');
+    assert.equal(await page.locator('[data-label="Diagnosis"] .slot-cancer-flag').count(),0);
+    assert.match(await page.locator('#flagged [data-label="Slot / Status"]').innerText(),/OT HOLD/);
+    assert.match(await page.locator('#unflagged [data-label="Slot / Status"]').first().innerText(),/CONFIRMED/);
     for(const width of [1280,390]){
       await page.setViewportSize({width,height:900});
-      const paint=await badge.evaluate(el=>({color:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor,precededByBreak:el.previousElementSibling?.tagName==='BR'}));
-      assert.deepEqual(paint,{color:'rgb(146, 28, 41)',bg:'rgb(254, 226, 226)',precededByBreak:true});
+      const layout=await badge.evaluate(el=>{
+        const cell=el.closest('.slot-cell'),identity=cell.querySelector('small'),box=el.getBoundingClientRect();
+        return {color:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor,
+          ic:identity.textContent.includes('IC: 990101-**-****'),belowIc:box.top>=identity.getBoundingClientRect().bottom,
+          beforePostpone:box.bottom<=cell.querySelector('.patient-postpone').getBoundingClientRect().top,
+          beforeHold:box.bottom<=cell.querySelector('.hold-reason').getBoundingClientRect().top};
+      });
+      assert.deepEqual(layout,{color:'rgb(146, 28, 41)',bg:'rgb(254, 226, 226)',ic:true,belowIc:true,beforePostpone:true,beforeHold:true});
     }
     await page.evaluate(async()=>{user.role='WEBMASTER';row.is_cancer=true;calls.length=0;await openPastCase(sid)});
     assert.equal(await checkbox.isChecked(),true);await checkbox.uncheck();
