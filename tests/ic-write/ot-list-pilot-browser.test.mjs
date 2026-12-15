@@ -100,8 +100,13 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.equal(await printPage.title(),'OT List · A4 Landscape');
     assert.match(await printPage.locator('.ot-pilot-paper').innerText(),/0800H-0930H/);
     assert.equal(await printPage.locator('.ot-pilot-paper button').count(),0);
+    assert.match(await printPage.locator('.ot-pilot-paper footer').innerText(),/Ketua Jabatan ORL & Pakar Perunding ORL/);
+    const header=printPage.locator('.ot-pilot-paper header');
+    const [left,title,right]=await Promise.all([header.locator('img').first().boundingBox(),header.locator('div').boundingBox(),header.locator('img').last().boundingBox()]);
+    assert.ok(left&&title&&right&&title.x-left.x-left.width<75&&right.x-title.x-title.width<65,'The logos flank the title group');
+    assert.match(await printPage.locator('style').textContent(),/@page\{size:297mm 210mm;margin:0\}/);
     for(const preferCSSPageSize of [true,false]){
-      const pdf=(await printPage.pdf({format:'A4',landscape:false,preferCSSPageSize})).toString('latin1');
+      const pdf=(await printPage.pdf({format:'A4',landscape:false,preferCSSPageSize,displayHeaderFooter:true})).toString('latin1');
       assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
       const box=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
       assert.ok(box&&Math.abs(Number(box[1])-841.89)<1&&Math.abs(Number(box[2])-595.28)<1,JSON.stringify(box));
