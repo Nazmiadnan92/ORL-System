@@ -9,8 +9,10 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   try{
     const page=await browser.newPage({viewport:{width:1280,height:900}});
-    await page.addInitScript(()=>{window.print=()=>{}});
-    await page.route('https://pilot.test/**',route=>route.fulfill({contentType:'text/html',body:'<main id="buttons"></main><div id="modal" hidden><div id="modalBody"></div></div>'}));
+    const context=page.context();
+    await context.addInitScript(()=>{window.print=()=>{}});
+    await context.route('https://pilot.test/**',route=>route.fulfill({contentType:'text/html',body:'<main id="buttons"></main><div id="modal" hidden><div id="modalBody"></div></div>'}));
+    await context.route('https://pilot.test/assets/*.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8YQAAAAASUVORK5CYII=','base64')}));
     await page.goto('https://pilot.test/');
     await page.evaluate(()=>{
       window.$=s=>document.querySelector(s);window.token='synthetic-session';window.user={role:'WEBMASTER'};
@@ -89,20 +91,27 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.match(preview,/0800H-0930H\s+GA/);
     assert.doesNotMatch(preview,/010203041234|Held patient/);
     assert.equal(await page.evaluate(()=>patient.remark),'Original clinical remark');
-    await pilot.getByRole('button',{name:'Print A4 Landscape'}).click();
-    const frame=page.locator('iframe[title="OT List print preview"]');
-    await frame.waitFor({state:'attached'});
-    await page.waitForFunction(()=>document.querySelector('iframe[title="OT List print preview"]')?.contentDocument?.querySelector('.ot-pilot-paper')?.style.zoom);
-    const printPage=await browser.newPage();
-    await printPage.route('https://pilot.test/**',route=>route.abort());
-    await printPage.setContent(await frame.evaluate(element=>element.contentDocument.documentElement.outerHTML));
-    const pdf=(await printPage.pdf({preferCSSPageSize:true})).toString('latin1');
-    assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
-    assert.match(pdf,/\/MediaBox\s*\[0 0 841\.[\d]+ 594\.[\d]+\]/);
+    const printButton=pilot.getByRole('button',{name:'Print A4 Landscape'});
+    const [printPage]=await Promise.all([context.waitForEvent('page'),printButton.click()]);
+    await assert.doesNotReject(async()=>{
+      try{await printPage.locator('#printOtPage:not(:disabled)').waitFor({timeout:5000})}
+      catch(error){throw Error(`${await pilot.locator('[role="status"]').innerText()} · ${await printPage.title()} · ${String(error)}`)}
+    });
+    assert.equal(await printPage.title(),'OT List · A4 Landscape');
+    assert.match(await printPage.locator('.ot-pilot-paper').innerText(),/0800H-0930H/);
+    assert.equal(await printPage.locator('.ot-pilot-paper button').count(),0);
+    for(const preferCSSPageSize of [true,false]){
+      const pdf=(await printPage.pdf({format:'A4',landscape:false,preferCSSPageSize})).toString('latin1');
+      assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
+      const box=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
+      assert.ok(box&&Math.abs(Number(box[1])-841.89)<1&&Math.abs(Number(box[2])-595.28)<1,JSON.stringify(box));
+    }
     await printPage.close();
     await page.evaluate(()=>{day.slots.forEach(slot=>{slot.ot_hold=true})});
-    await pilot.getByRole('button',{name:'Print A4 Landscape'}).click();
+    const [emptyPrint]=await Promise.all([context.waitForEvent('page'),printButton.click()]);
     await pilot.getByText('No patients on this OT List.',{exact:true}).waitFor();
+    await emptyPrint.getByText('No patients on this OT List.',{exact:true}).waitFor();
+    await emptyPrint.close();
     assert.equal(await page.evaluate(()=>writes.length),2);
   }finally{await browser.close()}
 });

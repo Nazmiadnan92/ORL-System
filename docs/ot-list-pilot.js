@@ -32,19 +32,27 @@
     return `<article class="ot-pilot-paper"><header><img src="${logos[0]}" alt="Hospital Sultanah Bahiyah"><div>JABATAN OTORINOLARINGOLOGI, HOSPITAL SULTANAH<br>BAHIYAH, ALOR SETAR, KEDAH.<br>PEMBEDAHAN : DEWAN BEDAH UTAMA - OR 2<br>TARIKH: ${esc(formatOtDocumentDate(session.ot_date))}.</div><img src="${logos[1]}" alt="ORL"><div class="ot-pilot-surgeons">PAKAR BEDAH: ${esc(names.slice(0,5).join(', '))}${names.length>5?',<br>'+esc(names.slice(5).join(', ')):''}</div></header><div class="ot-pilot-meta"><b>${note?'REMARK OT: '+esc(note):''}</b><b>PARAMEDIK : ${esc(draft.paramedic||'')}</b></div><table><colgroup>${colgroup}</colgroup><thead>${tableHeader}</thead><tbody>${rows(session,draft,interactive)||'<tr><td colspan="10">No patients on this OT List.</td></tr>'}</tbody></table><footer><strong>${newer?'(DR MOHD ZAMBRI BIN IBRAHIM)':'(DR MOHD AYZAM BIN HJ AHMAD)'}</strong>${newer?'Perakuan Amalan Perubatan: 35301':'Perakuan Pendaftaran: 38861'}<br>Ketua Jabatan ORL${newer?'':' &amp; Pakar Perunding ORL'}<br>Hospital Sultanah Bahiyah, Alor Setar, Kedah.</footer></article>`;
   }
   const paperCss=`.ot-pilot-paper{color:#000;font:14pt/20pt Arial,sans-serif;background:#fff}.ot-pilot-paper header{display:grid;grid-template-columns:100px 1fr 72px;gap:3px 12px;align-items:start;text-align:center;font-weight:bold;padding:5px 0}.ot-pilot-paper header img{max-width:100%;max-height:60px;margin:auto}.ot-pilot-surgeons{grid-column:1/-1}.ot-pilot-meta{display:flex;justify-content:space-between;gap:14px;padding:3px 0 4px}.ot-pilot-meta b:first-child{white-space:pre-wrap;overflow-wrap:anywhere}.ot-pilot-meta b:last-child{white-space:nowrap;margin-left:auto}.ot-pilot-paper table{border:1px solid #000;width:100%;border-collapse:collapse;table-layout:fixed}.ot-pilot-paper :is(td,th){border:1px solid #000;padding:0 4px;vertical-align:middle;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;background:#fff}.ot-pilot-paper thead{border-bottom:2px solid #000}.ot-pilot-paper thead th{border-top:0;border-bottom:0;padding-block:0;height:20pt;line-height:1.15}.ot-pilot-paper thead tr:first-child th:nth-child(2),.ot-pilot-paper thead tr:nth-child(n+2) th:first-child{text-align:left}.ot-pilot-paper tbody td{height:120pt}.ot-pilot-paper tbody :is(.ot-pilot-patient,.ot-pilot-ward,.ot-pilot-period,.ot-pilot-team-list){vertical-align:top}.ot-pilot-paper td.ot-pilot-patient{text-align:left}.ot-pilot-name{min-height:40pt}.ot-pilot-ward>div,.ot-pilot-period>div{min-height:20pt}.ot-pilot-ward>div{min-height:40pt}.ot-pilot-period>div:first-child{min-height:40pt}.ot-pilot-patient button{margin-top:4px}.ot-pilot-paper tbody tr{break-inside:avoid}.ot-pilot-paper footer{margin-top:19px;margin-left:3%;break-inside:avoid}.ot-pilot-paper footer strong{border-top:1px solid;display:block;width:max-content;padding-top:3px}`;
-  function printSheet(html){
-    const frame=document.createElement('iframe');
-    frame.title='OT List print preview';frame.style.cssText='position:fixed;width:277mm;height:190mm;left:-200vw;top:0;border:0';
-    frame.onload=()=>{
-      const view=frame.contentWindow,document=frame.contentDocument,content=document.querySelector('.ot-pilot-paper');
-      const pxHeight=190*96/25.4;
-      const scale=Math.min(1,pxHeight/Math.max(content.scrollHeight,1));
-      content.style.zoom=String(scale);content.style.width=(100/scale)+'%';
-      view.addEventListener('afterprint',()=>frame.remove(),{once:true});
-      view.focus();view.print();
-    };
-    frame.srcdoc=`<!doctype html><html lang="en"><meta charset="utf-8"><title>OT List</title><style>@page{size:A4 landscape;margin:10mm}body{margin:0;width:277mm}${paperCss}</style><body>${html}</body></html>`;
-    document.body.append(frame);
+  async function printSheet(view,html){
+    const doc=view.document;
+    doc.open();
+    doc.write(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OT List · A4 Landscape</title><style>
+      @page{size:297mm 210mm;margin:10mm}
+      body{margin:0;font:14px Arial,sans-serif}.ot-print-toolbar{padding:12px;background:#f7f2f4;color:#30262b}.ot-print-toolbar button{padding:6px 10px;margin-right:8px;cursor:pointer}
+      .ot-print-page{width:277mm;margin:12px auto}
+      @media print{.ot-print-toolbar{display:none}.ot-print-page{margin:0}}
+      ${paperCss}</style><body><div class="ot-print-toolbar"><button type="button" id="printOtPage" disabled>Print A4 Landscape</button><button type="button" id="closeOtPage">Close</button><span>A4 · Landscape</span></div><main class="ot-print-page">${html}</main></body></html>`);
+    doc.close();
+    const button=doc.getElementById('printOtPage');
+    const print=()=>{view.focus();view.print()};
+    doc.getElementById('closeOtPage').onclick=()=>view.close();
+    const logosReady=Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
+    await Promise.race([logosReady,new Promise(resolve=>setTimeout(resolve,1500))]);
+    if(view.closed)return;
+    const content=doc.querySelector('.ot-pilot-paper');
+    const scale=Math.min(1,(190*96/25.4-2)/Math.max(content.scrollHeight,1));
+    content.style.zoom=String(scale);content.style.width=(100/scale)+'%';
+    button.onclick=print;button.disabled=false;
+    print();
   }
   function teamEditor(label,names,defaults){
     const block=document.createElement('fieldset');
@@ -103,9 +111,20 @@
       root.querySelectorAll('[data-case]').forEach(button=>{button.onclick=()=>edit(button.dataset.case)});
       root.querySelector('#otPilotPrint').onclick=async()=>{
         if(busy||!current())return;
+        // Open synchronously so browsers treat it as part of the print click.
+        const view=window.open('about:blank','_blank');
+        if(!view){message('The browser blocked the print preview tab. Allow pop-ups for this site and try again.');return}
+        view.opener=null;
+        view.document.open();
+        view.document.write('<!doctype html><meta charset="utf-8"><title>Preparing OT List</title><p>Preparing OT List…</p>');
+        view.document.close();
         busy=true;message('Checking the current OT List…');
-        try{if(await refresh()){render();printSheet(paper(session,snapshot.content,false));message('OT List ready to print.')}}
-        catch(error){if(current())message(error.message)}finally{busy=false}
+        try{
+          if(!await refresh()){view.close();return}
+          if(view.closed)return;
+          render();await printSheet(view,paper(session,snapshot.content,false));
+          if(current())message('OT List ready to print.');
+        }catch(error){view.close();if(current())message(error.message)}finally{busy=false}
       };
     }
     function edit(requestId){
