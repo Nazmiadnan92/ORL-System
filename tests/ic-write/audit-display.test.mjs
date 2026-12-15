@@ -10,6 +10,7 @@ const {describe,table} = context.OrlAuditDisplay;
 const view = (action,details='',extra={}) => describe({action,details,...extra});
 
 const cases = [
+ ['OT_LIST_DRAFT_UPDATED','{"ot_date":"2026-12-16","field":"case","revision":5}','OT List updated','Updated the patient team or printed remark. OT: 16-12-2026'],
  ['OT_DATE_CORRECTED','{"from_date":"2026-12-20","to_date":"2026-11-22","reason":"Actual operation date"}','OT date corrected','Corrected OT date: 20-12-2026 → 22-11-2026. Reason: Actual operation date'],
  ['OT_DAY_NOTE_ADDED','{"ot_date":"2027-01-13","previous_note":"","note":"No Otology cases."}','Day Note added','Added the reminder for this OT date. OT: 13-01-2027'],
  ['OT_DAY_NOTE_UPDATED','{"ot_date":"2027-01-13","previous_note":"Before","note":"After"}','Day Note updated','Updated the reminder for this OT date. OT: 13-01-2027'],
