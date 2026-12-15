@@ -22,7 +22,10 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
       window.maskPatientIc=()=> '010203-**-****';window.patientAgeText=()=> '38 thn';
       const day={ot_date:'2026-12-16',session_id:crypto.randomUUID(),_ic_generation:crypto.randomUUID(),day_note:'Sample day note',slots:[]};
       window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark'};
-      day.slots.push(patient,{...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
+      day.slots.push(patient,
+        {...patient,request_id:crypto.randomUUID(),patient_name:'Synthetic Patient 2'},
+        {...patient,request_id:crypto.randomUUID(),patient_name:'Synthetic Patient 3'},
+        {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
       window.day=day;window._schedule=[day];
       window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
       window.writes=[];
@@ -58,8 +61,10 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     await page.evaluate(()=>draw('WEBMASTER'));
     await page.getByRole('button',{name:'Open OT List'}).click();
     const pilot=page.locator('#otPilot');
-    await pilot.getByRole('button',{name:'Edit Synthetic Patient'}).click();
+    await pilot.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();
     const editor=pilot.locator('dialog');
+    await editor.getByLabel('Jangka Masa (MM:SS)',{exact:true}).fill('60:00');
+    await editor.getByLabel('GA/LA',{exact:true}).fill('GA');
     assert.equal(await editor.locator('textarea').inputValue(),'Original clinical remark');
     await editor.getByRole('combobox',{name:'Pakar Bedah'}).selectOption('Dr Ng WQ');
     await editor.getByRole('textbox',{name:'Custom Pegawai Perubatan name'}).fill('Dr Custom');
@@ -73,19 +78,24 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     await pilot.getByText('Changed for print',{exact:true}).waitFor();
     const preview=await pilot.locator('.ot-pilot-preview').innerText();
     assert.match(preview,/Dr Ng WQ\s+Dr Custom/);
+    assert.equal(await pilot.locator('colgroup col').count(),10);
+    assert.equal(await pilot.locator('thead tr').count(),4);
+    assert.match(preview,/Masa \(MM:SS\)/);
+    assert.match(preview,/60:00\s+GA/);
     assert.doesNotMatch(preview,/010203041234|Held patient/);
     assert.equal(await page.evaluate(()=>patient.remark),'Original clinical remark');
     await pilot.getByRole('button',{name:'Print A4 Landscape'}).click();
     const frame=page.locator('iframe[title="OT List print preview"]');
     await frame.waitFor({state:'attached'});
+    await page.waitForFunction(()=>document.querySelector('iframe[title="OT List print preview"]')?.contentDocument?.querySelector('.ot-pilot-paper')?.style.zoom);
     const printPage=await browser.newPage();
     await printPage.route('https://pilot.test/**',route=>route.abort());
-    await printPage.setContent(await frame.getAttribute('srcdoc'));
+    await printPage.setContent(await frame.evaluate(element=>element.contentDocument.documentElement.outerHTML));
     const pdf=(await printPage.pdf({preferCSSPageSize:true})).toString('latin1');
     assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
     assert.match(pdf,/\/MediaBox\s*\[0 0 841\.[\d]+ 594\.[\d]+\]/);
     await printPage.close();
-    await page.evaluate(()=>{day.slots[0].ot_hold=true});
+    await page.evaluate(()=>{day.slots.forEach(slot=>{slot.ot_hold=true})});
     await pilot.getByRole('button',{name:'Print A4 Landscape'}).click();
     await pilot.getByText('No patients on this OT List.',{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>writes.length),2);
