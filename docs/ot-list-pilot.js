@@ -3,10 +3,11 @@
   const specialists=['Ayzam','Zulkifli','Zambri','Faizah','Husna','Aidayanti','Yeoh','Ng WQ','Izny','K Naimah','Nabihah','Faiz'];
   const officers=['Azlina','Zuliana','Sofiyuddin','Afeeq','Toriq','Akma','Miqdad','Monishak','Najihah','Afza','Izzat','Lina','Khodijah','Yong','Alya','Rahmah','Pushpa','Norazim','Izzah','Najian','Hazeem','Nabila','Chia'];
   const medics=['Rusli','Norliyana','Hasmiera','Adnin','Nazmi','Zulfikrie','Suhaidi','Husna','Nazira','Rosmah','Harina','Norfazila','Azian'];
-  const layoutFields={ward:'Wad',sex:'Jantina',weight:'Berat Badan',duration:'Jangka Masa (MM:SS)',anaesthesia:'GA/LA',blood:'Darah'};
+  const layoutFields={ward:'Wad',sex:'Jantina',weight:'Berat Badan',duration:'Jangka Masa (24 jam)',anaesthesia:'GA/LA',blood:'Darah'};
+  const timeRange=/^(?:[01][0-9]|2[0-3])[0-5][0-9]H-(?:[01][0-9]|2[0-3])[0-5][0-9]H$/;
   const columnWidths=[5,25,8,13,29,28,21,17,17,11];
   const totalWidth=columnWidths.reduce((total,width)=>total+width,0);
-  const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka</th><th rowspan="2">Pakar Bedah /</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>Masa (MM:SS)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
+  const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka</th><th rowspan="2">Pakar Bedah /</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>Masa (24 jam)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
   const uuid=value=>/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value||'');
   const allowed=()=>user?.role==='WEBMASTER'&&protectedIcEnabled()&&/\S/.test(token);
   const control=session=>allowed()&&uuid(session.session_id)?`<button class="mini" onclick="orlOtListPilot.open('${session.session_id}')">Open OT List</button>`:'';
@@ -113,7 +114,7 @@
       if(requestId&&!patient)return;
       const dialog=root.querySelector('#otPilotEditor'),saved=snapshot.content.cases[requestId];
       const team={specialists:[...(saved?.specialists||[])],officers:[...(saved?.officers||[])]};
-      const details=patient?`<div class="ot-pilot-details">${Object.entries(layoutFields).map(([key,label])=>`<label>${label}<input name="${key}" maxlength="30" value="${esc(saved?.layout?.[key])}"${key==='duration'?' placeholder="60:00" pattern="[0-9]{2,3}:[0-5][0-9]" title="Enter minutes and seconds, e.g. 60:00."':''}></label>`).join('')}</div>`:'';
+      const details=patient?`<div class="ot-pilot-details">${Object.entries(layoutFields).map(([key,label])=>`<label>${label}<input name="${key}" maxlength="30" value="${esc(saved?.layout?.[key])}"${key==='duration'?' placeholder="0800H-0930H" title="Enter the start and end times, e.g. 0800H-0930H."':''}></label>`).join('')}</div>`:'';
       dialog.innerHTML=`<h3>${esc(patient?.patient_name||'Remark OT')}</h3><form>${details}<div class="ot-pilot-team"></div><label>${patient?'Catatan Khas':'Remark OT'}<textarea maxlength="500"></textarea></label><p class="ot-pilot-error" role="alert"></p><div class="ot-pilot-toolbar"><button type="button" class="secondary" data-dismiss>Cancel</button><button class="primary">Save</button></div></form>`;
       const form=dialog.querySelector('form'),remark=form.querySelector('textarea');
       remark.value=patient?(saved?.remark??patient.remark??''):(snapshot.content.note??session.day_note??'');
@@ -121,8 +122,15 @@
       form.querySelector('[data-dismiss]').onclick=()=>dialog.close();
       form.onsubmit=async event=>{
         event.preventDefault();if(busy)return;
-        const button=form.querySelector('.primary');button.disabled=true;
         const layout=patient?Object.fromEntries(Object.keys(layoutFields).map(key=>[key,form.elements[key].value.trim()])):null;
+        if(layout){
+          layout.duration=layout.duration.toUpperCase().replace(/\s*-\s*/g,'-');
+          if(layout.duration&&layout.duration!==saved?.layout?.duration&&!timeRange.test(layout.duration)){
+            form.querySelector('.ot-pilot-error').textContent='Enter the start and end times, e.g. 0800H-0930H.';
+            form.elements.duration.focus();return;
+          }
+        }
+        const button=form.querySelector('.primary');button.disabled=true;
         const ok=patient?await save('case',{...team,remark:remark.value,layout},requestId):await save('note',remark.value);
         if(!ok&&form.isConnected){form.querySelector('.ot-pilot-error').textContent=root.querySelector('[role="status"]').textContent;button.disabled=false}
       };

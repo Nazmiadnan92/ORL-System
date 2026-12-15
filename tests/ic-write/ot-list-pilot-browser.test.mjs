@@ -63,7 +63,12 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     const pilot=page.locator('#otPilot');
     await pilot.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();
     const editor=pilot.locator('dialog');
-    await editor.getByLabel('Jangka Masa (MM:SS)',{exact:true}).fill('60:00');
+    const time=editor.getByLabel('Jangka Masa (24 jam)',{exact:true});
+    await time.fill('60:00');
+    await editor.getByRole('button',{name:'Save'}).click();
+    assert.match(await editor.getByRole('alert').innerText(),/0800H-0930H/);
+    assert.equal(await page.evaluate(()=>writes.length),0);
+    await time.fill('0800h - 0930h');
     await editor.getByLabel('GA/LA',{exact:true}).fill('GA');
     assert.equal(await editor.locator('textarea').inputValue(),'Original clinical remark');
     await editor.getByRole('combobox',{name:'Pakar Bedah'}).selectOption('Dr Ng WQ');
@@ -80,8 +85,8 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.match(preview,/Dr Ng WQ\s+Dr Custom/);
     assert.equal(await pilot.locator('colgroup col').count(),10);
     assert.equal(await pilot.locator('thead tr').count(),4);
-    assert.match(preview,/Masa \(MM:SS\)/);
-    assert.match(preview,/60:00\s+GA/);
+    assert.match(preview,/Masa \(24 jam\)/);
+    assert.match(preview,/0800H-0930H\s+GA/);
     assert.doesNotMatch(preview,/010203041234|Held patient/);
     assert.equal(await page.evaluate(()=>patient.remark),'Original clinical remark');
     await pilot.getByRole('button',{name:'Print A4 Landscape'}).click();
