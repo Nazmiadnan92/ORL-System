@@ -13,7 +13,7 @@ test('Webmaster-only historical records use a fresh protected view, reviewed cli
     await page.clock.install({time:new Date('2026-10-18T04:00:00Z')});
     await page.route('**/*',route=>route.abort());
     await page.setContent('<main><div id="actions"></div></main><div id="modal" class="modal" hidden><div class="dialog"><button class="close" onclick="closeModal()">×</button><div id="modalBody"></div></div></div>');
-    for(const file of ['styles.css','mobile.css','past-cases.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
+    for(const file of ['styles.css','mobile.css','schedule.css','past-cases.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
     await page.evaluate(()=>{
       window.$=selector=>document.querySelector(selector);window.esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
       window.sid='11111111-1111-4111-8111-111111111111';window.rid='22222222-2222-4222-8222-222222222222';
@@ -25,9 +25,11 @@ test('Webmaster-only historical records use a fresh protected view, reviewed cli
       window.maskPatientIc=value=>value?'900101-**-****':'';
       window.modal=html=>{$('#modalBody').innerHTML=html;$('#modal').hidden=false};window.closeModal=()=>{$('#modalBody').textContent='';$('#modal').hidden=true};
       window.toast=value=>messages.push(value);window.reloadSchedule=async options=>{refreshes.push(options)};
+      window.jumpToRequest=(date,id)=>{window.jumped={date,id}};
       window.fixture=(mode='EDIT',overrides={})=>{
         closeModal();window.token=owner;window.user={role:'WEBMASTER',display_name:'Synthetic Webmaster'};window.protectedMode=true;
         window.calls=[];window.messages=[];window.refreshes=[];window.pauseRead=false;window.pauseWrite=false;window.failWrite=false;window.badResult=false;
+        window.existingRecords=[];window.jumped=null;
         window.patient={patient_name:'Synthetic Patient',mrn:'SYNTHETIC-MRN',age:36,age_months:2,diagnosis:'SYNTHETIC DIAGNOSIS',surgery:'SYNTHETIC PROCEDURE',doctor:'Synthetic Doctor',specialist:'Synthetic Specialist',sub_specialty:'Gen ORL',phone:'TEST-ONLY',remark:'Synthetic remark',patient_ic:'900101-**-****'};
         window.slot={id:sid,request_id:mode==='EDIT'?rid:null,patient_name:mode==='EDIT'?patient.patient_name:null,status:mode==='EDIT'?'CONFIRMED':'CLOSED'};
         window.session={ot_date:'2026-10-17'};
@@ -37,6 +39,7 @@ test('Webmaster-only historical records use a fresh protected view, reviewed cli
       window.rpc=async(name,args)=>{
         calls.push({name,args:JSON.parse(JSON.stringify(args))});
         if(name==='orl_ic_past_case_view'){const result=view;if(pauseRead)await new Promise(resolve=>window.releaseRead=resolve);return result}
+        if(name==='orl_find_patient_search')return existingRecords;
         if(name==='orl_ic_past_case_save'){
           window.contextMatched=args.p_context===view._ic_past_context;
           if(pauseWrite)await new Promise(resolve=>window.releaseWrite=resolve);
@@ -103,6 +106,41 @@ test('Webmaster-only historical records use a fresh protected view, reviewed cli
         $('#actions').innerHTML=pastCaseActions(slot,session);
       },scenario);assert.equal(await page.locator('#actions button').count(),0,scenario);
     }
+    await reset();await open();
+    const existing=page.locator('#pastCaseExisting');
+    assert.equal(await existing.isHidden(),true);
+    assert.equal(await existing.evaluate(box=>box.previousElementSibling.querySelector('[name="mrn"]')!==null),true);
+    await page.evaluate(()=>{
+      const match={mrn:'SYNTHETIC-MRN',patient_name:'Synthetic Match',surgery:'  corrected   procedure  ',ot_date:'2026-10-17'};
+      existingRecords=[
+        {...match,id:rid,request_number:'SELF'},
+        {...match,id:'different-mrn',request_number:'UNRELATED',mrn:'SYNTHETIC-MRN-2'},
+        {...match,id:'same-day',request_number:'SAME-DATE'},
+        {...match,id:'prior-case',request_number:'PRIOR-DATE',ot_date:'2026-10-14'}
+      ];
+    });
+    await page.locator('[name="surgery"]').fill('CORRECTED PROCEDURE');
+    await page.clock.runFor(500);
+    assert.match(await existing.innerText(),/Existing Patient Record.*Duplicate blocked/s);
+    assert.match(await existing.innerText(),/PRIOR-DATE.*2026-10-14/s);
+    assert.doesNotMatch(await existing.innerText(),/SELF|UNRELATED/);
+    await page.locator('[name="reason"]').fill('Synthetic correction');
+    await submit();
+    assert.equal(await page.locator('#pastCaseReview').isHidden(),true);
+    assert.match(await page.locator('#pastCaseMessage').innerText(),/Correct the MRN or procedure/);
+    assert.equal((await writes()).length,0);
+    await page.evaluate(()=>{existingRecords=existingRecords.filter(record=>record.id!=='same-day')});
+    await submit();
+    assert.equal(await page.locator('#pastCaseReview').isVisible(),true,'Same procedure on a prior date may proceed');
+    await page.locator('#pastCaseBack').click();
+    await page.evaluate(()=>{existingRecords.push({...existingRecords.at(-1),id:'same-day-other-procedure',request_number:'OTHER-PROCEDURE',surgery:'OTHER PROCEDURE',ot_date:'2026-10-17'})});
+    await submit();
+    assert.equal(await page.locator('#pastCaseReview').isVisible(),true,'Different procedure on the same date may proceed');
+    await page.locator('#pastCaseBack').click();
+    await existing.getByText('PRIOR-DATE',{exact:true}).locator('xpath=../..').getByRole('button',{name:'Open Existing'}).click();
+    assert.deepEqual(await page.evaluate(()=>jumped),{date:'2026-10-14',id:'prior-case'});
+    assert.equal((await writes()).length,0);
+
     await reset();await open();assert.equal((await page.evaluate(()=>calls))[0].name,'orl_ic_past_case_view');
     assert.equal(await page.locator('[name="patient_name"]').inputValue(),'Synthetic Patient');
     assert.equal(await page.locator('[name="ic_mode"]').inputValue(),'KEEP');assert.equal(await page.locator('[name="patient_ic"]').inputValue(),'');

@@ -44,6 +44,85 @@ function pastCaseReviewRows(before,after,mode){
   if(typeof after.is_cancer!=='boolean'||(mode==='EDIT'&&after.is_cancer===before.is_cancer))return clinical;
   return clinical+`<div class="past-case-change"><dt>Cancer case</dt>${mode==='EDIT'?`<dd class="past-case-before"><small>Before</small>${before.is_cancer?'Marked':'Not marked'}</dd>`:''}<dd class="past-case-after"><small>${mode==='EDIT'?'After':'Record'}</small>${after.is_cancer?'Marked':'Not marked'}</dd></div>`;
 }
+function watchPastCaseMatches(form, selected, before, owner) {
+  const box = form.querySelector('#pastCaseExisting');
+  const mrnField = form.elements.mrn;
+  const procedureField = form.elements.surgery;
+  const normalizeProcedure = value => clinicalUpper(value).replace(/\s+/g, ' ');
+  const current = () => form.isConnected && !$('#modal').hidden
+    && token === owner && user?.role === 'WEBMASTER';
+  let timer, revision = 0;
+
+  async function check() {
+    clearTimeout(timer);
+    const requestRevision = ++revision;
+    const mrn = clinicalUpper(mrnField.value);
+    const procedure = normalizeProcedure(procedureField.value);
+    const applies = () => current() && requestRevision === revision
+      && mrn === clinicalUpper(mrnField.value) && procedure === normalizeProcedure(procedureField.value);
+    if (!current()) return null;
+    box.replaceChildren();
+    box.hidden = true;
+    if (mrn.length < 2 || (mrn === clinicalUpper(before.mrn)
+      && procedure === normalizeProcedure(before.surgery))) return false;
+
+    box.hidden = false;
+    box.innerHTML = '<div class="duplicate-checking">Checking existing patient records…</div>';
+    try {
+      const records = await rpc('orl_find_patient_search', {p_session_token:owner, p_search:mrn});
+      if (!applies()) return null;
+      const matches = records.filter(record => record.id !== selected.requestId && clinicalUpper(record.mrn) === mrn);
+      const overlaps = record => record.ot_date === selected.otDate && procedure !== ''
+        && normalizeProcedure(record.surgery) === procedure;
+      const duplicate = matches.some(overlaps);
+      box.hidden = matches.length === 0;
+      box.innerHTML = matches.length ?
+        '<section class="duplicate-warning '+(duplicate?'exact':'related')+'">'
+        +'<strong>Existing Patient Record</strong><p>'
+        +(duplicate?'Duplicate blocked. This MRN and procedure already appear on this OT date.'
+          :'Review the other records with this MRN before continuing.')
+        +'</p>'+matches.map(record => '<div class="duplicate-match '+(overlaps(record)?'exact':'')+'">'
+          +'<span><b>'+esc(record.request_number)+'</b><small>'+esc(record.patient_name)+' · '
+          +esc(record.surgery)+' · '+(record.ot_date?esc(formatSystemDate(record.ot_date)):'No OT slot')
+          +'</small></span><button type="button" class="mini">Open Existing</button></div>').join('')
+        +'</section>' : '';
+      box.querySelectorAll('button').forEach((button, index) => {
+        button.onclick = () => {
+          if (!applies()) return;
+          const record = matches[index];
+          if (/^\d{4}-\d{2}-\d{2}$/.test(record.ot_date || '')) {
+            closeModal();
+            jumpToRequest(record.ot_date, record.id);
+          } else {
+            const note = button.parentElement.querySelector('.past-case-existing-status');
+            if (note) {note.remove();return}
+            const statusNote=document.createElement('small');
+            statusNote.className='past-case-existing-status';
+            statusNote.textContent='Status: '+(record.status||'Unknown')
+              +(record.diagnosis?' · Diagnosis: '+record.diagnosis:'');
+            button.parentElement.querySelector('span').append(statusNote);
+          }
+        };
+      });
+      return duplicate;
+    } catch {
+      if (!applies()) return null;
+      box.innerHTML = '<div class="duplicate-check-error">Existing records could not be checked. The server will still check before saving.</div>';
+      return false;
+    }
+  }
+
+  const queue = () => {
+    clearTimeout(timer);
+    revision++;
+    box.hidden = true;
+    box.replaceChildren();
+    timer = setTimeout(check, 450);
+  };
+  mrnField.addEventListener('input', queue);
+  procedureField.addEventListener('input', queue);
+  return {check, cancel: () => {clearTimeout(timer);revision++}};
+}
 async function openPastCase(slotId){
   if(pastCaseBusy)return;
   if(user?.role!=='WEBMASTER'||!protectedIcEnabled()){toast('Webmaster access required.');return}
@@ -63,7 +142,7 @@ async function openPastCase(slotId){
     const addNote='Records a missed case in this historical slot. It is not marked Done. Confirm Done separately only after verifying the operation took place.';
     const editNote='Correct historical details only. OT date, slot, status, OT Hold and postpone count stay unchanged.';
     const cancerControl=mode==='ADD'||typeof before.is_cancer==='boolean'?cancerCaseField(before.is_cancer===true):'<small>Cancer case flag unavailable. Reload to check it.</small>';
-    modal(`<section class="past-case-panel"><span class="past-case-eyebrow">WEBMASTER · HISTORICAL RECORDS</span><h2>${title}</h2><div class="past-case-context"><div><small>OT DATE</small><strong>${esc(formatSystemDate(selected.otDate))}</strong></div><div><small>SLOT</small><strong>${esc(selected.type==='SPECIAL'?'Special':'Main')} Slot ${esc(selected.number)}</strong></div><span class="past-case-badge">PAST · CLOSED TO REQUESTS</span></div><div class="past-case-notice"><b>Historical record ${mode==='EDIT'?'correction':'entry'}</b><p>${mode==='EDIT'?editNote:addNote}</p></div><form id="pastCaseForm" novalidate><fieldset id="pastCaseDetails"><legend class="past-case-sr-only">Historical patient details</legend><div class="grid">${pastCaseFields.map(field=>pastCaseInput(field,before[field[0]],field[0]==='diagnosis'?cancerControl:'')).join('')}<div class="field wide past-case-identity"><label>Patient IC / Passport${mode==='EDIT'?`<select name="ic_mode"><option value="KEEP">Keep existing protected identity (${esc(maskPatientIc(before.patient_ic||''))||'not recorded'})</option><option value="SET">Replace identity — correction only</option></select>`:' (optional)'}</label><div id="pastCaseIdentityInput" ${mode==='EDIT'?'hidden':''}><label>${mode==='EDIT'?'Correct IC / Passport':'IC / Passport'}<input name="patient_ic" type="text" maxlength="128" autocomplete="off" spellcheck="false"></label><small>${mode==='EDIT'?'Replacement must be entered explicitly. The current full identity is not revealed here.':'The identity will be protected. Leave blank if not recorded.'}</small></div></div><div class="field wide"><label>Reason for ${mode==='EDIT'?'Correction':'Late Entry'}<textarea name="reason" maxlength="2000" rows="3" required placeholder="Explain why this historical record needs to be ${mode==='EDIT'?'corrected':'added'}."></textarea></label><small>Your name, time and reason will be recorded in Audit Log.</small></div></div></fieldset><section id="pastCaseReview" hidden aria-labelledby="pastCaseReviewHeading"><h3 id="pastCaseReviewHeading" tabindex="-1">Review Before Saving</h3><dl id="pastCaseChanges" class="past-case-changes"></dl><div class="past-case-review-note"><b>Reason</b><p id="pastCaseReason"></p><p id="pastCaseIdentitySummary"></p><small>Full IC / Passport is not shown in this review or stored as plaintext in Audit Log.</small></div><div class="field"><label>Your Current Website Password<input name="password" type="password" autocomplete="current-password" maxlength="1024" disabled></label></div><label class="confirm-check past-case-confirm"><input name="confirmed" type="checkbox" disabled> I checked these historical details and the reason for this change.</label></section><div class="actions past-case-actions"><button class="primary" id="pastCaseSubmit" type="submit">Review Changes</button><button class="secondary" id="pastCaseBack" type="button" hidden>Back to Edit</button><button class="secondary" id="pastCaseCancel" type="button">Cancel</button></div><p id="pastCaseMessage" role="status" aria-live="polite"></p></form></section>`);
+    modal(`<section class="past-case-panel"><span class="past-case-eyebrow">WEBMASTER · HISTORICAL RECORDS</span><h2>${title}</h2><div class="past-case-context"><div><small>OT DATE</small><strong>${esc(formatSystemDate(selected.otDate))}</strong></div><div><small>SLOT</small><strong>${esc(selected.type==='SPECIAL'?'Special':'Main')} Slot ${esc(selected.number)}</strong></div><span class="past-case-badge">PAST · CLOSED TO REQUESTS</span></div><div class="past-case-notice"><b>Historical record ${mode==='EDIT'?'correction':'entry'}</b><p>${mode==='EDIT'?editNote:addNote}</p></div><form id="pastCaseForm" novalidate><fieldset id="pastCaseDetails"><legend class="past-case-sr-only">Historical patient details</legend><div class="grid">${pastCaseFields.map(field=>pastCaseInput(field,before[field[0]],field[0]==='diagnosis'?cancerControl:field[0]==='mrn'&&mode==='EDIT'?'<div id="pastCaseExisting" role="status" hidden></div>':'')).join('')}<div class="field wide past-case-identity"><label>Patient IC / Passport${mode==='EDIT'?`<select name="ic_mode"><option value="KEEP">Keep existing protected identity (${esc(maskPatientIc(before.patient_ic||''))||'not recorded'})</option><option value="SET">Replace identity — correction only</option></select>`:' (optional)'}</label><div id="pastCaseIdentityInput" ${mode==='EDIT'?'hidden':''}><label>${mode==='EDIT'?'Correct IC / Passport':'IC / Passport'}<input name="patient_ic" type="text" maxlength="128" autocomplete="off" spellcheck="false"></label><small>${mode==='EDIT'?'Replacement must be entered explicitly. The current full identity is not revealed here.':'The identity will be protected. Leave blank if not recorded.'}</small></div></div><div class="field wide"><label>Reason for ${mode==='EDIT'?'Correction':'Late Entry'}<textarea name="reason" maxlength="2000" rows="3" required placeholder="Explain why this historical record needs to be ${mode==='EDIT'?'corrected':'added'}."></textarea></label><small>Your name, time and reason will be recorded in Audit Log.</small></div></div></fieldset><section id="pastCaseReview" hidden aria-labelledby="pastCaseReviewHeading"><h3 id="pastCaseReviewHeading" tabindex="-1">Review Before Saving</h3><dl id="pastCaseChanges" class="past-case-changes"></dl><div class="past-case-review-note"><b>Reason</b><p id="pastCaseReason"></p><p id="pastCaseIdentitySummary"></p><small>Full IC / Passport is not shown in this review or stored as plaintext in Audit Log.</small></div><div class="field"><label>Your Current Website Password<input name="password" type="password" autocomplete="current-password" maxlength="1024" disabled></label></div><label class="confirm-check past-case-confirm"><input name="confirmed" type="checkbox" disabled> I checked these historical details and the reason for this change.</label></section><div class="actions past-case-actions"><button class="primary" id="pastCaseSubmit" type="submit">Review Changes</button><button class="secondary" id="pastCaseBack" type="button" hidden>Back to Edit</button><button class="secondary" id="pastCaseCancel" type="button">Cancel</button></div><p id="pastCaseMessage" role="status" aria-live="polite"></p></form></section>`);
     const patientSummary=document.createElement('p');patientSummary.className='past-case-patient';patientSummary.id='pastCasePatientSummary';
     const patientLabel=mode==='EDIT'?`${before.patient_name||'Historical patient'} · MRN: ${before.mrn||'—'}`:'New historical case';
     patientSummary.textContent=patientLabel;$('.past-case-context').after(patientSummary);
@@ -72,7 +151,8 @@ async function openPastCase(slotId){
     if(mode==='ADD')form.elements.sub_specialty.value=subspecialtyOptions()[0]||'';
     if(mode==='EDIT'&&before.age===null)form.elements.age.required=false;
     bindClinicalFormatting(form);
-    let reviewed=null,consumed=false,disposed=false,manualAge=null;
+    const existing=mode==='EDIT'?watchPastCaseMatches(form,selected,before,owner):null;
+    let reviewed=null,consumed=false,disposed=false,manualAge=null,reviewing=false;
     const syncHistoricalAge=()=>{
       const replacing=mode==='ADD'||form.elements.ic_mode.value==='SET';
       const parts=replacing?icAgeParts(form.elements.patient_ic.value,new Date(selected.otDate+'T12:00:00')):null;
@@ -87,7 +167,7 @@ async function openPastCase(slotId){
     };
     form.elements.patient_ic.addEventListener('input',syncHistoricalAge);
     const scrub=()=>{form.elements.password.value='';form.elements.patient_ic.value=''};
-    const dispose=()=>{if(disposed)return;disposed=true;scrub();observer.disconnect();document.removeEventListener('visibilitychange',onVisibility)};
+    const dispose=()=>{if(disposed)return;disposed=true;existing?.cancel();scrub();observer.disconnect();document.removeEventListener('visibilitychange',onVisibility)};
     const observer=new MutationObserver(()=>{if(!form.isConnected||$('#modal').hidden)dispose()});
     observer.observe($('#modal'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
     const onVisibility=()=>{if(document.hidden){scrub();if(!consumed)syncHistoricalAge();if(reviewed&&!consumed){returnToEdit();message.textContent='Private fields were cleared when this tab was hidden. Review again before saving.'}}};
@@ -97,10 +177,17 @@ async function openPastCase(slotId){
     $('#pastCaseCancel').onclick=()=>{dispose();closeModal()};
     if(mode==='EDIT')form.elements.ic_mode.onchange=()=>{const replace=form.elements.ic_mode.value==='SET';$('#pastCaseIdentityInput').hidden=!replace;form.elements.patient_ic.value='';syncHistoricalAge()};
     form.onsubmit=async event=>{
-      event.preventDefault();if(consumed||pastCaseBusy||disposed)return;
+      event.preventDefault();if(consumed||pastCaseBusy||disposed||reviewing)return;
       if(token!==owner||user?.role!=='WEBMASTER'||!protectedIcEnabled()||!form.isConnected||$('#modal').hidden){scrub();message.textContent='Please sign in again and reopen this historical slot.';return}
       if(!reviewed){
+        reviewing=true;
+        submit.disabled=true;
         try{
+          if(existing){
+            const duplicate=await existing.check();
+            if(duplicate===null)return;
+            if(duplicate)throw Error('Correct the MRN or procedure, or open the existing record before continuing.');
+          }
           // Compute again at review time, including programmatic/autofill changes.
           // KEEP never derives an age from a masked identity or today's date.
           syncHistoricalAge();
@@ -122,6 +209,7 @@ async function openPastCase(slotId){
           details.disabled=true;details.hidden=true;review.hidden=false;back.hidden=false;form.elements.password.disabled=false;form.elements.confirmed.disabled=false;
           submit.textContent=mode==='EDIT'?'Save Historical Correction':'Add Historical Case';message.textContent='';$('#pastCaseReviewHeading').focus();
         }catch(error){message.textContent=error.message}
+        finally{reviewing=false;submit.disabled=false}
         return;
       }
       if(!form.elements.password.value||!form.elements.confirmed.checked){message.textContent='Enter your current website password and confirm that you checked these details.';return}
