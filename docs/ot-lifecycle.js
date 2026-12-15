@@ -2,11 +2,86 @@
 let otLifecycleBusy=false;
 function otLifecycleActions(slot,session,admin){
   if(!admin||!protectedIcEnabled()||!slot.request_id||slot.request_status==='CANCELLED')return '';
-  if(slot.request_status==='COMPLETED')return undoDoneEligible(slot,session)?`<button class="mini undo-done-control" onclick="openUndoDone('${slot.request_id}')">Undo Done</button>`:'';
+  const correctDate=canCorrectOtDate(slot)?`<button class="mini" onclick="openCorrectOtDate('${slot.request_id}')">Correct OT Date</button>`:'';
+  if(slot.request_status==='COMPLETED')return (undoDoneEligible(slot,session)?`<button class="mini undo-done-control" onclick="openUndoDone('${slot.request_id}')">Undo Done</button>`:'')+correctDate;
   const id=slot.request_id;
-  if(slot.ot_hold===true)return `<button class="mini hold-control" onclick="openOtLifecycle('${id}','RELEASE_HOLD')">Remove OT Hold</button>`;
+  if(slot.ot_hold===true)return `<button class="mini hold-control" onclick="openOtLifecycle('${id}','RELEASE_HOLD')">Remove OT Hold</button>`+correctDate;
   return `<button class="mini hold-control" onclick="openOtLifecycle('${id}','HOLD')">OT Hold</button>`+
-    (slot.status==='CONFIRMED'&&session.ot_date<=malaysiaToday().iso?`<button class="mini done-control" onclick="openOtLifecycle('${id}','COMPLETE')">✓ Mark as Done</button>`:'');
+    (slot.status==='CONFIRMED'&&session.ot_date<=malaysiaToday().iso?`<button class="mini done-control" onclick="openOtLifecycle('${id}','COMPLETE')">✓ Mark as Done</button>`:'')+correctDate;
+}
+function canCorrectOtDate(slot){
+  return ['ADMIN','WEBMASTER'].includes(user?.role)&&protectedIcEnabled()&&/^[0-9a-f-]{36}$/i.test(slot.request_id||'')
+    &&slot.status==='CONFIRMED'&&slot.deletion_status===''&&['SCHEDULED','COMPLETED'].includes(slot.request_status);
+}
+function openCorrectOtDate(requestId){
+  if(otLifecycleBusy)return;
+  let selected;
+  try{
+    if(!$('#scheduleList')||$('#otHoldRows'))throw Error('Open the booked case in View OT first.');
+    selected=otLifecycleSelection(requestId);
+    if(!canCorrectOtDate(selected.row))throw Error('Only Admin and Webmaster can correct a confirmed OT booking.');
+  }catch(error){toast(error.message);return}
+  const today=malaysiaToday().iso,cutoff=today<selected.date?today:selected.date;
+  const latest=new Date(cutoff+'T00:00:00Z');latest.setUTCDate(latest.getUTCDate()-1);
+  const initialMonth=latest.toISOString().slice(0,7);
+  const sourceLabel=`${selected.row.type==='SPECIAL'?'Special':'Main'} Slot ${selected.row.number}`;
+  modal(`<h2>Correct OT Date</h2><p><b>${esc(selected.row.patient_name)}</b><br>Current OT date ${esc(formatSystemDate(selected.date))} · ${esc(sourceLabel)}</p>
+    <p>Choose the actual past OT date and an empty slot. The original booking moves with its current status and postponement history.</p>
+    <form id="correctOtDateForm"><div class="grid"><div class="field"><label>Past OT Month<input type="month" name="month" value="${initialMonth}" max="${initialMonth}" required></label></div>
+    <div class="field"><label>Past OT Slot<select name="target" required disabled></select></label></div></div>
+    <div class="field"><label>Correction Reason<textarea name="reason" rows="3" maxlength="2000" required></textarea></label></div>
+    <label class="confirm-check"><input name="confirmed" type="checkbox" required> I checked the actual OT date and selected slot.</label>
+    <div class="actions"><button class="primary" type="submit" disabled>Move to Past OT Date</button><button class="secondary" type="button" onclick="closeModal()">Cancel</button></div>
+    <p role="status" id="correctOtDateMessage"></p></form>`);
+  const form=$('#correctOtDateForm'),month=form.elements.month,slots=form.elements.target,button=form.querySelector('[type="submit"]');
+  const message=$('#correctOtDateMessage'),targets=new Map();
+  let loadVersion=0,submitted=false;
+  const current=()=>form.isConnected&&!$('#modal').hidden&&token===selected.owner&&canCorrectOtDate(selected.row);
+  const load=async()=>{
+    const version=++loadVersion;
+    targets.clear();slots.replaceChildren(new Option('Choose an empty slot',''));slots.disabled=true;button.disabled=true;
+    form.elements.confirmed.checked=false;
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)||month.value>initialMonth){message.textContent='Choose a month with an earlier past OT date.';return}
+    message.textContent='Loading past OT slots…';
+    try{
+      const [year,monthNumber]=month.value.split('-').map(Number);
+      const schedule=await rpc('orl_get_schedule',{p_session_token:selected.owner,p_year:year,p_month:monthNumber});
+      if(version!==loadVersion||!current())return;
+      for(const day of schedule){
+        if(day.status!=='ACTIVE'||day.ot_date>=cutoff||!day.ot_date.startsWith(month.value+'-')||day._ic_generation!==selected.generation)continue;
+        for(const slot of day.slots){
+          if(slot.request_id||slot.patient_name||!['AVAILABLE','CLOSED'].includes(slot.status))continue;
+          const label=`${formatSystemDate(day.ot_date)} · ${slot.type==='SPECIAL'?'Special':'Main'} Slot ${slot.number}`;
+          targets.set(slot.id,day.ot_date);slots.add(new Option(label,slot.id));
+        }
+      }
+      slots.disabled=targets.size===0;
+      message.textContent=targets.size?'':'No empty historical OT slots in this month.';
+    }catch{if(version===loadVersion&&current())message.textContent='Could not load past OT slots. Reopen this correction to try again.'}
+  };
+  month.addEventListener('input',load);
+  slots.onchange=()=>{form.elements.confirmed.checked=false;button.disabled=!targets.has(slots.value)};
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submitted||otLifecycleBusy||!current())return;
+    const targetId=slots.value,targetDate=targets.get(targetId),reason=form.elements.reason.value.trim();
+    if(!targetDate||!reason||!form.elements.confirmed.checked){message.textContent='Choose a slot, enter the reason and confirm the date.';return}
+    submitted=true;otLifecycleBusy=true;button.disabled=true;month.disabled=true;slots.disabled=true;
+    selected.row._ic_lifecycleConsumed=true;
+    message.textContent='Saving OT date correction…';
+    try{
+      await rpc('orl_ic_correct_ot_date',{p_session_token:selected.owner,p_request_id:selected.requestId,
+        p_from_slot:selected.slotId,p_to_slot:targetId,p_from_date:selected.date,p_to_date:targetDate,p_reason:reason,
+        p_generation:selected.generation,p_expected_version:selected.version});
+    }catch(error){
+      if(current())message.textContent=error.message+' Close and reload the schedule before trying again.';
+      return;
+    }finally{otLifecycleBusy=false}
+    if(!current())return;
+    closeModal();toast('OT date corrected. The original slot has been released.');
+    jumpToRequest(targetDate,selected.requestId);
+  };
+  load();
 }
 function undoDoneEligible(slot,session){
   return user?.role==='WEBMASTER'&&protectedIcEnabled()&&!!slot?.request_id&&slot.request_status==='COMPLETED'

@@ -4,6 +4,7 @@ const allowed = new Set(['orl_ic_ot_lifecycle','orl_ic_ot_export_view','orl_ic_o
   'orl_ic_c1_mutate', 'orl_ic_c1_confirm', 'orl_ic_c1_assign', 'orl_ic_c1_review', 'orl_ic_c1_clear', 'orl_ic_c1_deletion', 'orl_ic_c1_reassign', 'orl_ic_c1_remove', 'orl_ic_c1_export', 'orl_ic_c1_import', 'orl_ic_c1_resolve_create', 'orl_ic_c1_prepare_create']);
 allowed.add('orl_ic_past_case_view');allowed.add('orl_ic_past_case_save');
 allowed.add('orl_ic_undo_done');
+allowed.add('orl_ic_correct_ot_date');
 // Distinct service-only routes reject flagged saves if the database has not installed 072.
 allowed.add('orl_ic_c1_create_072');allowed.add('orl_ic_c1_mutate_072');allowed.add('orl_ic_past_case_save_072');
 export function createBackendRpc({ baseUrl, secretKey, fetchImpl = fetch }) {

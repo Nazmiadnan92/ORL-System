@@ -11,6 +11,7 @@
     STAFF_CANCELLATION_REQUESTED: 'Cancellation requested', DELETION_REQUESTED: 'Cancellation requested', DELETION_APPROVE: 'Cancellation approved', DELETION_REJECT: 'Cancellation rejected',
     OT_SLOT_CLEARED: 'Patient removed from slot', BOOKING_MOVE_REQUESTED: 'Date change requested', BOOKING_MOVE_REJECTED: 'Date change rejected',
     PATIENT_POSTPONED: 'OT postponed', OT_POSTPONED: 'OT postponed', PATIENT_REASSIGNED: 'OT moved earlier', OT_SLOT_REASSIGNED: 'Slot changed',
+    OT_DATE_CORRECTED: 'OT date corrected',
     OT_HOLD_PLACED: 'Case put on Hold', OT_HOLD_REMOVED: 'Hold removed', OT_HOLD_MOVED: 'Held case rescheduled', OT_MARKED_DONE: 'Marked as Done', OT_DONE_REVERSED: 'Done status undone',
     PAST_CASE_ADDED: 'Past case added', PAST_CASE_CORRECTED: 'Past case corrected', OT_SESSION_UPDATED: 'OT day updated', OT_SLOT_CLOSED: 'Slot closed', OT_SLOT_REOPENED: 'Slot reopened',
     OT_DAY_NOTE_ADDED: 'Day Note added', OT_DAY_NOTE_UPDATED: 'Day Note updated', OT_DAY_NOTE_REMOVED: 'Day Note removed',
@@ -94,6 +95,8 @@
         if (match) summary = 'Postponed OT: ' + date(match[1]) + ' → ' + date(match[2]) + '.' + reason(match[3]); break;
       case 'OT_POSTPONED': summary = 'Postponed OT.' + reason(raw); break;
       case 'PATIENT_REASSIGNED': summary = 'Moved OT to an earlier date' + route() + '.' + reason(get('reason')); break;
+      case 'OT_DATE_CORRECTED':
+        summary = 'Corrected OT date: ' + date(get('from_date')) + ' → ' + date(get('to_date')) + '.' + reason(get('reason')); break;
       case 'OT_SLOT_REASSIGNED':
         summary = 'Changed the patient’s OT slot.';
         if (get('from_slot_label') && get('to_slot_label')) {

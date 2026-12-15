@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const file=p=>new URL('../../'+p,import.meta.url),read=p=>readFileSync(file(p),'utf8');
 const installer=read('security/release/install-069.ps1'),sql=read('supabase/069_exact_identity_duplicates.sql'),audit=read('security/release/audit-exact-duplicates.sql');
 const sha=p=>createHash('sha256').update(readFileSync(file(p))).digest('hex').toUpperCase();
-const pwsh=read('security/release/Pasang-069.cmd').match(/^"([^"]+pwsh\.exe)"/m)[1];
+const pwsh=process.env.ORL_TEST_PWSH||read('security/release/Pasang-069.cmd').match(/^"([^"]+pwsh\.exe)"/m)[1];
 const quote=s=>"'"+s.replaceAll("'","''")+"'";
 const ps=body=>execFileSync(pwsh,['-NoProfile','-Command',body],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 test('069 pins an atomic definition-only repair without new grants or clinical mutations',()=>{
@@ -57,5 +57,5 @@ test('069 read-only UI has Webmaster guard, retains masking and does not dispatc
  assert.deepEqual([...body.matchAll(/rpc\('([^']+)'/g)].map(x=>x[1]),['orl_db_duplicates']);
  assert.match(body,/maskPatientIc\(g.match_value\)/);assert.match(body,/separate operations/);
  assert.match(body,/owner!==token/);assert.match(body,/target!==\$\('#dbResults'\)/);
- assert.match(read('docs/index.html'),/app\.js\?v=098/);
+ assert.match(read('docs/index.html'),/app\.js\?v=099/);
 });

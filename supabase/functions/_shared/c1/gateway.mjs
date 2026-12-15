@@ -72,6 +72,22 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
         return reply(200,{result:{request_id:result.request_id,slot_id:result.slot_id,status:result.status,action:result.action,ot_hold:result.ot_hold}});
       }catch{return reply(409,{error:'Undo Done was not confirmed. Check your current password, reload the schedule and review the patient and any active duplicate before trying again.'})}
     }
+    if(body.operation==='OT_CORRECT_DATE'){
+      if(!['ADMIN','WEBMASTER'].includes(actor.role))return reply(403,{error:'Admin or Webmaster access required.'});
+      if(!exact(body,['operation','request_id','from_slot','to_slot','from_date','to_date','reason','generation','expected_version'])
+        ||![body.request_id,body.from_slot,body.to_slot,body.generation].every(value=>typeof value==='string'&&uuid.test(value))
+        ||![body.from_date,body.to_date].every(value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value))
+        ||body.from_slot===body.to_slot||body.to_date>=body.from_date||!timestamp(body.expected_version)
+        ||typeof body.reason!=='string'||!body.reason.trim()||body.reason.length>2000)
+        return reply(400,{error:'Choose an earlier past OT date and enter a correction reason.'});
+      try{
+        const result=await rpc('orl_ic_correct_ot_date',{p_session_token:token,p_request_id:body.request_id,
+          p_from_slot:body.from_slot,p_to_slot:body.to_slot,p_from_date:body.from_date,p_to_date:body.to_date,
+          p_reason:body.reason,p_generation:body.generation,p_expected_version:body.expected_version});
+        if(result?.request_id!==body.request_id||result?.slot_id!==body.to_slot||result?.ot_date!==body.to_date)throw Error('Invalid');
+        return reply(200,{result:{request_id:result.request_id,slot_id:result.slot_id,ot_date:result.ot_date}});
+      }catch{return reply(409,{error:'OT date correction was not confirmed. Reload and check both slots and any duplicate on the selected date.'})}
+    }
     if(body.operation==='OT_LIFECYCLE'){
       if(!['ADMIN','WEBMASTER'].includes(actor.role))return reply(403,{error:'Admin or Webmaster access required.'});
       if(!exact(body,['operation','request_id','slot_id','action','reason','generation','expected_version'])

@@ -5,7 +5,7 @@ export function createIcTransport({ baseUrl, publishableKey, session, fetchImpl 
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) throw new Error('Invalid backend URL.');
   const endpoint = new URL('/functions/v1/ic-requests', base);
   return async (operation, payload) => {
-    if (!['PAST_VIEW','PAST_SAVE','OT_UNDO_DONE','OT_LIFECYCLE','OT_EXPORT','SEARCH','REVEAL','UNSCHEDULED_COUNT','REPAIR_VIEW','REPAIR','CONTROL_VIEW','CONTROL','CREATE', 'PREPARE_CREATE', 'RESOLVE_CREATE', 'CONFIRM', 'ASSIGN', 'REVIEW', 'CLEAR', 'DELETE_REQUEST', 'DELETE_RESOLVE', 'EDIT', 'MOVE', 'REASSIGN', 'REMOVE', 'BACKUP_EXPORT', 'BACKUP_RESTORE', 'BACKUP_CONVERT'].includes(operation)) throw new Error('Unsupported protected operation.');
+    if (!['PAST_VIEW','PAST_SAVE','OT_UNDO_DONE','OT_CORRECT_DATE','OT_LIFECYCLE','OT_EXPORT','SEARCH','REVEAL','UNSCHEDULED_COUNT','REPAIR_VIEW','REPAIR','CONTROL_VIEW','CONTROL','CREATE', 'PREPARE_CREATE', 'RESOLVE_CREATE', 'CONFIRM', 'ASSIGN', 'REVIEW', 'CLEAR', 'DELETE_REQUEST', 'DELETE_RESOLVE', 'EDIT', 'MOVE', 'REASSIGN', 'REMOVE', 'BACKUP_EXPORT', 'BACKUP_RESTORE', 'BACKUP_CONVERT'].includes(operation)) throw new Error('Unsupported protected operation.');
     const token = session();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) throw new Error('Please sign in again.');
     let response;
@@ -248,6 +248,21 @@ export function createIcRpcRouter({ send, legacy, session, creation }) {
       if(session()!==owner||result?.request_id!==args.p_request_id||result?.slot_id!==args.p_slot_id||result?.action!=='UNDO_DONE'
         ||result?.status!=='SCHEDULED'||typeof result?.ot_hold!=='boolean')throw Error('Undo Done not confirmed. Reload the patient and Audit Log before another action.');
       return {request_id:result.request_id,slot_id:result.slot_id,action:result.action,status:result.status,ot_hold:result.ot_hold};
+    }
+    if(name==='orl_ic_correct_ot_date'){
+      const owner=session(),reason=typeof args.p_reason==='string'?args.p_reason.trim():'';
+      if(!owner||args.p_session_token!==owner)throw Error('Please sign in again.');
+      if(![args.p_request_id,args.p_from_slot,args.p_to_slot,args.p_generation].every(generationUuid)
+        ||![args.p_from_date,args.p_to_date].every(value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value))
+        ||args.p_from_slot===args.p_to_slot||args.p_to_date>=args.p_from_date
+        ||!pastTimestamp(args.p_expected_version)||!reason||reason.length>2000)
+        throw Error('Reload the booked case and review the corrected date and reason.');
+      const response=await send('OT_CORRECT_DATE',{request_id:args.p_request_id,from_slot:args.p_from_slot,to_slot:args.p_to_slot,
+        from_date:args.p_from_date,to_date:args.p_to_date,reason,generation:args.p_generation,expected_version:args.p_expected_version});
+      const result=response?.result;
+      if(session()!==owner||result?.request_id!==args.p_request_id||result?.slot_id!==args.p_to_slot||result?.ot_date!==args.p_to_date)
+        throw Error('OT date correction not confirmed. Reload and check both slots.');
+      return result;
     }
     if(name==='orl_ic_ot_lifecycle'){
       const owner=session(),action=args.p_action,reason=args.p_reason;

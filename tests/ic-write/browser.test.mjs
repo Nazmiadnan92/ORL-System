@@ -147,8 +147,8 @@ test('release frontend protection remains enabled while app cache 082 retains pr
   assert.equal(html.includes('c1-create'), false);
   assert.equal(/icProtectionEnabled\s*:\s*true/.test(config), true);
   assert.match(html, /config\.js\?v=025/);
-  assert.match(html, /app\.js\?v=098/);
-  assert.match(app, /ic-client\.mjs\?v=082/);
+  assert.match(html, /app\.js\?v=099/);
+  assert.match(app, /ic-client\.mjs\?v=083/);
   assert.ok(app.includes('cfg.icProtectionEnabled===true'));
   assert.ok(app.includes("!protectedIcEnabled()?await legacyRpc(name,args):await (await protectedIcClient()).route(name,args)"));
 });

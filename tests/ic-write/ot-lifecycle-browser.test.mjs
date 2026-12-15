@@ -21,6 +21,7 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
    window.formatSystemDate=x=>x;window.head=(title,description)=>`<h1>${esc(title)}</h1><p>${esc(description)}</p>`;
    window.modal=html=>{$('#modalBody').innerHTML=html;$('#modal').hidden=false};window.closeModal=()=>{$('#modal').hidden=true};
    window.messages=[];window.calls=[];window.refreshes=0;window.toast=x=>messages.push(x);window.reloadSchedule=async()=>{refreshes++};
+   window.jumpToRequest=(date,id)=>{window.corrected={date,id}};
    window.fixture=(overrides={})=>{
     window.row={id:sid,request_id:rid,patient_name:'Synthetic <img src=x>',mrn:'TEST-MRN',patient_ic:'900101-**-****',age:36,diagnosis:'SYNTHETIC DIAGNOSIS',surgery:'SYNTHETIC PROCEDURE',doctor:'Synthetic Doctor',specialist:'Synthetic Specialist',sub_specialty:'Gen ORL',phone:'TEST-ONLY',postpone_count:2,request_number:'TEST-ONLY',request_status:'SCHEDULED',status:'CONFIRMED',type:'MAIN',number:1,ot_hold:false,deletion_status:'',
      _ic_generation:gen,_ic_edit_version:'2026-10-16T01:02:03.123456Z',_ic_review_owner:'11111111-1111-4111-8111-111111111111',...overrides};
@@ -29,6 +30,11 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
    };
    window.rpc=async(name,args)=>{
     calls.push({name,args});
+    if(name==='orl_get_schedule')return [
+     {ot_date:'2026-09-23',status:'ACTIVE',_ic_generation:gen,slots:[{id:gen,type:'SPECIAL',number:2,status:'CLOSED'},row]},
+     {ot_date:'2026-09-20',status:'HOLIDAY',_ic_generation:gen,slots:[{id:sid,type:'MAIN',number:1,status:'CLOSED'}]}
+    ];
+    if(name==='orl_ic_correct_ot_date')return {request_id:args.p_request_id,slot_id:args.p_to_slot,ot_date:args.p_to_date};
     if(name==='orl_ic_ot_lifecycle'){
      if(pauseWrite)await new Promise(resolve=>window.releaseWrite=resolve);
      if(failWrite)throw Error('Synthetic stale version. Update not confirmed.');
@@ -54,14 +60,29 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
   for(const role of ['ADMIN','WEBMASTER']){
    await page.evaluate(role=>{fixture();user.role=role},role);await draw();
    assert.equal(await page.locator('#actions .hold-control').count(),1);assert.equal(await page.locator('#actions .done-control').count(),1);
+   assert.equal(await page.getByRole('button',{name:'Correct OT Date'}).count(),1);
   }
   await page.evaluate(()=>{fixture();user.role='STAFF'});await draw();assert.equal(await page.locator('#actions button').count(),0);
   await page.evaluate(()=>openOtLifecycle(rid,'HOLD'));assert.equal(await page.locator('#modal').isHidden(),true);assert.equal(await page.evaluate(()=>calls.length),0);
+  await page.evaluate(()=>openCorrectOtDate(rid));assert.equal(await page.locator('#modal').isHidden(),true);assert.equal(await page.evaluate(()=>calls.length),0);
+  await page.evaluate(()=>fixture());await draw();
+  await page.getByRole('button',{name:'Correct OT Date'}).click();
+  const correction=page.locator('#correctOtDateForm');
+  await correction.locator('[name="month"]').fill('2026-09');
+  const destination=correction.locator('[name="target"]');
+  await destination.selectOption({label:'2026-09-23 · Special Slot 2'});
+  assert.equal(await destination.locator('option').count(),2);
+  await correction.locator('[name="reason"]').fill('Actual OT date confirmed');
+  await correction.locator('[name="confirmed"]').check();
+  await correction.getByRole('button',{name:'Move to Past OT Date'}).click();
+  assert.deepEqual(await page.evaluate(()=>corrected),{date:'2026-09-23',id:'22222222-2222-4222-8222-222222222222'});
+  assert.equal(await page.evaluate(()=>calls.filter(call=>call.name==='orl_ic_correct_ot_date').length),1);
+  assert.equal(await page.evaluate(()=>calls.at(-1).args.p_from_date),'2026-10-16');
   await page.evaluate(()=>{fixture();_schedule[0].ot_date='2026-10-17'});await draw();assert.equal(await page.locator('#actions .done-control').count(),0);
   await page.evaluate(()=>openOtLifecycle(rid,'COMPLETE'));assert.equal(await page.locator('#modal').isHidden(),true);
   await page.evaluate(()=>fixture({ot_hold:true}));await draw();assert.match(await page.locator('#actions').innerText(),/Remove OT Hold/);assert.equal(await page.locator('#actions .done-control').count(),0);
   await page.evaluate(()=>openOtLifecycle(rid,'COMPLETE'));assert.equal(await page.locator('#modal').isHidden(),true);
-  await page.evaluate(()=>fixture({request_status:'COMPLETED'}));await draw();assert.equal(await page.locator('#actions button').count(),0);
+  await page.evaluate(()=>fixture({request_status:'COMPLETED'}));await draw();assert.equal(await page.locator('#actions button').allTextContents().then(labels=>labels.join('')),'Correct OT Date');
   await page.evaluate(()=>openOtLifecycle(rid,'HOLD'));assert.equal(await page.locator('#modal').isHidden(),true);
   await page.evaluate(()=>editSlot(sid));assert.equal(await page.locator('#modal').isHidden(),true);assert.match(await page.evaluate(()=>messages.at(-1)),/read-only/);
   await page.evaluate(()=>{$('#actions').innerHTML=slotCard(row,_schedule[0],true)+collapsedSlot(row,_schedule[0])});
