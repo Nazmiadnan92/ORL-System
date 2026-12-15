@@ -108,8 +108,10 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
         return reply(200,{result});
       }catch{return reply(409,{error:'OT status change was not confirmed. Reload the schedule and review the patient before trying again.'})}
     }
-    if(body.operation==='OT_EXPORT'){
-      if(!['ADMIN','WEBMASTER'].includes(actor.role))return reply(403,{error:'Admin or Webmaster access required.'});
+    if(body.operation==='OT_EXPORT'||body.operation==='OT_PRINT'){
+      const print=body.operation==='OT_PRINT';
+      if(print?actor.role!=='WEBMASTER':!['ADMIN','WEBMASTER'].includes(actor.role))
+        return reply(403,{error:print?'Webmaster access required.':'Admin or Webmaster access required.'});
       if(!exact(body,['operation','password','session_id','generation'])||!password(body.password)
         ||!uuid.test(body.session_id||'')||!uuid.test(body.generation||''))
         return reply(400,{error:'Invalid OT export request.'});
@@ -117,12 +119,17 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
         const view=await rpc('orl_ic_ot_export_view',{p_session_token:token,p_password:body.password,
           p_ot_session_id:body.session_id,p_generation:body.generation});
         const verified=await verifyOtExport(view,cryptoConfig(),body.session_id,body.generation);
-        const receipt=await rpc('orl_ic_ot_export_commit',{p_session_token:token,p_password:body.password,
+        const patients=print?verified.patients.map(({request_id,patient_ic},i)=>{
+          const version=view.snapshot.patients[i].request_updated_at;
+          if(!timestamp(version))throw Error('Invalid print version');
+          return {request_id,patient_ic,request_updated_at:version};
+        }):verified.patients;
+        const receipt=await rpc(print?'orl_ic_ot_print_commit':'orl_ic_ot_export_commit',{p_session_token:token,p_password:body.password,
           p_lease_id:verified.lease_id,p_ot_session_id:body.session_id,p_generation:body.generation});
         if(receipt?.lease_id!==verified.lease_id||receipt?.generation!==body.generation
           ||receipt?.session_id!==body.session_id||receipt?.patient_count!==verified.patients.length
           ||!timestamp(receipt.expires_at)||Date.parse(receipt.expires_at)<=Date.now())throw Error('Invalid');
-        return reply(200,{result:{session:verified.session,patients:verified.patients,
+        return reply(200,{result:{session:verified.session,patients,
           export_id:verified.lease_id,generation:body.generation,expires_at:receipt.expires_at}});
       }catch{return reply(403,{error:'OT export was not authorized or confirmed. Reopen and review; do not retry blindly.'})}
     }

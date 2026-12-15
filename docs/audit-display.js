@@ -13,6 +13,7 @@
     PATIENT_POSTPONED: 'OT postponed', OT_POSTPONED: 'OT postponed', PATIENT_REASSIGNED: 'OT moved earlier', OT_SLOT_REASSIGNED: 'Slot changed',
     OT_DATE_CORRECTED: 'OT date corrected',
     OT_LIST_DRAFT_UPDATED: 'OT List updated',
+    OT_LIST_FULL_IC_PRINT_AUTHORIZED: 'OT List print approved',
     OT_HOLD_PLACED: 'Case put on Hold', OT_HOLD_REMOVED: 'Hold removed', OT_HOLD_MOVED: 'Held case rescheduled', OT_MARKED_DONE: 'Marked as Done', OT_DONE_REVERSED: 'Done status undone',
     PAST_CASE_ADDED: 'Past case added', PAST_CASE_CORRECTED: 'Past case corrected', OT_SESSION_UPDATED: 'OT day updated', OT_SLOT_CLOSED: 'Slot closed', OT_SLOT_REOPENED: 'Slot reopened',
     OT_DAY_NOTE_ADDED: 'Day Note added', OT_DAY_NOTE_UPDATED: 'Day Note updated', OT_DAY_NOTE_REMOVED: 'Day Note removed',
@@ -156,6 +157,10 @@
         match = /OT date: (\d{2}-\d{2}-\d{4}|\d{4}-\d{2}-\d{2})\. Patient count: (\d+)\./.exec(raw);
         if (match) summary = 'Approved Excel export for OT ' + date(match[1]) + '. Patients: ' + match[2] + '. Full IC included.';
         note = 'Download and printing completion are not recorded.'; break;
+      case 'OT_LIST_FULL_IC_PRINT_AUTHORIZED':
+        summary = 'Approved browser printing with full IC.' + ot();
+        if (Number.isInteger(data.patient_count)) summary += (get('ot_date') ? '.' : '') + ' Patients: ' + data.patient_count + '.';
+        note = 'Printing completion is not recorded.'; break;
       case 'IC_ENCRYPTED_CREATED': case 'IC_SHADOW_CREATED':
         if (raw === 'Optional IC absent') { activity = 'No IC / Passport entered'; summary = 'No IC / Passport was entered.'; }
         else summary = action === 'IC_ENCRYPTED_CREATED' ? 'Saved IC / Passport securely. Displayed value remains masked.' : 'Created and verified an encrypted IC copy. Original value was kept.'; break;

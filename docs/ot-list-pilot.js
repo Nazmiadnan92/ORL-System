@@ -1,4 +1,4 @@
-// Pilot print preparation. Clinical fields always come from the protected schedule.
+// Webmaster OT List. Full identity is released only to an authorized print tab.
 (() => {
   const specialists=['Ayzam','Zulkifli','Zambri','Faizah','Husna','Aidayanti','Yeoh','Ng WQ','Izny','K Naimah','Nabihah','Faiz'];
   const officers=['Azlina','Zuliana','Sofiyuddin','Afeeq','Toriq','Akma','Miqdad','Monishak','Najihah','Afza','Izzat','Lina','Khodijah','Yong','Alya','Rahmah','Pushpa','Norazim','Izzah','Najian','Hazeem','Nabila','Chia'];
@@ -14,25 +14,26 @@
   const patients=session=>session.slots.filter(slot=>uuid(slot.request_id)&&slot.patient_name&&slot.ot_hold!==true
     &&!['CANCELLED','REJECTED'].includes(slot.request_status)&&['CONFIRMED','RESERVED'].includes(slot.status));
   const option=(value,label=value)=>`<option value="${esc(value)}">${esc(label)}</option>`;
-  const rows=(session,draft,interactive)=>patients(session).map((row,i)=>{
+  const rows=(session,draft,interactive,identities)=>patients(session).map((row,i)=>{
     const data=draft.cases[row.request_id];
     const team=[...(data?.specialists||[]),...(data?.officers||[])];
     const details=data?.layout||{};
-    const patientCell=`<div class="ot-pilot-name">${esc(row.patient_name)}</div><div>${esc(maskPatientIc(row.patient_ic))}</div><div>${esc(row.mrn)}</div>${interactive?`<button type="button" class="mini" data-case="${esc(row.request_id)}" aria-label="Edit ${esc(row.patient_name)}">Edit</button>`:''}`;
+    const identity=interactive?maskPatientIc(row.patient_ic):otExportIdentity(identities.get(row.request_id)?.patient_ic)||'—';
+    const patientCell=`<div class="ot-pilot-name">${esc(row.patient_name)}</div><div${interactive?'':' data-ot-print-ic'}>${esc(identity)}</div><div>${esc(row.mrn)}</div>${interactive?`<button type="button" class="mini" data-case="${esc(row.request_id)}" aria-label="Edit ${esc(row.patient_name)}">Edit</button>`:''}`;
     const cells=keys=>keys.map(key=>`<div>${esc(details[key])}</div>`).join('');
     return `<tr><td>${i+1}</td><td class="ot-pilot-patient">${patientCell}</td><td>${esc(patientAgeText(row,session.ot_date,true))}</td><td class="ot-pilot-ward">${cells(['ward','sex','weight'])}</td><td>${esc(row.diagnosis)}</td><td>${esc(row.surgery)}</td><td class="ot-pilot-remark">${esc(data?.remark??row.remark??'')}</td><td class="ot-pilot-period" aria-label="Jangka Masa, GA/LA dan Darah">${cells(['duration','anaesthesia','blood'])}</td><td class="ot-pilot-team-list">${team.map(name=>`<div>${esc(name)}</div>`).join('')}</td><td>${esc(row.sub_specialty)}</td></tr>`;
   }).join('');
-  function paper(session,draft,interactive){
+  function paper(session,draft,interactive,identities){
     const newer=session.ot_date>='2026-12-01';
     const note=draft.note??session.day_note??'';
     const logos=['hsb-logo.png','orl-ot-mark.png'].map(path=>esc(new URL('assets/'+path,document.baseURI).href));
     const assigned=[...new Set(patients(session).flatMap(row=>draft.cases[row.request_id]?.specialists||[]))];
     const names=assigned.length?assigned.map(name=>name.toUpperCase()):['DR ZULKIFLI','DR AYZAM','DR ZAMBRI','DATIN DR FAIZAH','DR YEOH','DR HUSNA','DR FAIZ','DR NABIHAH','DR K. NAIMAH','DR NG WEI QI','DR AIDAYANTI'];
     const colgroup=columnWidths.map(width=>`<col style="width:${100*width/totalWidth}%">`).join('');
-    return `<article class="ot-pilot-paper"><header><img src="${logos[0]}" alt="Hospital Sultanah Bahiyah"><div>JABATAN OTORINOLARINGOLOGI, HOSPITAL SULTANAH<br>BAHIYAH, ALOR SETAR, KEDAH.<br>PEMBEDAHAN : DEWAN BEDAH UTAMA - OR 2<br>TARIKH: ${esc(formatOtDocumentDate(session.ot_date))}.</div><img src="${logos[1]}" alt="ORL"></header><div class="ot-pilot-surgeons">PAKAR BEDAH: ${esc(names.slice(0,5).join(', '))}${names.length>5?',<br>'+esc(names.slice(5).join(', ')):''}</div><div class="ot-pilot-meta"><b>${note?'REMARK OT: '+esc(note):''}</b><b>PARAMEDIK : ${esc(draft.paramedic||'')}</b></div><table><colgroup>${colgroup}</colgroup><thead>${tableHeader}</thead><tbody>${rows(session,draft,interactive)||'<tr><td colspan="10">No patients on this OT List.</td></tr>'}</tbody></table><footer><strong>${newer?'(DR MOHD ZAMBRI BIN IBRAHIM)':'(DR MOHD AYZAM BIN HJ AHMAD)'}</strong>${newer?'Perakuan Amalan Perubatan: 35301':'Perakuan Pendaftaran: 38861'}<br>Ketua Jabatan ORL &amp; Pakar Perunding ORL<br>Hospital Sultanah Bahiyah, Alor Setar, Kedah.</footer></article>`;
+    return `<article class="ot-pilot-paper"><header><img src="${logos[0]}" alt="Hospital Sultanah Bahiyah"><div>JABATAN OTORINOLARINGOLOGI, HOSPITAL SULTANAH<br>BAHIYAH, ALOR SETAR, KEDAH.<br>PEMBEDAHAN : DEWAN BEDAH UTAMA - OR 2<br>TARIKH: ${esc(formatOtDocumentDate(session.ot_date))}.</div><img src="${logos[1]}" alt="ORL"></header><div class="ot-pilot-surgeons">PAKAR BEDAH: ${esc(names.slice(0,5).join(', '))}${names.length>5?',<br>'+esc(names.slice(5).join(', ')):''}</div><div class="ot-pilot-meta"><b>${note?'REMARK OT: '+esc(note):''}</b><b>PARAMEDIK : ${esc(draft.paramedic||'')}</b></div><table><colgroup>${colgroup}</colgroup><thead>${tableHeader}</thead><tbody>${rows(session,draft,interactive,identities)||'<tr><td colspan="10">No patients on this OT List.</td></tr>'}</tbody></table><footer><strong>${newer?'(DR MOHD ZAMBRI BIN IBRAHIM)':'(DR MOHD AYZAM BIN HJ AHMAD)'}</strong>${newer?'Perakuan Amalan Perubatan: 35301':'Perakuan Pendaftaran: 38861'}<br>Ketua Jabatan ORL &amp; Pakar Perunding ORL<br>Hospital Sultanah Bahiyah, Alor Setar, Kedah.</footer></article>`;
   }
   const paperCss=`.ot-pilot-paper{color:#000;font:14pt/20pt Arial,sans-serif;background:#fff}.ot-pilot-paper header{display:grid;grid-template-columns:100px minmax(0,max-content) 72px;justify-content:center;gap:3px 14px;align-items:center;text-align:center;font-weight:bold;padding:5px 0}.ot-pilot-paper header img{max-width:100%;max-height:60px;margin:auto}.ot-pilot-surgeons{text-align:center;font-weight:bold;padding-bottom:3px}.ot-pilot-meta{display:flex;justify-content:space-between;gap:14px;padding:3px 0 4px}.ot-pilot-meta b:first-child{white-space:pre-wrap;overflow-wrap:anywhere}.ot-pilot-meta b:last-child{white-space:nowrap;margin-left:auto}.ot-pilot-paper table{border:1px solid #000;width:100%;border-collapse:collapse;table-layout:fixed}.ot-pilot-paper :is(td,th){border:1px solid #000;padding:0 4px;vertical-align:middle;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;background:#fff}.ot-pilot-paper thead{border-bottom:2px solid #000}.ot-pilot-paper thead th{border-top:0;border-bottom:0;padding-block:0;height:20pt;line-height:1.15}.ot-pilot-paper thead tr:first-child th:nth-child(2),.ot-pilot-paper thead tr:nth-child(n+2) th:first-child{text-align:left}.ot-pilot-paper tbody td{height:120pt}.ot-pilot-paper tbody :is(.ot-pilot-patient,.ot-pilot-ward,.ot-pilot-period,.ot-pilot-team-list){vertical-align:top}.ot-pilot-paper td.ot-pilot-patient{text-align:left}.ot-pilot-name{min-height:40pt}.ot-pilot-ward>div,.ot-pilot-period>div{min-height:20pt}.ot-pilot-ward>div{min-height:40pt}.ot-pilot-period>div:first-child{min-height:40pt}.ot-pilot-patient button{margin-top:4px}.ot-pilot-paper tbody tr{break-inside:avoid}.ot-pilot-paper footer{margin-top:19px;margin-left:3%;break-inside:avoid}.ot-pilot-paper footer strong{border-top:1px solid;display:block;width:max-content;padding-top:3px}`;
-  async function printSheet(view,html){
+  async function printSheet(view,html,expiresAt,authorized){
     const doc=view.document;
     doc.open();
     doc.write(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OT List · A4 Landscape</title><style>
@@ -40,14 +41,24 @@
       body{margin:0;font:14px Arial,sans-serif}.ot-print-toolbar{padding:12px;background:#f7f2f4;color:#30262b}.ot-print-toolbar button{padding:6px 10px;margin-right:8px;cursor:pointer}
       .ot-print-page{width:277mm;margin:12px auto}
       @media print{.ot-print-toolbar{display:none}.ot-print-page{margin:0;width:297mm;padding:10mm;box-sizing:border-box}}
-      ${paperCss}</style><body><div class="ot-print-toolbar"><button type="button" id="printOtPage" disabled>Print A4 Landscape</button><button type="button" id="closeOtPage">Close</button><span>A4 · Landscape</span></div><main class="ot-print-page">${html}</main></body></html>`);
+      ${paperCss}</style><body><div class="ot-print-toolbar"><button type="button" id="printOtPage" disabled>Print A4 Landscape</button><button type="button" id="closeOtPage">Close</button><span id="otPrintStatus">A4 · Landscape · Full IC authorized</span></div><main class="ot-print-page">${html}</main></body></html>`);
     doc.close();
     const button=doc.getElementById('printOtPage');
-    const print=()=>{view.focus();view.print()};
+    let valid=true;
+    const clear=()=>{
+      if(!valid)return;
+      valid=false;view.clearInterval(watch);
+      doc.querySelector('.ot-print-page')?.remove();
+      button.disabled=true;
+      doc.getElementById('otPrintStatus').textContent='Print access ended. Reopen the OT List to authorize printing again.';
+    };
+    const watch=view.setInterval(()=>{if(!authorized()||Date.now()>=expiresAt)clear()},500);
+    view.addEventListener('afterprint',clear,{once:true});
+    const print=()=>{if(!valid||!authorized()||Date.now()>=expiresAt){clear();return}view.focus();view.print()};
     doc.getElementById('closeOtPage').onclick=()=>view.close();
     const logosReady=Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
     await Promise.race([logosReady,new Promise(resolve=>setTimeout(resolve,1500))]);
-    if(view.closed)return;
+    if(view.closed||!valid)return;
     const content=doc.querySelector('.ot-pilot-paper');
     const scale=Math.min(1,(190*96/25.4-2)/Math.max(content.scrollHeight,1));
     content.style.zoom=String(scale);content.style.width=(100/scale)+'%';
@@ -104,28 +115,63 @@
     const message=value=>{root.querySelector('[role="status"]').textContent=value};
     function render(){
       const draft=snapshot.content;
-      root.innerHTML=`<style>${paperCss}</style><h2>OT List <small>Webmaster pilot</small></h2><p>${esc(formatSystemDate(session.ot_date))} · IC masked</p><div class="ot-pilot-toolbar"><label>Paramedik <select id="otPilotMedic">${option('','Select a name')}${medics.map(name=>option(name)).join('')}</select></label><button type="button" class="secondary" id="otPilotNote">Edit remark OT</button><button type="button" class="primary" id="otPilotPrint">Print A4 Landscape</button></div><p role="status" aria-live="polite"></p><div class="ot-pilot-preview">${paper(session,draft,true)}</div><dialog id="otPilotEditor"></dialog>`;
+      root.innerHTML=`<style>${paperCss}</style><h2>OT List</h2><p>${esc(formatSystemDate(session.ot_date))} · IC masked</p><div class="ot-pilot-toolbar"><label>Paramedik <select id="otPilotMedic">${option('','Select a name')}${medics.map(name=>option(name)).join('')}</select></label><button type="button" class="secondary" id="otPilotNote">Edit remark OT</button><button type="button" class="primary" id="otPilotPrint">Print A4 Landscape</button></div><p role="status" aria-live="polite"></p><div class="ot-pilot-preview">${paper(session,draft,true)}</div><dialog id="otPilotEditor"></dialog>`;
       const medic=root.querySelector('#otPilotMedic');medic.value=draft.paramedic;
       medic.onchange=async()=>{medic.disabled=true;await save('paramedic',medic.value);medic.disabled=false};
       root.querySelector('#otPilotNote').onclick=()=>edit();
       root.querySelectorAll('[data-case]').forEach(button=>{button.onclick=()=>edit(button.dataset.case)});
-      root.querySelector('#otPilotPrint').onclick=async()=>{
+      root.querySelector('#otPilotPrint').onclick=authorizePrint;
+    }
+    function authorizePrint(){
+      if(busy||!current())return;
+      if(!patients(session).length){message('No patients on this OT List.');return}
+      const dialog=root.querySelector('#otPilotEditor');
+      dialog.innerHTML='<h3>Print OT List with full IC</h3><p>This print authorization is recorded in Audit Log. Handle the printed list securely.</p><form><label>Current ORL password<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label><label class="confirm-check"><input type="checkbox" required> I am authorized to print this OT List with full IC / Passport.</label><p role="alert" class="ot-pilot-error"></p><div class="ot-pilot-toolbar"><button type="button" class="secondary">Cancel</button><button type="submit" class="primary">Authorize &amp; Print</button></div></form>';
+      const form=dialog.querySelector('form'),button=form.querySelector('.primary'),password=form.elements.password;
+      form.querySelector('.secondary').onclick=()=>dialog.close();
+      dialog.addEventListener('close',()=>{password.value=''}, {once:true});
+      form.onsubmit=async event=>{
+        event.preventDefault();
         if(busy||!current())return;
-        // Open synchronously so browsers treat it as part of the print click.
         const view=window.open('about:blank','_blank');
-        if(!view){message('The browser blocked the print preview tab. Allow pop-ups for this site and try again.');return}
+        const errorBox=form.querySelector('[role="alert"]');
+        if(!view){password.value='';errorBox.textContent='Allow pop-ups for this site and try again.';return}
         view.opener=null;
         view.document.open();
         view.document.write('<!doctype html><meta charset="utf-8"><title>Preparing OT List</title><p>Preparing OT List…</p>');
         view.document.close();
-        busy=true;message('Checking the current OT List…');
+        const request={...args,p_password:password.value};
+        password.value='';busy=true;button.disabled=true;
+        let receipt;
         try{
-          if(!await refresh()){view.close();return}
-          if(view.closed)return;
-          render();await printSheet(view,paper(session,snapshot.content,false));
-          if(current())message('OT List ready to print.');
-        }catch(error){view.close();if(current())message(error.message)}finally{busy=false}
+          if(!await refresh()||!dialog.open||view.closed){view.close();return}
+          const scheduled=patients(session);
+          if(!scheduled.length){render();throw Error('No patients on this OT List.')}
+          receipt=await rpc('orl_ic_ot_print',request);
+          request.p_password='';
+          if(!current()||!dialog.open||view.closed){view.close();return}
+          const identities=new Map(receipt.patients.map(row=>[row.request_id,row]));
+          const expiry=Date.parse(receipt.expires_at);
+          if(receipt.session?.ot_date!==session.ot_date||identities.size!==scheduled.length||
+            scheduled.some(row=>identities.get(row.request_id)?.request_updated_at!==row._ic_edit_version)||!Number.isFinite(expiry)||expiry<=Date.now())
+            throw Error('The OT List changed. Reopen and review it before printing.');
+          const html=paper(session,snapshot.content,false,identities);
+          identities.clear();
+          receipt.patients.forEach(row=>{row.patient_ic=''});
+          render();await printSheet(view,html,expiry,current);
+          if(current())message('OT List authorized for printing.');
+        }catch(error){
+          view.close();
+          if(current()){
+            if(form.isConnected)errorBox.textContent=error.message;
+            else message(error.message);
+          }
+        }finally{
+          request.p_password='';receipt?.patients.forEach(row=>{row.patient_ic=''});busy=false;
+          if(form.isConnected)button.disabled=false;
+        }
       };
+      dialog.showModal();
     }
     function edit(requestId){
       if(busy||!current())return;

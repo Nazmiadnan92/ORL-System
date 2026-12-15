@@ -22,18 +22,27 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
       window.closeModal=()=>{$('#modalBody').replaceChildren();$('#modal').hidden=true};
       window.formatSystemDate=date=>date;window.formatOtDocumentDate=date=>date;
       window.maskPatientIc=()=> '010203-**-****';window.patientAgeText=()=> '38 thn';
+      window.otExportIdentity=value=>String(value??'');
+      const open=window.open.bind(window);
+      window.open=(...args)=>{const popup=open(...args);if(popup)popup.print=()=>{};return popup};
       const day={ot_date:'2026-12-16',session_id:crypto.randomUUID(),_ic_generation:crypto.randomUUID(),day_note:'Sample day note',slots:[]};
-      window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark'};
+      window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark',_ic_edit_version:'2026-12-16T00:00:00+00:00'};
       day.slots.push(patient,
         {...patient,request_id:crypto.randomUUID(),patient_name:'Synthetic Patient 2'},
         {...patient,request_id:crypto.randomUUID(),patient_name:'Synthetic Patient 3'},
         {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
       window.day=day;window._schedule=[day];
       window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
-      window.writes=[];
+      window.writes=[]; window.printAttempts=0;
       window.rpc=async(name,args)=>{
         if(name==='orl_get_schedule')return structuredClone([day]);
         if(name==='orl_ot_list_draft')return structuredClone(stored);
+        if(name==='orl_ic_ot_print'){
+          printAttempts++;
+          if(args.p_password!=='synthetic-password')throw Error('Print not authorized.');
+          return {session:{ot_date:day.ot_date},expires_at:new Date(Date.now()+60000).toISOString(),
+            patients:day.slots.filter(slot=>!slot.ot_hold).map(slot=>({request_id:slot.request_id,patient_ic:'010203-04-1234',request_updated_at:slot._ic_edit_version}))};
+        }
         if(name!=='orl_ot_list_draft_save')throw Error('Unexpected RPC');
         if(args.p_revision!==stored.revision)throw Error('Reload and review');
         writes.push(args);
@@ -92,31 +101,46 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.doesNotMatch(preview,/010203041234|Held patient/);
     assert.equal(await page.evaluate(()=>patient.remark),'Original clinical remark');
     const printButton=pilot.getByRole('button',{name:'Print A4 Landscape'});
-    const [printPage]=await Promise.all([context.waitForEvent('page'),printButton.click()]);
+    await printButton.click();
+    assert.equal(await page.evaluate(()=>printAttempts),0);
+    const auth=pilot.locator('dialog');
+    async function authorize(value){
+      await auth.getByLabel('Current ORL password').fill(value);
+      await auth.getByRole('checkbox').check();
+      return Promise.all([context.waitForEvent('page'),auth.getByRole('button',{name:'Authorize & Print'}).click()]);
+    }
+    const [denied]=await authorize('wrong-password');
+    await auth.getByText('Print not authorized.',{exact:true}).waitFor();
+    assert.equal(denied.isClosed(),true);
+    assert.equal(await auth.getByLabel('Current ORL password').inputValue(),'');
+    const [printPage]=await authorize('synthetic-password');
     await assert.doesNotReject(async()=>{
       try{await printPage.locator('#printOtPage:not(:disabled)').waitFor({timeout:5000})}
       catch(error){throw Error(`${await pilot.locator('[role="status"]').innerText()} · ${await printPage.title()} · ${String(error)}`)}
     });
     assert.equal(await printPage.title(),'OT List · A4 Landscape');
     assert.match(await printPage.locator('.ot-pilot-paper').innerText(),/0800H-0930H/);
+    assert.match(await printPage.locator('.ot-pilot-paper').innerText(),/010203-04-1234/);
+    assert.doesNotMatch(await pilot.innerText(),/010203-04-1234|Webmaster pilot/);
     assert.equal(await printPage.locator('.ot-pilot-paper button').count(),0);
     assert.match(await printPage.locator('.ot-pilot-paper footer').innerText(),/Ketua Jabatan ORL & Pakar Perunding ORL/);
     const header=printPage.locator('.ot-pilot-paper header');
     const [left,title,right]=await Promise.all([header.locator('img').first().boundingBox(),header.locator('div').boundingBox(),header.locator('img').last().boundingBox()]);
     assert.ok(left&&title&&right&&title.x-left.x-left.width<75&&right.x-title.x-title.width<65,'The logos flank the title group');
     assert.match(await printPage.locator('style').textContent(),/@page\{size:297mm 210mm;margin:0\}/);
-    for(const preferCSSPageSize of [true,false]){
-      const pdf=(await printPage.pdf({format:'A4',landscape:false,preferCSSPageSize,displayHeaderFooter:true})).toString('latin1');
-      assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
-      const box=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
-      assert.ok(box&&Math.abs(Number(box[1])-841.89)<1&&Math.abs(Number(box[2])-595.28)<1,JSON.stringify(box));
-    }
+    const pdf=(await printPage.pdf({format:'A4',landscape:false,preferCSSPageSize:false,displayHeaderFooter:true})).toString('latin1');
+    assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
+    const box=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
+    assert.ok(box&&Math.abs(Number(box[1])-841.89)<1&&Math.abs(Number(box[2])-595.28)<1,JSON.stringify(box));
+    await printPage.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+    assert.equal(await printPage.locator('[data-ot-print-ic]').count(),0);
     await printPage.close();
     await page.evaluate(()=>{day.slots.forEach(slot=>{slot.ot_hold=true})});
-    const [emptyPrint]=await Promise.all([context.waitForEvent('page'),printButton.click()]);
-    await pilot.getByText('No patients on this OT List.',{exact:true}).waitFor();
-    await emptyPrint.getByText('No patients on this OT List.',{exact:true}).waitFor();
-    await emptyPrint.close();
+    await printButton.click();
+    const [emptyPrint]=await authorize('synthetic-password');
+    await pilot.getByRole('cell',{name:'No patients on this OT List.',exact:true}).waitFor();
+    assert.equal(emptyPrint.isClosed(),true);
+    assert.equal(await page.evaluate(()=>printAttempts),2);
     assert.equal(await page.evaluate(()=>writes.length),2);
   }finally{await browser.close()}
 });

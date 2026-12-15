@@ -6,14 +6,15 @@ import {createIdentityCrypto,toBase64} from '../../supabase/functions/_shared/ic
 import {createIcRpcRouter,createIcTransport} from '../../docs/ic-client.mjs';
 const token=crypto.randomUUID(),generation=crypto.randomUUID(),sessionId=crypto.randomUUID(),requestId=crypto.randomUUID(),lease=crypto.randomUUID();
 const raw='010203-04-5678',key=()=>toBase64(crypto.getRandomValues(new Uint8Array(32)));
+const version='2026-12-16T00:00:00+00:00';
 const config={context:'ot-export-unit',activeEncryptionKey:'enc-v1',activeSearchKey:'search-v1',encryptionKeys:{'enc-v1':key()},searchKeys:{'search-v1':key()}};
 const expiry=()=>new Date(Date.now()+60000).toISOString();
 async function view(){
  const engine=await createIdentityCrypto(config);
  return {lease_id:lease,generation,expires_at:expiry(),snapshot:{session:{session_id:sessionId,ot_date:'2030-01-01'},patients:[
-  {request_id:requestId,patient_ic:'010203-**-****',patient_name:'Synthetic',mrn:'SYNTHETIC',age:'20',age_months:'0',
+  {request_id:requestId,request_updated_at:version,patient_ic:'010203-**-****',patient_name:'Synthetic',mrn:'SYNTHETIC',age:'20',age_months:'0',
    diagnosis:'TEST',surgery:'TEST',sub_specialty:'Gen ORL',envelope:await engine.encrypt(raw,requestId),search:await engine.searchHash(raw)},
-  {request_id:crypto.randomUUID(),patient_ic:'',patient_name:'Synthetic Blank',envelope:null,search:null}
+  {request_id:crypto.randomUUID(),request_updated_at:version,patient_ic:'',patient_name:'Synthetic Blank',envelope:null,search:null}
  ]}};
 }
 test('every export IC is authenticated; duplicates, swapped ciphertext, mask/hash mismatches fail closed',async()=>{
@@ -87,7 +88,7 @@ test('production RPC adapter connects OT export view and audit commit without re
    assert.equal(args.p_session_token,token);assert.equal(args.p_password,'SYNTHETIC');
    assert.equal(args.p_ot_session_id,sessionId);assert.equal(args.p_generation,generation);
    if(name==='orl_ic_ot_export_view')return Response.json(await view());
-   if(name==='orl_ic_ot_export_commit'){
+   if(name==='orl_ic_ot_export_commit'||name==='orl_ic_ot_print_commit'){
     assert.equal(args.p_lease_id,lease);
     if(auditFails)return Response.json({message:'PRIVATE '+raw},{status:500});
     return Response.json({lease_id:lease,generation,session_id:sessionId,patient_count:2,expires_at:expiry()});
@@ -96,9 +97,9 @@ test('production RPC adapter connects OT export view and audit commit without re
   }});
  const gateway=createIcGateway({enabled:true,origins:[],rpc,cryptoConfig:()=>config,
   rateLimit:({token})=>rpc('orl_ic_c1_rate_limit',{p_session_token:token})});
- const request=()=>new Request('https://synthetic.supabase.co/functions/v1/ic-requests',{method:'POST',
+ const request=(operation='OT_EXPORT')=>new Request('https://synthetic.supabase.co/functions/v1/ic-requests',{method:'POST',
   headers:{'x-orl-session':token,'content-type':'application/json'},
-  body:JSON.stringify({operation:'OT_EXPORT',password:'SYNTHETIC',session_id:sessionId,generation})});
+  body:JSON.stringify({operation,password:'SYNTHETIC',session_id:sessionId,generation})});
  for(const allowed of ['ADMIN','WEBMASTER']){
   role=allowed;calls.length=0;const response=await gateway(request());
   assert.equal(response.status,200,'the deployed adapter must permit both export RPCs');
@@ -107,6 +108,17 @@ test('production RPC adapter connects OT export view and audit commit without re
  }
  role='STAFF';calls.length=0;assert.equal((await gateway(request())).status,403);
  assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit']);
+ for(const denied of ['STAFF','ADMIN']){
+  role=denied;calls.length=0;assert.equal((await gateway(request('OT_PRINT'))).status,403);
+  assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit']);
+ }
+ role='WEBMASTER';calls.length=0;
+ const printed=await gateway(request('OT_PRINT'));assert.equal(printed.status,200);
+ assert.deepEqual((await printed.json()).result.patients[0],{request_id:requestId,patient_ic:raw,request_updated_at:version});
+ assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit','orl_ic_ot_export_view','orl_ic_ot_print_commit']);
+ auditFails=true;
+ const deniedPrint=await gateway(request('OT_PRINT'));assert.equal(deniedPrint.status,403);
+ assert.ok(!(await deniedPrint.text()).includes(raw));
  role='ADMIN';auditFails=true;const denied=await gateway(request());assert.equal(denied.status,403);
  assert.ok(!(await denied.text()).includes(raw));
  const before=calls.length;await assert.rejects(rpc('unreviewed_rpc',{}),/Unsupported backend operation/);
