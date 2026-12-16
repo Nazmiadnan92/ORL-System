@@ -124,7 +124,13 @@
     const message=value=>{root.querySelector('[role="status"]').textContent=value};
     function render(){
       const draft=snapshot.content;
+      const {scrollTop=0,scrollLeft=0}=root.querySelector('.ot-pilot-preview')||{};
       root.innerHTML=`<style>${paperCss}</style><h2>OT List</h2><p>${esc(formatSystemDate(session.ot_date))} · IC masked</p><div class="ot-pilot-toolbar"><label>Paramedik <select id="otPilotMedic">${option('','Select a name')}${medics.map(name=>option(name)).join('')}</select></label><button type="button" class="secondary" id="otPilotNote">Edit remark OT</button><button type="button" class="primary" id="otPilotPrint">Print A4 Landscape</button></div><p role="status" aria-live="polite"></p><div class="ot-pilot-preview">${paper(session,draft,true)}</div><dialog id="otPilotEditor"></dialog>`;
+      if(scrollTop||scrollLeft){
+        const preview=root.querySelector('.ot-pilot-preview');
+        preview.scrollTop=scrollTop;
+        preview.scrollLeft=scrollLeft;
+      }
       const medic=root.querySelector('#otPilotMedic');medic.value=draft.paramedic;
       medic.onchange=async()=>{medic.disabled=true;await save('paramedic',medic.value);medic.disabled=false};
       root.querySelector('#otPilotNote').onclick=()=>edit();
