@@ -32,7 +32,7 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
       window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark',_ic_edit_version:'2026-12-16T00:00:00+00:00'};
       day.slots.push(patient,
         ...Array.from({length:5},(_,i)=>({...patient,request_id:crypto.randomUUID(),patient_name:`Synthetic Patient ${i+2}`,
-          diagnosis:'RECURRENT TONSILLITIS WITH MODERATE OSA',surgery:'ENDOSCOPIC ADENOIDECTOMY',sub_specialty:'Sleep Surgery'})),
+          diagnosis:'RECURRENT TONSILLITIS WITH MODERATE OSA',surgery:i===0?'B/L SEPTOTURBINOPLASTY':'ENDOSCOPIC ADENOIDECTOMY',sub_specialty:i===0?'Rhinology':'Sleep Surgery'})),
         {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
       window.day=day;window._schedule=[day];
       window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
@@ -100,6 +100,7 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.match(preview,/Dr Ng WQ\s+Dr Custom/);
     assert.equal(await pilot.locator('colgroup col').count(),10);
     assert.equal(await pilot.locator('thead tr').count(),4);
+    assert.match(preview,/Rhinology/);
     assert.match(preview,/Masa \(24 jam\)/);
     assert.match(preview,/0800H-0930H\s+GA/);
     assert.doesNotMatch(preview,/010203041234|Held patient/);
@@ -136,7 +137,18 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.match(await printPage.locator('style').textContent(),/@page\{size:297mm 210mm;margin:0\}/);
     assert.equal(await printPage.locator('.ot-pilot-paper tbody tr').count(),6);
     const typography=await printPage.locator('.ot-pilot-paper').evaluate(paper=>({size:parseFloat(getComputedStyle(paper).fontSize),zoom:paper.style.zoom,tableWidth:paper.querySelector('table').getBoundingClientRect().width,paperWidth:paper.getBoundingClientRect().width}));
-    assert.ok(typography.size>14&&typography.zoom===''&&typography.tableWidth<=typography.paperWidth+1,JSON.stringify(typography));
+    assert.ok(typography.size===12&&typography.zoom===''&&typography.tableWidth<=typography.paperWidth+1,JSON.stringify(typography));
+    assert.equal(await printPage.getByRole('cell',{name:'Rhino',exact:true}).count(),1);
+    const procedure=printPage.getByRole('cell',{name:'B/L SEPTOTURBINOPLASTY',exact:true});
+    assert.equal(await procedure.evaluate(cell=>{
+      const word=cell.firstChild;
+      const range=document.createRange();
+      range.setStart(word,word.textContent.indexOf('SEPTOTURBINOPLASTY'));
+      range.setEnd(word,word.textContent.length);
+      return range.getClientRects().length;
+    }),1);
+    assert.equal(await printPage.locator('.ot-pilot-paper footer').evaluate(footer=>
+      Math.round(parseFloat(getComputedStyle(footer).marginTop)*25.4/96)),8);
     const letterPage=await context.newPage();
     await letterPage.setContent(await printPage.content());
     const letter=(await letterPage.pdf({format:'Letter',landscape:false,preferCSSPageSize:false})).toString('latin1');

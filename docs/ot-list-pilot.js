@@ -6,7 +6,7 @@
   const layoutFields={ward:'Wad',sex:'Jantina',weight:'Berat Badan',duration:'Jangka Masa (24 jam)',anaesthesia:'GA/LA',blood:'Darah'};
   const timeRange=/^(?:[01][0-9]|2[0-3])[0-5][0-9]H-(?:[01][0-9]|2[0-3])[0-5][0-9]H$/;
   const columnWidths=[5,25,8,13,29,28,21,17,17,11];
-  const totalWidth=columnWidths.reduce((total,width)=>total+width,0);
+  const printColumnWidths=[5,25,8,13,29,32,20,16,16,10];
   const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka</th><th rowspan="2">Pakar Bedah /</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>Masa (24 jam)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
   const uuid=value=>/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value||'');
   const allowed=()=>user?.role==='WEBMASTER'&&protectedIcEnabled()&&/\S/.test(token);
@@ -18,10 +18,11 @@
     const data=draft.cases[row.request_id];
     const team=[...(data?.specialists||[]),...(data?.officers||[])];
     const details=data?.layout||{};
+    const subspecialty=!interactive&&row.sub_specialty==='Rhinology'?'Rhino':row.sub_specialty;
     const identity=interactive?maskPatientIc(row.patient_ic):otExportIdentity(identities.get(row.request_id)?.patient_ic)||'—';
     const patientCell=`<div class="ot-pilot-name">${esc(row.patient_name)}</div><div${interactive?'':' data-ot-print-ic'}>${esc(identity)}</div><div>${esc(row.mrn)}</div>${interactive?`<button type="button" class="mini" data-case="${esc(row.request_id)}" aria-label="Edit ${esc(row.patient_name)}">Edit</button>`:''}`;
     const cells=keys=>keys.map(key=>`<div>${esc(details[key])}</div>`).join('');
-    return `<tr><td>${i+1}</td><td class="ot-pilot-patient">${patientCell}</td><td>${esc(patientAgeText(row,session.ot_date,true))}</td><td class="ot-pilot-ward">${cells(['ward','sex','weight'])}</td><td>${esc(row.diagnosis)}</td><td>${esc(row.surgery)}</td><td class="ot-pilot-remark"><strong>${esc(data?.remark??row.remark??'')}</strong></td><td class="ot-pilot-period" aria-label="Jangka Masa, GA/LA dan Darah">${cells(['duration','anaesthesia','blood'])}</td><td class="ot-pilot-team-list">${team.map(name=>`<div>${esc(name)}</div>`).join('')}</td><td>${esc(row.sub_specialty)}</td></tr>`;
+    return `<tr><td>${i+1}</td><td class="ot-pilot-patient">${patientCell}</td><td>${esc(patientAgeText(row,session.ot_date,true))}</td><td class="ot-pilot-ward">${cells(['ward','sex','weight'])}</td><td>${esc(row.diagnosis)}</td><td>${esc(row.surgery)}</td><td class="ot-pilot-remark"><strong>${esc(data?.remark??row.remark??'')}</strong></td><td class="ot-pilot-period" aria-label="Jangka Masa, GA/LA dan Darah">${cells(['duration','anaesthesia','blood'])}</td><td class="ot-pilot-team-list">${team.map(name=>`<div>${esc(name)}</div>`).join('')}</td><td>${esc(subspecialty)}</td></tr>`;
   }).join('');
   function paper(session,draft,interactive,identities){
     const newer=session.ot_date>='2026-12-01';
@@ -29,7 +30,9 @@
     const logos=['hsb-logo.png','orl-ot-mark.png'].map(path=>esc(new URL('assets/'+path,document.baseURI).href));
     const assigned=[...new Set(patients(session).flatMap(row=>draft.cases[row.request_id]?.specialists||[]))];
     const names=assigned.length?assigned.map(name=>name.toUpperCase()):['DR ZULKIFLI','DR AYZAM','DR ZAMBRI','DATIN DR FAIZAH','DR YEOH','DR HUSNA','DR FAIZ','DR NABIHAH','DR K. NAIMAH','DR NG WEI QI','DR AIDAYANTI'];
-    const colgroup=columnWidths.map(width=>`<col style="width:${100*width/totalWidth}%">`).join('');
+    const widths=interactive?columnWidths:printColumnWidths;
+    const totalWidth=widths.reduce((total,width)=>total+width,0);
+    const colgroup=widths.map(width=>`<col style="width:${100*width/totalWidth}%">`).join('');
     return `<article class="ot-pilot-paper"><div class="ot-pilot-heading"><img src="${logos[0]}" alt="Hospital Sultanah Bahiyah"><div>JABATAN OTORINOLARINGOLOGI, HOSPITAL SULTANAH<br>BAHIYAH, ALOR SETAR, KEDAH.<br>PEMBEDAHAN : DEWAN BEDAH UTAMA - OR 2<br>TARIKH: ${esc(formatOtDocumentDate(session.ot_date))}.</div><img src="${logos[1]}" alt="ORL"></div><div class="ot-pilot-surgeons">PAKAR BEDAH: ${esc(names.slice(0,5).join(', '))}${names.length>5?',<br>'+esc(names.slice(5).join(', ')):''}</div><div class="ot-pilot-meta"><b>${note?'REMARK OT: '+esc(note):''}</b><b>PARAMEDIK : ${esc(draft.paramedic||'')}</b></div><table><colgroup>${colgroup}</colgroup><thead>${tableHeader}</thead><tbody>${rows(session,draft,interactive,identities)||'<tr><td colspan="10">No patients on this OT List.</td></tr>'}</tbody></table><footer><strong>${newer?'(DR MOHD ZAMBRI BIN IBRAHIM)':'(DR MOHD AYZAM BIN HJ AHMAD)'}</strong>${newer?'Perakuan Amalan Perubatan: 35301':'Perakuan Pendaftaran: 38861'}<br>Ketua Jabatan ORL &amp; Pakar Perunding ORL<br>Hospital Sultanah Bahiyah, Alor Setar, Kedah.</footer></article>`;
   }
   const paperCss=`.ot-pilot-paper{color:#000;font:14pt/20pt Arial,sans-serif;background:#fff}.ot-pilot-paper .ot-pilot-heading{display:grid;grid-template-columns:100px minmax(0,max-content) 72px;justify-content:center;gap:3px 14px;align-items:center;text-align:center;font-weight:bold;padding:5px 0}.ot-pilot-paper .ot-pilot-heading img{max-width:100%;max-height:60px;margin:auto}.ot-pilot-surgeons{text-align:center;font-weight:bold;padding-bottom:3px}.ot-pilot-meta{display:flex;justify-content:space-between;gap:14px;padding:3px 0 4px}.ot-pilot-meta b:first-child{white-space:pre-wrap;overflow-wrap:anywhere}.ot-pilot-meta b:last-child{white-space:nowrap;margin-left:auto}.ot-pilot-paper table{border:1px solid #000;width:100%;border-collapse:collapse;table-layout:fixed}.ot-pilot-paper :is(td,th){border:1px solid #000;padding:0 4px;vertical-align:middle;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;background:#fff}.ot-pilot-paper thead{border-bottom:2px solid #000}.ot-pilot-paper thead th{border-top:0;border-bottom:0;padding-block:0;height:20pt;line-height:1.15}.ot-pilot-paper thead tr:first-child th:nth-child(2),.ot-pilot-paper thead tr:nth-child(n+2) th:first-child{text-align:left}.ot-pilot-paper tbody td{height:120pt}.ot-pilot-paper tbody :is(.ot-pilot-patient,.ot-pilot-ward,.ot-pilot-period,.ot-pilot-team-list){vertical-align:top}.ot-pilot-paper td.ot-pilot-patient,.ot-pilot-paper td.ot-pilot-remark{text-align:left}.ot-pilot-name{min-height:40pt}.ot-pilot-ward>div,.ot-pilot-period>div{min-height:20pt}.ot-pilot-ward>div{min-height:40pt}.ot-pilot-period>div:first-child{min-height:40pt}.ot-pilot-patient button{margin-top:4px}.ot-pilot-paper tbody tr{break-inside:avoid}.ot-pilot-paper footer{margin-top:19px;margin-left:3%;break-inside:avoid}.ot-pilot-paper footer strong{border-top:1px solid;display:block;width:max-content;padding-top:3px}`;
@@ -41,14 +44,14 @@
       body{margin:0;font:14px Arial,sans-serif}.ot-print-toolbar{padding:12px;background:#f7f2f4;color:#30262b}.ot-print-toolbar button{padding:6px 10px;margin-right:8px;cursor:pointer}
       .ot-print-page{width:277mm;margin:12px auto}
       ${paperCss}
-      .ot-print-page .ot-pilot-paper{font-size:11pt;line-height:1.14}
+      .ot-print-page .ot-pilot-paper{font-size:9pt;line-height:1.14}
       .ot-print-page .ot-pilot-heading{padding:1mm 0}
       .ot-print-page .ot-pilot-heading img{max-height:13mm}
       .ot-print-page .ot-pilot-paper thead th{height:4.6mm;padding:0 3px}
       .ot-print-page .ot-pilot-paper tbody td{height:13mm;padding:1px 3px}
       .ot-print-page .ot-pilot-name{min-height:0}
       .ot-print-page .ot-pilot-ward>div,.ot-print-page .ot-pilot-period>div{min-height:1.3em}
-      .ot-print-page .ot-pilot-paper footer{margin-top:3mm}
+      .ot-print-page .ot-pilot-paper footer{margin-top:8mm}
       @media print{
         .ot-print-toolbar{display:none}
         .ot-print-page{margin:0;width:100%;padding:6mm 10mm;box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}
