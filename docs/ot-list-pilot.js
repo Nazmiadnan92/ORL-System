@@ -44,7 +44,7 @@
       body{margin:0;font:14px Arial,sans-serif}.ot-print-toolbar{padding:12px;background:#f7f2f4;color:#30262b}.ot-print-toolbar button{padding:6px 10px;margin-right:8px;cursor:pointer}
       .ot-print-page{width:277mm;margin:12px auto}
       ${paperCss}
-      .ot-print-page .ot-pilot-paper{font-size:9pt;line-height:1.14}
+      .ot-print-page .ot-pilot-paper{font-size:10pt;line-height:1.14}
       .ot-print-page .ot-pilot-heading{padding:1mm 0}
       .ot-print-page .ot-pilot-heading img{max-height:13mm}
       .ot-print-page .ot-pilot-paper thead th{height:4.6mm;padding:0 3px}

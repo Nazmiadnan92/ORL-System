@@ -137,7 +137,7 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.match(await printPage.locator('style').textContent(),/@page\{size:297mm 210mm;margin:0\}/);
     assert.equal(await printPage.locator('.ot-pilot-paper tbody tr').count(),6);
     const typography=await printPage.locator('.ot-pilot-paper').evaluate(paper=>({size:parseFloat(getComputedStyle(paper).fontSize),zoom:paper.style.zoom,tableWidth:paper.querySelector('table').getBoundingClientRect().width,paperWidth:paper.getBoundingClientRect().width}));
-    assert.ok(typography.size===12&&typography.zoom===''&&typography.tableWidth<=typography.paperWidth+1,JSON.stringify(typography));
+    assert.ok(Math.abs(typography.size-40/3)<0.01&&typography.zoom===''&&typography.tableWidth<=typography.paperWidth+1,JSON.stringify(typography));
     assert.equal(await printPage.getByRole('cell',{name:'Rhino',exact:true}).count(),1);
     const procedure=printPage.getByRole('cell',{name:'B/L SEPTOTURBINOPLASTY',exact:true});
     assert.equal(await procedure.evaluate(cell=>{
