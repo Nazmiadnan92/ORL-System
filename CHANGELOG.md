@@ -1,0 +1,71 @@
+# ORL OT Management System changelog
+
+This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
+
+## 2026-12-16
+
+### Webmaster browser OT List
+
+- Matched the Excel layout, including ward, sex, weight, estimated time, anaesthesia, blood, OT team, and sub-specialty. Times use the 24-hour format, for example `0800H-1030H`.
+- Added a dedicated A4 landscape print view. Aligned the logos beside the heading and corrected overlapping header text.
+- Added password-confirmed printing with full IC and an audit entry for authorization. The on-screen list displays masked IC.
+- Opened the list in full browser view, with the print and close controls visible while scrolling.
+- Made each patient's **Catatan Khas** bold and left-aligned in preview and in print.
+- Set the print font to 10 pt, widened the Procedure column, abbreviated Rhinology to Rhino in print, and left 8 mm before the HOD signature line. Each patient is shown in one block.
+
+[GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/50de54a...aeb0772)
+
+## 2026-12-15
+
+- Added a browser OT List for Webmaster accounts. Select a paramedic for the day, choose or enter each patient's OT team, and save notes and layout details for the list. Admins use the existing Excel workflow.
+- Added existing-record checks during historical case corrections and an authorized way for Admin and Webmaster to move a case to an earlier historical OT slot.
+
+[GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/0aa99bc...50de54a)
+
+## 2026-11-03
+
+- Added an optional Cancer marker to OT requests and case edits. Marked cases show a red badge beneath the IC in OT Schedule.
+
+[GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/de7b370...0aa99bc)
+
+## 2026-10-16 to 2026-10-22
+
+- Request Management defaults to Pending. Pending requests without an OT slot can be approved and assigned in one action. Postpone choices include the admission date.
+- Added OT Hold for cases awaiting a new date, keeping the slot occupied and omitting the case from print. Added completion controls and Webmaster-only **Undo Done** with password, reason, and audit history.
+- Added Webmaster tools to edit or add past cases and reorder cases in historical slots, including closed slots and completed cases. Added consistent stripes for empty closed slots.
+- Refreshed the Excel template and IC formatting. Fixed Excel worksheet compatibility, set template rows to 20 pt, kept each patient in one box, and adjusted A4 print scaling.
+- Simplified Audit Log summaries and placed original details under **Technical details**.
+- Updated the Webmaster Duplicate Detector to compare complete protected identities and display masked IC.
+- Added bold Day Notes for individual OT dates. Admin and Webmaster can manage them and Staff can read them.
+- Hid past special OT days from the yearly summary while retaining their schedule and history.
+
+[GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/ff9d9b9...de7b370) · [Postpone and lifecycle changes](https://github.com/Nazmiadnan92/ORL-System/commit/ada43eb)
+
+## 2026-10-05 to 2026-10-12
+
+- Introduced protected IC entry and encrypted storage, masked routine displays, and added audited authorization for full IC access and Excel export. Verified encrypted backup recovery.
+- Added Webmaster-controlled maintenance mode and refined its public and sign-in screens.
+- Added shared OT statistics and access to matching cases for authorized staff. Updated the workbook layout and marked past OT months and days, with new requests blocked on past dates.
+- Added reviewed booking moves and six Special slots from 2027. Staff can view Special slots while booking remains restricted.
+- Enabled Staff to postpone permitted cases created by other accounts to eligible Main slots. After a successful move, the schedule opens at the new date and brings the case into view.
+
+[GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/2560f05...ff9d9b9)
+
+## 2026-09-11 to 2026-10-01
+
+- Added patient search and focused the selected case in the schedule. Improved request sorting, pending-request visibility, and occupied and Special slot reassignment.
+- Added checks for stale case selections during booking changes, stronger request-review authorization, and restore validation.
+- Added more precise infant ages and filtered sub-specialty statistics. Refined Main and Special availability badges and added Previous and Next month navigation.
+- Introduced the Excel OT List based on the approved template and sized the worksheet to the number of cases.
+- Added required password changes and began rolling out masked IC display and protected identity storage.
+
+[GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/6ebc743...2560f05)
+
+## 2026-09-04 to 2026-09-08
+
+- Published the role-based OT Schedule, patient requests, approvals, postponements, cancellations, and slot management.
+- Added patient search by MRN, age fields, active-request duplicate checks, and OT list generation.
+- Added a special-day directory, public and Kedah holiday management, and booking restrictions on blocked dates.
+- Added Webmaster database tools, encrypted backup and restore, account themes, and mobile layout improvements.
+
+[Early GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/c7a088a...6ebc743)
