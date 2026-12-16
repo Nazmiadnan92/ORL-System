@@ -8,12 +8,15 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
   const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   try{
-    const page=await browser.newPage({viewport:{width:1280,height:900}});
-    const context=page.context();
+    const context=await browser.newContext({viewport:{width:1280,height:900}});
+    const page=await context.newPage();
     await context.addInitScript(()=>{window.print=()=>{}});
     await context.route('https://pilot.test/**',route=>route.fulfill({contentType:'text/html',body:'<main id="buttons"></main><div id="modal" hidden><div id="modalBody"></div></div>'}));
     await context.route('https://pilot.test/assets/*.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8YQAAAAASUVORK5CYII=','base64')}));
     await page.goto('https://pilot.test/');
+    for(const file of ['styles.css','mobile.css','ot-list-pilot.css']){
+      await page.addStyleTag({content:await readFile(new URL(`../../docs/${file}`,import.meta.url),'utf8')});
+    }
     await page.evaluate(()=>{
       window.$=s=>document.querySelector(s);window.token='synthetic-session';window.user={role:'WEBMASTER'};
       window.protectedIcEnabled=()=>true;
@@ -28,11 +31,12 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
       const day={ot_date:'2026-12-16',session_id:crypto.randomUUID(),_ic_generation:crypto.randomUUID(),day_note:'Sample day note',slots:[]};
       window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark',_ic_edit_version:'2026-12-16T00:00:00+00:00'};
       day.slots.push(patient,
-        {...patient,request_id:crypto.randomUUID(),patient_name:'Synthetic Patient 2'},
-        {...patient,request_id:crypto.randomUUID(),patient_name:'Synthetic Patient 3'},
+        ...Array.from({length:5},(_,i)=>({...patient,request_id:crypto.randomUUID(),patient_name:`Synthetic Patient ${i+2}`,
+          diagnosis:'RECURRENT TONSILLITIS WITH MODERATE OSA',surgery:'ENDOSCOPIC ADENOIDECTOMY',sub_specialty:'Sleep Surgery'})),
         {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
       window.day=day;window._schedule=[day];
       window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
+      stored.content.cases[day.slots[1].request_id]={specialists:['Dr Zambri','Dr Husna','Dr Aidayanti'],officers:['Dr Alya','Dr Rahmah','Dr Norazim'],remark:'Synthetic print remark'};
       window.writes=[]; window.printAttempts=0;
       window.rpc=async(name,args)=>{
         if(name==='orl_get_schedule')return structuredClone([day]);
@@ -99,6 +103,8 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.match(preview,/Masa \(24 jam\)/);
     assert.match(preview,/0800H-0930H\s+GA/);
     assert.doesNotMatch(preview,/010203041234|Held patient/);
+    assert.ok(await pilot.locator('.ot-pilot-heading').evaluate(heading=>
+      heading.getBoundingClientRect().bottom<=heading.nextElementSibling.getBoundingClientRect().top));
     assert.equal(await page.evaluate(()=>patient.remark),'Original clinical remark');
     const printButton=pilot.getByRole('button',{name:'Print A4 Landscape'});
     await printButton.click();
@@ -124,10 +130,19 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.doesNotMatch(await pilot.innerText(),/010203-04-1234|Webmaster pilot/);
     assert.equal(await printPage.locator('.ot-pilot-paper button').count(),0);
     assert.match(await printPage.locator('.ot-pilot-paper footer').innerText(),/Ketua Jabatan ORL & Pakar Perunding ORL/);
-    const header=printPage.locator('.ot-pilot-paper header');
+    const header=printPage.locator('.ot-pilot-heading');
     const [left,title,right]=await Promise.all([header.locator('img').first().boundingBox(),header.locator('div').boundingBox(),header.locator('img').last().boundingBox()]);
     assert.ok(left&&title&&right&&title.x-left.x-left.width<75&&right.x-title.x-title.width<65,'The logos flank the title group');
     assert.match(await printPage.locator('style').textContent(),/@page\{size:297mm 210mm;margin:0\}/);
+    assert.equal(await printPage.locator('.ot-pilot-paper tbody tr').count(),6);
+    const typography=await printPage.locator('.ot-pilot-paper').evaluate(paper=>({size:parseFloat(getComputedStyle(paper).fontSize),zoom:paper.style.zoom,tableWidth:paper.querySelector('table').getBoundingClientRect().width,paperWidth:paper.getBoundingClientRect().width}));
+    assert.ok(typography.size>14&&typography.zoom===''&&typography.tableWidth<=typography.paperWidth+1,JSON.stringify(typography));
+    const letterPage=await context.newPage();
+    await letterPage.setContent(await printPage.content());
+    const letter=(await letterPage.pdf({format:'Letter',landscape:false,preferCSSPageSize:false})).toString('latin1');
+    assert.equal((letter.match(/\/Type\s*\/Page\b/g)||[]).length,1);
+    assert.match(letter,/\/MediaBox\s*\[0 0 792 612\]/);
+    await letterPage.close();
     const pdf=(await printPage.pdf({format:'A4',landscape:false,preferCSSPageSize:false,displayHeaderFooter:true})).toString('latin1');
     assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,1);
     const box=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
