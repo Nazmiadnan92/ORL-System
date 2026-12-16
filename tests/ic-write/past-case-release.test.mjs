@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,existsSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -14,7 +15,6 @@ const digest=value=>createHash('sha256').update(value).digest('hex').toUpperCase
 const auditKeys=['reviewed_definitions','service_only_endpoints','private_helpers','ordinary_past_booking_guard','ordinary_move_preserved','lifecycle_preserved','restore_preserved','browser_tables_closed','identity_tables_closed','recovery_ready','masked_read_preserved','ic_storage_preserved'];
 const migrationPath='supabase/065_past_case_correction.sql',auditPath='security/release/audit-past-case.sql';
 const quote=value=>"'"+value.replaceAll("'","''")+"'";
-const pwshPath=()=>read('security/release/Pasang-065.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
 
 test('065 migration and audit are exactly pinned, atomic and installed only after private backup and explicit confirmation',()=>{
  const installer=normalize(read('security/release/install-065.ps1')),sql=normalize(read(migrationPath));
@@ -91,7 +91,7 @@ test('065 Edge release requires fresh exact sanitized installation evidence, pro
 });
 
 test('both 065 PowerShell scripts parse without running installation or deployment',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  for(const path of ['security/release/install-065.ps1','security/release/deploy-edge-065.ps1']){
   const script="$tokens=$null;$parseErrors=$null;[System.Management.Automation.Language.Parser]::ParseFile("+quote(fileURLToPath(file(path)))+
    ",[ref]$tokens,[ref]$parseErrors)|Out-Null;if($parseErrors.Count){$parseErrors|ForEach-Object Message;exit 1};exit 0";
@@ -100,7 +100,7 @@ test('both 065 PowerShell scripts parse without running installation or deployme
 });
 
 test('065 report verifier rejects stale, wrong-project, mismatched, missing and non-boolean audit evidence across Malaysian locale',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const deploy=normalize(read('security/release/deploy-edge-065.ps1'));
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Test-ReviewedEdgeInputs'))+
   deploy.slice(deploy.indexOf('function Get-VerifiedInstallReport'),deploy.indexOf('\ntry {'));
@@ -135,7 +135,7 @@ test('065 report verifier rejects stale, wrong-project, mismatched, missing and 
 });
 
 test('065 manifest validator refuses superseding current input without invoking CLI or reading private reports',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const deploy=normalize(read('security/release/deploy-edge-065.ps1'));
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Get-VerifiedInstallReport'));
  const script="$ErrorActionPreference='Stop';"+functions+"\n"+

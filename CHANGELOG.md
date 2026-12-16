@@ -15,6 +15,10 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 [GitHub changes](https://github.com/Nazmiadnan92/ORL-System/compare/50de54a...aeb0772)
 
+### Maintenance tests
+
+- Updated installer tests to find PowerShell 7 on the current machine or use an explicit override. The historical Edge 072 checks verify the original release and confirm its installer rejects newer source files.
+
 ## 2026-12-15
 
 - Added a browser OT List for Webmaster accounts. Select a paramedic for the day, choose or enter each patient's OT team, and save notes and layout details for the list. Admins use the existing Excel workflow.

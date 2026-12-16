@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,existsSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -59,8 +60,7 @@ test('superseded 064 manifest remains immutable and its deployer refuses changed
  assert.ok(changed.length>0,'065 must not silently repin the historical 064 release manifest');
  assert.doesNotMatch(deploy,/docs\//);assert.doesNotMatch(deploy,/Get-FileHash|secrets\s+(?:list|set|unset)|pg_dump|pg_restore/);
  assert.match(deploy,/Unreviewed Deno configuration/);assert.match(deploy,/Compare-Object \(\$known/);
- const pwsh=read('security/release/Pasang-Edge-064.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
- if(!pwsh||!existsSync(pwsh)){t.skip('Historical manifest verified; pinned PowerShell unavailable for refusal execution');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  // Execute definitions only, not the outer deploy routine or any network command.
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Get-VerifiedInstallReport'));
  const quote=value=>"'"+value.replaceAll("'","''")+"'";
@@ -89,8 +89,7 @@ test('064 Edge release requires fresh sanitized installation evidence, exact pro
 });
 
 test('both 064 PowerShell scripts parse without executing installer or deployment actions',t=>{
- const launcher=read('security/release/Pasang-064.cmd'),pwsh=launcher.match(/^"([^"]+pwsh\.exe)"/m)?.[1];
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  for(const path of ['security/release/install-064.ps1','security/release/deploy-edge-064.ps1']){
   const target=fileURLToPath(file(path)).replaceAll("'","''");
   const script=`$tokens=$null;$parseErrors=$null;[System.Management.Automation.Language.Parser]::ParseFile('${target}',[ref]$tokens,[ref]$parseErrors)|Out-Null;if($parseErrors.Count){$parseErrors|ForEach-Object Message;exit 1};exit 0`;
@@ -99,8 +98,7 @@ test('both 064 PowerShell scripts parse without executing installer or deploymen
 });
 
 test('064 report freshness validates the original ISO timestamp across PowerShell JSON conversion and Malaysian locale',t=>{
- const pwsh=read('security/release/Pasang-064.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const deploy=normalize(read('security/release/deploy-edge-064.ps1'));
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Test-ReviewedEdgeInputs'))+
   deploy.slice(deploy.indexOf('function Get-VerifiedInstallReport'),deploy.indexOf('\ntry {'));

@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -13,7 +14,6 @@ const auditKeys=['reviewed_definitions','service_only_gateway','private_core','h
 const migrationPath='supabase/066_closed_past_reassign.sql',auditPath='security/release/audit-closed-past-reassign.sql';
 const installerPath='security/release/install-066.ps1';
 const quote=value=>"'"+value.replaceAll("'","''")+"'";
-const pwshPath=()=>read('security/release/Pasang-066.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
 
 test('066 migration and audit are pinned; installation is atomic, private-backup-first, and explicit',()=>{
  const installer=normalize(read(installerPath)),sql=normalize(read(migrationPath));
@@ -78,7 +78,7 @@ test('066 read-only audit pins reviewed core, protects the existing gateway, and
 });
 
 test('066 installer parses without connecting or executing installation',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const script="$tokens=$null;$parseErrors=$null;[System.Management.Automation.Language.Parser]::ParseFile("+quote(fileURLToPath(file(installerPath)))+
   ",[ref]$tokens,[ref]$parseErrors)|Out-Null;if($parseErrors.Count){$parseErrors|ForEach-Object Message;exit 1};exit 0";
  execFileSync(pwsh,['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000});
@@ -87,7 +87,7 @@ test('066 installer parses without connecting or executing installation',t=>{
 });
 
 test('066 state inspection fails closed on unknown, mixed, incomplete, and incorrectly typed metadata',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const installer=normalize(read(installerPath));
  const stateFunction=installer.slice(installer.indexOf('function Get-InstallationState'),installer.indexOf('\ntry {'));
  const cases=[
@@ -103,7 +103,7 @@ test('066 state inspection fails closed on unknown, mixed, incomplete, and incor
 });
 
 test('066 local file pin validation runs safely before any password prompt or network access',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const installer=normalize(read(installerPath));
  const validation=installer.slice(installer.indexOf('function Get-ReviewedHash'),installer.indexOf('function Get-ValidatedAudit'));
  const script="$ErrorActionPreference='Stop';"+validation+'\n$migration='+quote(fileURLToPath(file(migrationPath)))+

@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,existsSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -14,7 +15,6 @@ const digest=value=>createHash('sha256').update(value).digest('hex').toUpperCase
 const auditKeys=['reviewed_definitions','undo_done_service_only','service_only_gateway','private_core','historical_correction_preserved','ordinary_past_booking_guard','ordinary_move_preserved','lifecycle_preserved','restore_preserved','browser_tables_closed','identity_tables_closed','recovery_ready','masked_read_preserved','ic_storage_preserved'];
 const migrationPath='supabase/068_undo_done.sql',auditPath='security/release/audit-undo-done.sql';
 const quote=value=>"'"+value.replaceAll("'","''")+"'";
-const pwshPath=()=>read('security/release/Pasang-068.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
 
 test('068 migration and audit are exactly pinned, atomic and installed only after private backup and explicit confirmation',()=>{
  const installer=normalize(read('security/release/install-068.ps1')),sql=normalize(read(migrationPath));
@@ -66,7 +66,7 @@ test('068 release audit is sanitized and requires every expected named boolean c
 });
 
 test('068 installer classifies only exact boolean presence metadata; installed state still requires full audit',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const installer=normalize(read('security/release/install-068.ps1'));
  const stateFunction=installer.slice(installer.indexOf('function Get-InstallationState'),installer.indexOf('\ntry {'));
  const cases=[
@@ -114,7 +114,7 @@ test('068 Edge release requires fresh exact sanitized installation evidence, pro
 });
 
 test('both 068 PowerShell scripts parse without running installation or deployment',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  for(const path of ['security/release/install-068.ps1','security/release/deploy-edge-068.ps1']){
   const script="$tokens=$null;$parseErrors=$null;[System.Management.Automation.Language.Parser]::ParseFile("+quote(fileURLToPath(file(path)))+
    ",[ref]$tokens,[ref]$parseErrors)|Out-Null;if($parseErrors.Count){$parseErrors|ForEach-Object Message;exit 1};exit 0";
@@ -123,7 +123,7 @@ test('both 068 PowerShell scripts parse without running installation or deployme
 });
 
 test('068 report verifier rejects stale, wrong-project, mismatched, missing and non-boolean audit evidence across Malaysian locale',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const deploy=normalize(read('security/release/deploy-edge-068.ps1'));
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Test-ReviewedEdgeInputs'))+
   deploy.slice(deploy.indexOf('function Get-VerifiedInstallReport'),deploy.indexOf('\ntry {'));
@@ -160,7 +160,7 @@ test('068 report verifier rejects stale, wrong-project, mismatched, missing and 
 });
 
 test('068 validator rejects changed 072 sources without invoking CLI or reading private reports',t=>{
- const pwsh=pwshPath();if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const deploy=normalize(read('security/release/deploy-edge-068.ps1'));
  const functions=deploy.slice(deploy.indexOf('function Get-FileDigest'),deploy.indexOf('function Get-VerifiedInstallReport'));
  const script="$ErrorActionPreference='Stop';"+functions+"\n"+

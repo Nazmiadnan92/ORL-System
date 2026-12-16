@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -7,7 +8,6 @@ import {fileURLToPath} from 'node:url';
 const file=p=>new URL('../../'+p,import.meta.url),read=p=>readFileSync(file(p),'utf8');
 const installer=read('security/release/install-069.ps1'),sql=read('supabase/069_exact_identity_duplicates.sql'),audit=read('security/release/audit-exact-duplicates.sql');
 const sha=p=>createHash('sha256').update(readFileSync(file(p))).digest('hex').toUpperCase();
-const pwsh=process.env.ORL_TEST_PWSH||read('security/release/Pasang-069.cmd').match(/^"([^"]+pwsh\.exe)"/m)[1];
 const quote=s=>"'"+s.replaceAll("'","''")+"'";
 const ps=body=>execFileSync(pwsh,['-NoProfile','-Command',body],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 test('069 pins an atomic definition-only repair without new grants or clinical mutations',()=>{
@@ -42,7 +42,8 @@ test('069 installation is TLS verified, private backup first, explicit confirmat
  assert.match(installer,/\$result\.\$name-isnot\[bool\]/);assert.match(installer,/Compare-Object/);
  assert.match(audit,/begin read only;/);assert.match(audit,/rollback;/);
 });
-test('069 PowerShell parses without running the installer; state classification rejects unknown or partial installs',()=>{
+test('069 PowerShell parses without running the installer; state classification rejects unknown or partial installs',t=>{
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const path=quote(fileURLToPath(file('security/release/install-069.ps1')));
  const pre=`$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile(${path},[ref]$tokens,[ref]$errors);if($errors.Count){throw ($errors|Out-String)};$fn=$ast.Find({param($n)$n-is[Management.Automation.Language.FunctionDefinitionAst]-and$n.Name-eq'Get-InstallationState'},$true);Invoke-Expression $fn.Extent.Text;`;
  assert.equal(ps(pre+`Get-InstallationState ([pscustomobject]@{core_md5='7c022fabe4bef2ec57c4106a5d9dcaf2';wrapper_md5='60420accafe98c044b39a803a74b1e42'})`),'BASELINE');

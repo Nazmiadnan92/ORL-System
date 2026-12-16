@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -10,7 +11,6 @@ const path=p=>fileURLToPath(new URL(p,root));
 const read=p=>readFileSync(path(p),'utf8').replace(/\r/g,'');
 const installer='security/release/install-072.ps1';
 const script=read(installer);
-const pwsh=read('security/release/Pasang-072.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
 
 test('072 installation pins both inputs, checks baseline before backup, validates archive and requires exact confirmation; never restores or deploys',()=>{
  for(const file of ['supabase/072_cancer_case_flag.sql','security/release/audit-cancer-case.sql']){
@@ -32,7 +32,7 @@ test('072 installation pins both inputs, checks baseline before backup, validate
 });
 
 test('072 rejects partial/unknown state; safe local release check needs neither password nor connection',t=>{
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned test PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  assert.match(execFileSync(pwsh,['-NoProfile','-File',path(installer),'-CheckLocalOnly'],{encoding:'utf8',timeout:20000}),/no connection made/i);
  const state=script.slice(script.indexOf('function Get-InstallationState'),script.indexOf('\ntry {'));
  const input=[{has_flag:false,route_count:0},{has_flag:true,route_count:3},

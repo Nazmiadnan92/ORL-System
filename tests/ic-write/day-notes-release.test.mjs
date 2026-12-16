@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -9,7 +10,6 @@ const migrationPath='supabase/070_ot_day_notes.sql',auditPath='security/release/
 const installer=read('security/release/install-070.ps1'),sql=read(migrationPath),audit=read(auditPath);
 const sha=p=>createHash('sha256').update(readFileSync(file(p))).digest('hex').toUpperCase();
 const auditKeys=['reviewed_definitions','day_note_columns','day_note_constraints','day_note_rpc_grants','private_guards_closed','browser_tables_closed','identity_tables_closed','restore_preserved','recovery_ready','ic_storage_preserved'];
-const pwsh=read('security/release/Pasang-070.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
 const quote=value=>"'"+value.replaceAll("'","''")+"'";
 
 test('070 pins an atomic additive migration and metadata-only preflight',()=>{
@@ -90,7 +90,7 @@ test('070 audit returns only the complete required boolean checks and pins both 
 });
 
 test('070 installer rejects every partial presence state and malformed metadata without executing installation',t=>{
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const fn=installer.slice(installer.indexOf('function Get-InstallationState'),installer.indexOf('\ntry {'));
  const names=['has_day_note','has_day_note_revision','has_read_rpc','has_write_rpc'];
  const cases=Array.from({length:16},(_,mask)=>[
@@ -105,7 +105,7 @@ test('070 installer rejects every partial presence state and malformed metadata 
 });
 
 test('070 PowerShell parses without running installer or connecting to a database',t=>{
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const script="$tokens=$null;$errors=$null;[Management.Automation.Language.Parser]::ParseFile("+
   quote(fileURLToPath(file('security/release/install-070.ps1')))+",[ref]$tokens,[ref]$errors)|Out-Null;if($errors.Count){$errors|ForEach-Object Message;exit 1};'PARSED_ONLY'";
  assert.equal(execFileSync(pwsh,['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000}).trim(),'PARSED_ONLY');

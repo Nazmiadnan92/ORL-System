@@ -1,7 +1,8 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync,readdirSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -16,17 +17,18 @@ const manifestPath='security/release/edge-072-inputs.json',scriptPath='security/
 const migrationPath='supabase/072_cancer_case_flag.sql',auditPath='security/release/audit-cancer-case.sql';
 const ref='imrfmilqehcrvassuvuw';
 const keys=['request_flag','reviewed_writers','reviewed_read_restore','protected_dependencies','role_boundaries','browser_tables_closed','identity_protected','assignment_preserved'];
-const pwsh=read('security/release/Pasang-Edge-072.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
-const walk=dir=>readdirSync(new URL(dir,root),{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(dir+'/'+x.name):dir+'/'+x.name);
+const reviewedCommit='feabf25236420118dedec3fe8ca88c5ab4934eea';
+const git=(...args)=>execFileSync('git',args,{cwd:fileURLToPath(root),encoding:'utf8'});
 
-test('072 Edge release manifest covers exact deployment sources and local-only transitive imports; CLI and both DB/audit inputs are pinned',()=>{
+test('072 Edge release manifest covers the originally reviewed deployment sources and local-only transitive imports; CLI and both DB/audit inputs are pinned',()=>{
  const manifestText=normalize(read(manifestPath)),manifest=JSON.parse(manifestText),script=normalize(read(scriptPath));
  assert.deepEqual([manifest.format,manifest.normalization,manifest.project_ref,manifest.function],['ORL-072-EDGE-INPUTS','UTF8-NO-BOM-LF',ref,'ic-requests']);
  assert.equal(manifest.files.length,14);assert.ok(script.includes(sha(manifestText)));
  const known=new Set(manifest.files.map(x=>x.path));
- assert.deepEqual([...known].sort(),['supabase/config.toml',...walk('supabase/functions/_shared'),...walk('supabase/functions/ic-requests')].sort());
+ const reviewedPaths=git('ls-tree','-r','--name-only',reviewedCommit,'--','supabase/config.toml','supabase/functions/_shared','supabase/functions/ic-requests');
+ assert.deepEqual([...known].sort(),reviewedPaths.trim().split(/\r?\n/).sort());
  for(const entry of manifest.files){
-   const src=read(entry.path);assert.equal(sha(normalize(src)),entry.sha256,entry.path);
+   const src=git('show',reviewedCommit+':'+entry.path);assert.equal(sha(normalize(src)),entry.sha256,entry.path);
    assert.equal(sha(normalize(src.replace(/\r?\n/g,'\r\n'))),entry.sha256);
    for(const [,target] of src.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)){
      assert.ok(target.startsWith('.'));const url=new URL(target,new URL(entry.path,root));
@@ -59,20 +61,20 @@ test('072 Edge deployment requires exact project, explicit separate confirmation
 
 // Extract and run only pure validation functions. Do not launch the release script,
 // read operator reports, invoke the Supabase CLI, or connect to a database/network.
-test('072 local input verification passes the inspected tree, rejects a changed manifest pin, and strictly parses the script',t=>{
- if(!pwsh||!existsSync(pwsh)){t.skip('Local PowerShell unavailable');return}
+test('072 local input verification rejects superseded sources and a changed manifest pin, and strictly parses the script',t=>{
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const script=normalize(read(scriptPath)),validators=script.slice(script.indexOf('function Get-FileDigest'),script.indexOf('function Get-VerifiedInstallReport'));
  const command="$ErrorActionPreference='Stop';$t=$null;$er=$null;[System.Management.Automation.Language.Parser]::ParseFile("+
   quote(fileURLToPath(new URL(scriptPath,root)))+",[ref]$t,[ref]$er)|Out-Null;if($er.Count){throw 'Parse failed'};"+
   validators+'\n$root='+quote(fileURLToPath(root))+';$manifestFile='+quote(fileURLToPath(new URL(manifestPath,root)))+
   ';$manifestHash='+quote(sha(normalize(read(manifestPath))))+';$orlProjectRef='+quote(ref)+
   ';$migrationHash='+quote(sha(readFileSync(new URL(migrationPath,root))))+';$auditHash='+quote(sha(readFileSync(new URL(auditPath,root))))+
-  ";Test-ReviewedEdgeInputs;'VALID';$manifestHash='NOT-PINNED';try{Test-ReviewedEdgeInputs;'UNEXPECTED'}catch{'REJECTED'}";
- assert.deepEqual(execFileSync(pwsh,['-NoProfile','-Command',command],{encoding:'utf8',timeout:15000}).trim().split(/\r?\n/),['VALID','REJECTED']);
+  ";try{Test-ReviewedEdgeInputs;throw 'Unexpectedly accepted current sources'}catch{if($_.Exception.Message -notlike 'Reviewed Edge input changed:*'){throw};'SUPERSEDED'};$manifestHash='NOT-PINNED';try{Test-ReviewedEdgeInputs;throw 'Unexpectedly accepted manifest'}catch{if($_.Exception.Message -ne 'Reviewed Edge input manifest changed.'){throw};'REJECTED'}";
+ assert.deepEqual(execFileSync(pwsh,['-NoProfile','-Command',command],{encoding:'utf8',timeout:15000}).trim().split(/\r?\n/),['SUPERSEDED','REJECTED']);
 });
 
 test('072 sanitized report verification rejects stale, cross-project, cross-release, partial and falsified evidence (ms-MY locale)',t=>{
- if(!pwsh||!existsSync(pwsh)){t.skip('Local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const script=normalize(read(scriptPath)),functions=script.slice(script.indexOf('function Get-FileDigest'),script.indexOf('function Test-ReviewedEdgeInputs'))+
    script.slice(script.indexOf('function Get-VerifiedInstallReport'),script.indexOf('\ntry {'));
  const migration=sha(readFileSync(new URL(migrationPath,root))),audit=sha(readFileSync(new URL(auditPath,root)));

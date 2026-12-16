@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -10,7 +11,6 @@ const migrationPath='supabase/071_pending_request_assignment.sql',auditPath='sec
 const installer=read('security/release/install-071.ps1'),sql=read(migrationPath),audit=read(auditPath);
 const sha=p=>createHash('sha256').update(readFileSync(file(p))).digest('hex').toUpperCase();
 const auditKeys=['reviewed_assignment_definitions','reviewed_core_dependencies','assignment_rpc_grants','private_functions_closed','browser_tables_closed','private_tables_closed','protected_rls','same_date_guard_enabled'];
-const pwsh=read('security/release/Pasang-071.cmd').match(/^"([^"]+pwsh\.exe)"/m)?.[1];
 const quote=value=>"'"+value.replaceAll("'","''")+"'";
 const noStrings=source=>source.replace(/'(?:''|[^'])*'/g,"''").replace(/--[^\r\n]*/g,'');
 const body=name=>{
@@ -106,7 +106,7 @@ test('071 audit reads catalog metadata only and returns the exact required boole
 });
 
 test('071 state gate rejects mixed, unknown, missing and malformed function metadata',t=>{
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const fn=installer.slice(installer.indexOf('function Get-InstallationState'),installer.indexOf('\ntry {'));
  const old={view_md5:'060a6404455ba9f9ddbc78a2a19bfac4',assign_md5:'e54fa0d43ffd4b4e4d4178b2a814609a'};
  const installed={view_md5:body('orl_booking_assign_view'),assign_md5:body('orl_booking_assign_existing')};
@@ -129,7 +129,7 @@ test('071 inspection and report expose metadata only; installer parses without e
  const report=installer.slice(installer.indexOf("[ordered]@{format='ORL-071"),installer.indexOf('Write-Host $resultMessage'));
  assert.doesNotMatch(report,/password|patient|prosrc|definition|note|session_token/i);
  assert.match(report,/ConvertTo-Json -Depth 4\|Set-Content -LiteralPath/);
- if(!pwsh||!existsSync(pwsh)){t.skip('Pinned local PowerShell unavailable');return}
+ if(!pwsh){t.skip('PowerShell 7 unavailable (pwsh or ORL_TEST_PWSH)');return}
  const script="$tokens=$null;$errors=$null;[Management.Automation.Language.Parser]::ParseFile("+
   quote(fileURLToPath(file('security/release/install-071.ps1')))+",[ref]$tokens,[ref]$errors)|Out-Null;if($errors.Count){$errors|ForEach-Object Message;exit 1};'PARSED_ONLY'";
  assert.equal(execFileSync(pwsh,['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000}).trim(),'PARSED_ONLY');
