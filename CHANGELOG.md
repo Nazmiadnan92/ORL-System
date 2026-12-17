@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-17
+
+- Verified migration 073 in the live ORL OT System and added its reviewed SQL to the repository. Staff can find scheduled Main and Special cases by name or MRN. Protected IC matching retains its existing access rules.
+
 ## 2026-12-16
 
 ### Webmaster browser OT List
