@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {dirname,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {runInNewContext} from 'node:vm';
 
 const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
@@ -30,20 +32,50 @@ test('schedule cancellation keeps the current-patient and version guards and sen
   assert.equal(context.canCancelScheduledCase({...slot,deletion_status:'PENDING'},day),false);
 });
 
-test('Postponed Management joins the current slot by request ID and gives the card the current slot data',async()=>{
-  const body={innerHTML:''};
-  const rows={isConnected:true,outerHTML:''};
-  const postponed={id:'same-case',patient_name:'Test Patient',postpone_count:1,history:[{from:'older-slot'}]};
-  const requests=[{id:'other-case',ot_date:'2027-01-01'},
-    {id:'same-case',ot_date:'2027-05-05',slot_type:'SPECIAL',slot_number:4}];
-  const context={token:'session',user:{role:'ADMIN'},window:{},$:(id)=>({'#content':body,'#postponedRows':rows}[id]),
-    head:()=>'',otPostponedTabs:()=>'',esc:String,status:String,patientNameCase:String,
-    rpc:async(name)=>name==='orl_get_postponed'?[postponed]:requests,
-    requestSlotCard:(row)=>`${row.ot_date} ${row.slot_type} Slot ${row.slot_number}`};
-  const start=app.indexOf('async function postponed(');
-  const end=app.indexOf('function postponeHistory(',start);
-  runInNewContext(app.slice(start,end),context);
-  await context.postponed();
-  assert.match(rows.outerHTML,/2027-05-05 SPECIAL Slot 4/);
-  assert.doesNotMatch(rows.outerHTML,/2027-01-01|older-slot/);
+test('Postpone History uses the real OT Slot card and opens the currently assigned patient',async()=>{
+  const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
+  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+  try{
+    const page=await browser.newPage({timezoneId:'Asia/Kuala_Lumpur'});
+    const origin='https://postpone-ui.invalid';
+    await page.route('**/*',async route=>{
+      const url=new URL(route.request().url());
+      const name=url.pathname.slice(1)||'index.html';
+      if(url.origin!==origin)return route.abort();
+      if(name==='config.js')return route.fulfill({contentType:'text/javascript',body:'window.ORL_CONFIG={supabaseUrl:location.origin,supabaseAnonKey:"synthetic"}'});
+      if(name==='rest/v1/rpc/orl_maintenance_status')return route.fulfill({json:{enabled:false,message:'',revision:1,expected_end:null}});
+      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.png)$/.test(name))return route.abort();
+      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png'}[name.split('.').at(-1)];
+      return route.fulfill({contentType:type,body:await readFile(new URL('../../docs/'+name,import.meta.url))});
+    });
+    await page.goto(origin+'/');
+    await page.waitForFunction(()=>window.orlMaintenance?.state()?.enabled===false);
+    await page.evaluate(()=>{
+      token='synthetic-session';user={role:'WEBMASTER'};
+      $('#login').hidden=true;$('#app').hidden=false;
+      const date='2027-05-05',patient={id:'request-current',patient_name:'Assigned Patient',status:'SCHEDULED',postpone_count:1,history:[{from:'older-slot'}]};
+      const unassigned={...patient,id:'request-unassigned',patient_name:'Unassigned Patient'};
+      const schedule=[{ot_date:date,day_name:'Wednesday',status:'ACTIVE',session_id:'ot-session',slots:[{
+        id:'slot-4',request_id:patient.id,type:'SPECIAL',number:4,status:'CONFIRMED',request_status:'SCHEDULED',patient_name:patient.patient_name
+      }]}];
+      window.rpc=async name=>{
+        if(name==='orl_get_postponed')return [patient,unassigned];
+        if(name==='orl_get_requests')return [{id:'unrelated',ot_date:'2027-01-01'},
+          {...patient,ot_date:date,slot_type:'SPECIAL',slot_number:4},{...unassigned,ot_date:null}];
+        if(name==='orl_get_schedule')return schedule;
+        return [];
+      };
+    });
+    await page.locator('#nav [data-page="postponed"]').click();
+    await page.getByRole('columnheader',{name:'OT Slot',exact:true}).waitFor();
+    const card=page.getByRole('button',{name:/05-05-2027\s+Special Slot 4/});
+    await card.waitFor();
+    assert.match(await card.getAttribute('class'),/request-slot-card/);
+    const unassigned=page.getByRole('row').filter({hasText:'Unassigned Patient'});
+    assert.equal(await unassigned.getByText('Not assigned',{exact:true}).count(),1);
+    assert.doesNotMatch(await page.locator('#postponedRows').innerText(),/01-01-2027|older-slot/);
+    await card.click();
+    await page.locator('#d-2027-05-05.open [data-request-id="request-current"].request-jump-highlight').waitFor();
+    assert.equal(await page.locator('#nav [data-page="schedule"].active').count(),1);
+  }finally{await browser.close()}
 });
