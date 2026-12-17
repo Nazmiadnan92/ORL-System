@@ -35,3 +35,4 @@
 /supabase/072_cancer_case_flag.sql text eol=lf
 /security/release/audit-cancer-case.sql text eol=lf
 /supabase/073_staff_scheduled_patient_search.sql text eol=lf
+/supabase/079_clear_management.sql text eol=lf
