@@ -143,5 +143,49 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   await page.clock.setSystemTime(new Date('2028-02-29T16:00:00Z'));
   const leapHtml=await page.evaluate(()=>renderSpecialDays(['2028-02-29','2028-03-01'].map(date=>({..._specialOtDays[0],date,title:date}))));
   assert.doesNotMatch(leapHtml,/2028-02-29/);assert.match(leapHtml,/2028-03-01/);
+
+  for(const file of ['mobile.css','logo.css','clinical-features.css','portal.css','past-cases.css']){
+   await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
+  }
+  await page.clock.setSystemTime(new Date('2026-10-08T15:00:00Z'));
+  await page.evaluate(()=>{
+   user={role:'STAFF'};
+   const day=makeDay('2026-10-09');
+   Object.assign(day.slots[2],{
+    patient_name:'Synthetic patient with a long name for the mobile layout',
+    patient_ic:'900101-01-2345',mrn:'AS0000001',
+    diagnosis:'Synthetic diagnosis with many words to wrap across several lines.',
+    surgery:'Synthetic procedure with a long term '+ 'ProcedureWithoutSpaces'.repeat(5),
+    doctor:'Synthetic doctor',remark:'Synthetic remark'
+   });
+   _schedule=[day];
+  });
+  await draw();
+  await page.locator('#d-2026-10-09 .session-toggle').click();
+  const caseRow=page.locator('.slot-card-occupied');
+  const list=page.locator('.slot-grid');
+  for(const width of [320,390,768]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await list.evaluate(el=>el.scrollWidth<=el.clientWidth),true,'No horizontal scroll at '+width);
+   assert.equal(await page.locator('.slot-list-head').isVisible(),false);
+   assert.equal(await caseRow.locator('.slot-patient .patient').isVisible(),true);
+   assert.match(await caseRow.locator('.slot-patient').innerText(),/AS No\. \/ MRN: AS0000001/);
+   assert.match(await caseRow.locator('.slot-patient').innerText(),/900101-\*\*-\*\*\*\*/);
+   assert.doesNotMatch(await caseRow.innerHTML(),/900101-01-2345/);
+   assert.equal(await caseRow.locator('.slot-diagnosis').isVisible(),true);
+   assert.equal(await caseRow.locator('.slot-procedure').isVisible(),true);
+   assert.equal(await page.locator('.slot-card-empty .slot-diagnosis').first().isVisible(),false);
+   assert.equal(await caseRow.getByText('Synthetic doctor',{exact:true}).last().isVisible(),false);
+  }
+  const more=caseRow.getByText('View Details',{exact:true});
+  await more.focus();await page.keyboard.press('Enter');
+  assert.equal(await caseRow.locator('details[open]').count(),1);
+  assert.equal(await caseRow.locator('details').getByText('Synthetic doctor').isVisible(),true);
+  assert.equal(await caseRow.locator('details').getByText('Synthetic remark').isVisible(),true);
+  assert.equal(await caseRow.getByRole('button',{name:'Change OT Date'}).isVisible(),true);
+  await page.setViewportSize({width:1280,height:844});
+  assert.equal(await page.locator('.slot-list-head').isVisible(),true);
+  assert.equal(await more.isVisible(),false);
+  assert.equal(await caseRow.locator('[data-label="Doctor / Specialist"]').isVisible(),true);
  }finally{await browser.close()}
 });

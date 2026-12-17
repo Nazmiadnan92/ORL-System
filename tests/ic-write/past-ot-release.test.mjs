@@ -15,6 +15,6 @@ test('061 is baseline-pinned and backup-first; only booking destinations change,
  assert.match(ui,/if\(target&&isPastOtDate\(target\.date\)\)/);
  assert.match(booking,/s\.status==='ACTIVE'&&!isPastOtDate\(s\.ot_date\)/);
  assert.match(booking,/setInterval\(refreshPastOtCards,30000\)/);
- assert.match(html,/app\.js\?v=107/);assert.match(html,/booking-workflow\.js\?v=006/);assert.match(html,/schedule\.css\?v=075/);
+ assert.match(html,/app\.js\?v=108/);assert.match(html,/booking-workflow\.js\?v=006/);assert.match(html,/schedule\.css\?v=076/);
  assert.match(html,/booking-workflow\.js\?v=006[^\n]*app\.js\?v=\d+/);
 });

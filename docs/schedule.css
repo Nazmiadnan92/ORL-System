@@ -113,3 +113,40 @@ input[name="patient_name"]{text-transform:capitalize}input[name="mrn"],input[nam
 .session-card.past .collapsed-slot.closed-empty,.session-card.past .collapsed-slot.closed-empty:hover{
   background:repeating-linear-gradient(135deg,#eceef0,#eceef0 8px,#e3e6e9 8px,#e3e6e9 16px);color:#68717b
 }
+
+.slot-mobile-only{display:none}
+@media(max-width:800px){
+  .session-card .slot-grid{overflow:visible;padding:8px}
+  .session-card .slot-list-head{display:none}
+  .session-card .slot-detail.slot-row{
+    display:grid;grid-template-columns:minmax(0,1fr);min-width:0;
+    border:1px solid var(--line);border-radius:10px
+  }
+  .session-card .slot-row+.slot-row{margin-top:8px}
+  .session-card .slot-row>.slot-cell{padding:8px 12px;border:0;font-size:15px;line-height:1.4;overflow-wrap:break-word}
+  .session-card .slot-row>.slot-title{
+    display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:6px;font-size:13px
+  }
+  .session-card .slot-title .badge{margin:0}
+  .slot-row.slot-card-occupied .slot-title{border-bottom:1px solid var(--line)}
+  .session-card .slot-row .slot-patient .patient{font-size:16px;line-height:1.35}
+  .session-card .slot-row .slot-patient small{font-size:13px;line-height:1.45}
+  .session-card .slot-row .slot-diagnosis,.session-card .slot-row .slot-procedure{padding-top:3px}
+  .session-card .slot-row .slot-procedure{font-weight:700}
+  .session-card .slot-row .slot-mobile-label{color:var(--navy);font-size:12px;font-weight:700;margin:0 0 2px}
+  .session-card .slot-row .slot-desktop-only,
+  .session-card .slot-card-empty :is(.slot-patient,.slot-diagnosis,.slot-procedure){display:none}
+  .slot-mobile-only{display:inline}
+  .slot-mobile-label,.slot-mobile-details{display:block}
+  .slot-mobile-details{margin:0 12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+  .slot-mobile-details>summary{padding:11px 0;cursor:pointer;color:var(--navy);font-size:13px;font-weight:700}
+  .slot-mobile-details dl{margin:0 0 10px;display:grid;gap:6px}
+  .slot-mobile-details dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;font-size:13px}
+  .slot-mobile-details dt{font-weight:650}
+  .slot-mobile-details dd{margin:0;white-space:pre-line}
+  .session-card .slot-row>.slot-actions-cell{grid-column:auto;background:transparent;font-size:13px}
+  .session-card .slot-row>.slot-actions-empty{display:none}
+  .session-card .slot-actions-cell .slot-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .session-card .slot-actions-cell button{min-height:44px;font-size:12px}
+}

@@ -1166,7 +1166,7 @@ function revealPatientIc(requestId,generation,masked=''){
 function slotCard(sl,s,admin){
   const filled=!!sl.patient_name,label=(sl.type==='SPECIAL'?'★ Special Slot ':'Main Slot ')+sl.number,pick=canPickSlot(sl,s),cancelled=sl.request_status==='CANCELLED',held=sl.ot_hold===true,completed=sl.request_status==='COMPLETED';
   const emptyClosed=!filled&&!sl.request_id&&(sl.status==='CLOSED'||isPastOtDate(s.ot_date));
-  const pendingApproval=filled&&sl.status==='RESERVED',computed=filled?patientAgeFromIc(sl.patient_ic,s.ot_date):'—',age=sl.age??computed;
+  const pendingApproval=filled&&sl.status==='RESERVED';
   const postponed=sl.postpone_count?`<span class="badge patient-postpone">🔁 Postponed ×${esc(sl.postpone_count)}</span>`:'';
   const reassignable=admin&&(!completed||(user?.role==='WEBMASTER'&&protectedIcEnabled()&&isPastOtDate(s.ot_date)&&!!sl.request_id&&['RESERVED','CONFIRMED'].includes(sl.status)&&sl.deletion_status===''));
   let actions='';
@@ -1181,7 +1181,30 @@ function slotCard(sl,s,admin){
   if(!filled&&isPastOtDate(s.ot_date))actions='<span class="muted">Past date — no new requests</span>';
   if(isPastOtDate(s.ot_date)&&typeof pastCaseActions==='function')actions+=pastCaseActions(sl,s);
   const statusBadge=held?'<span class="badge OT-HOLD">OT HOLD</span>':completed?'<span class="badge COMPLETED">DONE</span>':!filled&&isPastOtDate(s.ot_date)?status('CLOSED'):pendingApproval?'<span class="badge pending-status">PENDING APPROVAL</span>':status(cancelled?'CANCELLED':sl.status);
-  return `<div class="slot-detail slot-row ${cancelled?'cancelled':sl.status.toLowerCase()} ${pendingApproval?'pending-approval':''} ${held?'ot-hold':completed?'ot-done':''} ${emptyClosed?'closed-empty':''}" data-request-id="${esc(sl.request_id||'')}"><div class="slot-cell slot-title" data-label="Slot / Status"><b>${label}</b>${statusBadge}</div><div class="slot-cell" data-label="Patient / MRN / IC / Postpone">${filled?`<b class="patient">${esc(patientNameCase(sl.patient_name))}</b><small>MRN: ${esc(clinicalUpper(sl.mrn))}<br>IC: ${esc(maskPatientIc(sl.patient_ic))}</small>${sl.is_cancer===true?'<div><span class="badge slot-cancer-flag">CANCER</span></div>':''}${postponed}${held?`<small class="hold-reason">${esc(sl.ot_hold_reason||'Awaiting a new OT date')}<br>Excluded from OT List</small>`:''}`:'—'}</div><div class="slot-cell" data-label="Age">${esc(patientAgeText(sl,s.ot_date))}</div><div class="slot-cell" data-label="Phone">${filled?esc(sl.phone):'—'}</div><div class="slot-cell" data-label="Diagnosis">${filled?esc(clinicalUpper(sl.diagnosis)):'—'}</div><div class="slot-cell" data-label="Surgery / Procedure">${filled?esc(clinicalUpper(sl.surgery)):'—'}</div><div class="slot-cell" data-label="Doctor / Specialist">${filled?`${esc(patientNameCase(sl.doctor))}${sl.specialist?`<br><small>${esc(patientNameCase(sl.specialist))}</small>`:''}`:'—'}</div><div class="slot-cell" data-label="Sub-specialty / Remark">${filled?`${status(sl.sub_specialty)}${sl.remark?`<small class="slot-remark">${esc(sl.remark)}</small>`:''}`:'—'}</div><div class="slot-cell slot-actions-cell" data-label="Actions"><div class="slot-actions">${actions}</div></div></div>`;
+  const age=esc(patientAgeText(sl,s.ot_date));
+  const phone=filled?esc(sl.phone):'—',doctor=filled?esc(patientNameCase(sl.doctor)):'';
+  const specialist=filled?esc(patientNameCase(sl.specialist)):'',remark=filled?esc(sl.remark):'';
+  const diagnosis=filled?esc(clinicalUpper(sl.diagnosis)):'—',procedure=filled?esc(clinicalUpper(sl.surgery)):'—';
+  const details=filled?`<details class="slot-mobile-only slot-mobile-details"><summary>View Details</summary><dl>
+    <div><dt>Age</dt><dd>${age||'—'}</dd></div>
+    ${phone?`<div><dt>Phone</dt><dd>${phone}</dd></div>`:''}
+    ${doctor?`<div><dt>Doctor</dt><dd>${doctor}</dd></div>`:''}
+    ${specialist?`<div><dt>Specialist</dt><dd>${specialist}</dd></div>`:''}
+    ${sl.sub_specialty?`<div><dt>Sub-specialty</dt><dd>${esc(sl.sub_specialty)}</dd></div>`:''}
+    ${remark?`<div><dt>Remark</dt><dd>${remark}</dd></div>`:''}
+    </dl></details>`:'';
+  return `<div class="slot-detail slot-row ${filled?'slot-card-occupied':'slot-card-empty'} ${cancelled?'cancelled':sl.status.toLowerCase()} ${pendingApproval?'pending-approval':''} ${held?'ot-hold':completed?'ot-done':''} ${emptyClosed?'closed-empty':''}" data-request-id="${esc(sl.request_id||'')}">
+    <div class="slot-cell slot-title" data-label="Slot / Status"><b>${label}</b>${statusBadge}</div>
+    <div class="slot-cell slot-patient" data-label="Patient / MRN / IC / Postpone">${filled?`<b class="patient">${esc(patientNameCase(sl.patient_name))}</b><small><span class="slot-desktop-only">MRN</span><span class="slot-mobile-only">AS No. / MRN</span>: ${esc(clinicalUpper(sl.mrn))}<br>IC: ${esc(maskPatientIc(sl.patient_ic))}</small>${sl.is_cancer===true?'<div><span class="badge slot-cancer-flag">CANCER</span></div>':''}${postponed}${held?`<small class="hold-reason">${esc(sl.ot_hold_reason||'Awaiting a new OT date')}<br>Excluded from OT List</small>`:''}`:'—'}</div>
+    <div class="slot-cell slot-desktop-only" data-label="Age">${age}</div>
+    <div class="slot-cell slot-desktop-only" data-label="Phone">${phone}</div>
+    <div class="slot-cell slot-diagnosis" data-label="Diagnosis"><span class="slot-mobile-only slot-mobile-label">Diagnosis</span>${diagnosis}</div>
+    <div class="slot-cell slot-procedure" data-label="Surgery / Procedure"><span class="slot-mobile-only slot-mobile-label">Procedure</span>${procedure}</div>
+    <div class="slot-cell slot-desktop-only" data-label="Doctor / Specialist">${filled?`${doctor}${specialist?`<br><small>${specialist}</small>`:''}`:'—'}</div>
+    <div class="slot-cell slot-desktop-only" data-label="Sub-specialty / Remark">${filled?`${status(sl.sub_specialty)}${remark?`<small class="slot-remark">${remark}</small>`:''}`:'—'}</div>
+    ${details}
+    <div class="slot-cell slot-actions-cell${actions?'':' slot-actions-empty'}" data-label="Actions"><div class="slot-actions">${actions}</div></div>
+  </div>`;
 }
 function collapsedSlot(sl,s){
   const label=`${sl.type==='SPECIAL'?'★':''}S${sl.number}${sl.type==='SPECIAL'&&sl.status==='CONFIRMED'&&sl.request_status!=='CANCELLED'?' ✓':''}`,filled=!!sl.patient_name,pendingApproval=filled&&sl.status==='RESERVED';
