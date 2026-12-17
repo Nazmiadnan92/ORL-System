@@ -53,7 +53,9 @@ test('Postpone History uses the real OT Slot card and opens the currently assign
     await page.evaluate(()=>{
       token='synthetic-session';user={role:'WEBMASTER'};
       $('#login').hidden=true;$('#app').hidden=false;
-      const date='2027-05-05',patient={id:'request-current',patient_name:'Assigned Patient',diagnosis:'Synthetic diagnosis',status:'SCHEDULED',postpone_count:1,history:[{from:'older-slot'}]};
+      const date='2027-05-05',patient={id:'request-current',patient_name:'Assigned Patient',diagnosis:'Synthetic diagnosis',
+        surgery:'TAR, PHARYNGOPLASTY, SEPTOTURBINOPLASTY',doctor:'Dr Synthetic Rahmah',sub_specialty:'Sleep Surgery',
+        first_postponed:'2026-12-12T03:00:00Z',last_postponed:'2026-12-16T03:00:00Z',status:'SCHEDULED',postpone_count:1,history:[{from:'older-slot'}]};
       const unassigned={...patient,id:'request-unassigned',patient_name:'Unassigned Patient'};
       const schedule=[{ot_date:date,day_name:'Wednesday',status:'ACTIVE',session_id:'ot-session',slots:[{
         id:'slot-4',request_id:patient.id,type:'SPECIAL',number:4,status:'CONFIRMED',request_status:'SCHEDULED',patient_name:patient.patient_name
@@ -77,6 +79,16 @@ test('Postpone History uses the real OT Slot card and opens the currently assign
     const unassigned=page.getByRole('row').filter({hasText:'Unassigned Patient'});
     assert.equal(await unassigned.getByText('Not assigned',{exact:true}).count(),1);
     assert.doesNotMatch(await page.locator('#postponedRows').innerText(),/01-01-2027|older-slot/);
+    for(const width of [1024,1280]){
+      await page.setViewportSize({width,height:768});
+      const layout=await page.locator('#postponedRows').evaluate(wrapper=>{
+        const doctor=[...wrapper.querySelectorAll('th')].find(header=>header.textContent==='Doctor');
+        const history=wrapper.querySelector('tbody tr button[onclick^="postponeHistory"]');
+        return {client:wrapper.clientWidth,scroll:wrapper.scrollWidth,right:wrapper.getBoundingClientRect().right,
+          doctor:doctor.getBoundingClientRect().right,history:history.getBoundingClientRect().right};
+      });
+      assert.ok(layout.scroll<=layout.client+1&&layout.doctor<=layout.right&&layout.history<=layout.right,JSON.stringify({width,...layout}));
+    }
     await card.click();
     await page.locator('#d-2027-05-05.open [data-request-id="request-current"].request-jump-highlight').waitFor();
     assert.equal(await page.locator('#nav [data-page="schedule"].active').count(),1);
