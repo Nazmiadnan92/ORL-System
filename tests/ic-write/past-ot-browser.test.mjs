@@ -183,7 +183,18 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   assert.equal(await caseRow.locator('details').getByText('Synthetic doctor').isVisible(),true);
   assert.equal(await caseRow.locator('details').getByText('Synthetic remark').isVisible(),true);
   assert.equal(await caseRow.getByRole('button',{name:'Change OT Date'}).isVisible(),true);
+  await page.evaluate(()=>{user={role:'WEBMASTER'};_schedule[0].slots[2].ot_hold=true});
+  await draw();
+  await page.locator('#d-2026-10-09 .session-toggle').click();
+  const reassign=caseRow.getByRole('button',{name:'↔ Reassign',exact:true});
+  const checkReassign=async()=>{
+   assert.equal(await reassign.isVisible(),true);
+   assert.equal(await reassign.evaluate(el=>getComputedStyle(el,'::before').content),'none');
+   assert.equal(await reassign.innerText(),'↔ Reassign');
+  };
+  await checkReassign();
   await page.setViewportSize({width:1280,height:844});
+  await checkReassign();
   assert.equal(await page.locator('.slot-list-head').isVisible(),true);
   assert.equal(await more.isVisible(),false);
   assert.equal(await caseRow.locator('[data-label="Doctor / Specialist"]').isVisible(),true);

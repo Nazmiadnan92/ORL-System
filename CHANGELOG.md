@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-17
 
+- Fixed the duplicate Reassign label on mobile OT Schedule cards.
+
 - Replaced the horizontally scrolling OT Schedule rows on phones with patient cards. The name, AS number or MRN, masked IC, diagnosis and procedure are visible above the expandable details.
 
 - Staff can request an OT date without reserving a slot when Main is full and a Special slot is available. Admin and Webmaster can assign the original date or another date.
