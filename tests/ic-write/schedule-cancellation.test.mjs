@@ -53,7 +53,7 @@ test('Postpone History uses the real OT Slot card and opens the currently assign
     await page.evaluate(()=>{
       token='synthetic-session';user={role:'WEBMASTER'};
       $('#login').hidden=true;$('#app').hidden=false;
-      const date='2027-05-05',patient={id:'request-current',patient_name:'Assigned Patient',status:'SCHEDULED',postpone_count:1,history:[{from:'older-slot'}]};
+      const date='2027-05-05',patient={id:'request-current',patient_name:'Assigned Patient',diagnosis:'Synthetic diagnosis',status:'SCHEDULED',postpone_count:1,history:[{from:'older-slot'}]};
       const unassigned={...patient,id:'request-unassigned',patient_name:'Unassigned Patient'};
       const schedule=[{ot_date:date,day_name:'Wednesday',status:'ACTIVE',session_id:'ot-session',slots:[{
         id:'slot-4',request_id:patient.id,type:'SPECIAL',number:4,status:'CONFIRMED',request_status:'SCHEDULED',patient_name:patient.patient_name
@@ -71,6 +71,9 @@ test('Postpone History uses the real OT Slot card and opens the currently assign
     const card=page.getByRole('button',{name:/05-05-2027\s+Special Slot 4/});
     await card.waitFor();
     assert.match(await card.getAttribute('class'),/request-slot-card/);
+    const headers=await page.locator('#postponedRows th').allTextContents();
+    assert.deepEqual(headers.slice(headers.indexOf('Diagnosis'),headers.indexOf('Diagnosis')+3),['Diagnosis','OT Slot','Sub-specialty']);
+    assert.equal(await card.evaluate(button=>button.closest('td').previousElementSibling.textContent),'Synthetic diagnosis');
     const unassigned=page.getByRole('row').filter({hasText:'Unassigned Patient'});
     assert.equal(await unassigned.getByText('Not assigned',{exact:true}).count(),1);
     assert.doesNotMatch(await page.locator('#postponedRows').innerText(),/01-01-2027|older-slot/);

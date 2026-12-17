@@ -4,7 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-17
 
-- Fixed the Postpone History view so it displays the current OT Slot card and opens the case in OT Schedule.
+- Fixed the Postpone History view so it displays the current OT Slot card beside Diagnosis and opens the case in OT Schedule.
 - Added Webmaster-only Clear Management under Database Management. New Clear actions record the original slot and may be restored when the slot and request are unchanged.
 - Added a current OT Slot card to Postponed Management. The card opens the patient in OT Schedule.
 - Added case cancellation actions to OT Schedule and renamed Deletion Management to Cancel Management. The bin icon unassigns a case while retaining the request.
