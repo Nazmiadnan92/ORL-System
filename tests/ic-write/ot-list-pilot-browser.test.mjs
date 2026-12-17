@@ -36,7 +36,7 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
         {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
       window.day=day;window._schedule=[day];
       window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
-      stored.content.cases[day.slots[1].request_id]={specialists:['Dr Zambri','Dr Husna','Dr Aidayanti'],officers:['Dr Alya','Dr Rahmah','Dr Norazim'],remark:'Synthetic print remark'};
+      stored.content.cases[day.slots[1].request_id]={specialists:['Dr Zambri','Dr Husna','Dr Aidayanti'],officers:['Dr Alya','Dr Rahmah','Dr Norazim'],remark:'Synthetic print remark',layout:{duration:'1030H-1300H'}};
       window.writes=[]; window.printAttempts=0;
       window.rpc=async(name,args)=>{
         if(name==='orl_get_schedule')return structuredClone([day]);
@@ -78,12 +78,16 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     const pilot=page.locator('#otPilot');
     await pilot.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();
     const editor=pilot.locator('dialog');
-    const time=editor.getByLabel('Jangka Masa (24 jam)',{exact:true});
-    await time.fill('60:00');
+    const startTime=editor.getByLabel('Waktu Mula',{exact:true});
+    const endTime=editor.getByLabel('Waktu Tamat',{exact:true});
+    await startTime.fill('0800h');
     await editor.getByRole('button',{name:'Save'}).click();
-    assert.match(await editor.getByRole('alert').innerText(),/0800H-0930H/);
+    assert.match(await editor.getByRole('alert').innerText(),/HHMMH/);
     assert.equal(await page.evaluate(()=>writes.length),0);
-    await time.fill('0800h - 0930h');
+    await endTime.fill('2460H');
+    await editor.getByRole('button',{name:'Save'}).click();
+    assert.equal(await page.evaluate(()=>writes.length),0);
+    await endTime.fill('0930h');
     await editor.getByLabel('GA/LA',{exact:true}).fill('GA');
     assert.equal(await editor.locator('textarea').inputValue(),'Original clinical remark');
     await editor.getByRole('combobox',{name:'Pakar Bedah'}).selectOption('Dr Ng WQ');
@@ -101,8 +105,14 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
     assert.equal(await pilot.locator('colgroup col').count(),10);
     assert.equal(await pilot.locator('thead tr').count(),4);
     assert.match(preview,/Rhinology/);
-    assert.match(preview,/Masa \(24 jam\)/);
+    assert.match(preview,/Jangka Masa[\s\S]*\(HHMMH\)/);
     assert.match(preview,/0800H-0930H\s+GA/);
+    assert.match(preview,/1030H-1300H/);
+    await pilot.getByRole('button',{name:'Edit Synthetic Patient 2',exact:true}).click();
+    assert.equal(await startTime.inputValue(),'1030H');
+    assert.equal(await endTime.inputValue(),'1300H');
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await page.evaluate(()=>writes[0].p_value.layout.duration),'0800H-0930H');
     assert.doesNotMatch(preview,/010203041234|Held patient/);
     assert.ok(await pilot.locator('.ot-pilot-heading').evaluate(heading=>
       heading.getBoundingClientRect().bottom<=heading.nextElementSibling.getBoundingClientRect().top));
