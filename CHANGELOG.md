@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-17
 
+- Enabled the browser OT List for Admin and Webmaster, including password-authorized A4 printing with full IC and audit history. Removed the Excel export button from OT Schedule.
 - Fixed the Postpone History view so it displays the current OT Slot card beside Diagnosis and opens the case in OT Schedule. Adjusted Postpone History column widths so Doctor and History fit on smaller desktop screens.
 - Added Webmaster-only Clear Management under Database Management. New Clear actions record the original slot and may be restored when the slot and request are unchanged.
 - Added a current OT Slot card to Postponed Management. The card opens the patient in OT Schedule.

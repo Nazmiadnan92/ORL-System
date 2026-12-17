@@ -1,4 +1,4 @@
-// Webmaster OT List. Full identity is released only to an authorized print tab.
+// Browser OT List. Full identity is released only to an authorized print tab.
 (() => {
   const specialists=['Ayzam','Zulkifli','Zambri','Faizah','Husna','Aidayanti','Yeoh','Ng WQ','Izny','K Naimah','Nabihah','Faiz'];
   const officers=['Azlina','Zuliana','Sofiyuddin','Afeeq','Toriq','Akma','Miqdad','Monishak','Najihah','Afza','Izzat','Lina','Khodijah','Yong','Alya','Rahmah','Pushpa','Norazim','Izzah','Najian','Hazeem','Nabila','Chia'];
@@ -9,7 +9,7 @@
   const printColumnWidths=[5,25,8,13,29,32,20,16,16,10];
   const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka Masa</th><th rowspan="2">Pakar Bedah /</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>(HHMMH)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
   const uuid=value=>/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value||'');
-  const allowed=()=>user?.role==='WEBMASTER'&&protectedIcEnabled()&&/\S/.test(token);
+  const allowed=()=>['ADMIN','WEBMASTER'].includes(user?.role)&&protectedIcEnabled()&&/\S/.test(token);
   const control=session=>allowed()&&uuid(session.session_id)?`<button class="mini" onclick="orlOtListPilot.open('${session.session_id}')">Open OT List</button>`:'';
   const patients=session=>session.slots.filter(slot=>uuid(slot.request_id)&&slot.patient_name&&slot.ot_hold!==true
     &&!['CANCELLED','REJECTED'].includes(slot.request_status)&&['CONFIRMED','RESERVED'].includes(slot.status));

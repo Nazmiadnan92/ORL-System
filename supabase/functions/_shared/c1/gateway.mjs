@@ -110,8 +110,8 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
     }
     if(body.operation==='OT_EXPORT'||body.operation==='OT_PRINT'){
       const print=body.operation==='OT_PRINT';
-      if(print?actor.role!=='WEBMASTER':!['ADMIN','WEBMASTER'].includes(actor.role))
-        return reply(403,{error:print?'Webmaster access required.':'Admin or Webmaster access required.'});
+      if(!['ADMIN','WEBMASTER'].includes(actor.role))
+        return reply(403,{error:'Admin or Webmaster access required.'});
       if(!exact(body,['operation','password','session_id','generation'])||!password(body.password)
         ||!uuid.test(body.session_id||'')||!uuid.test(body.generation||''))
         return reply(400,{error:'Invalid OT export request.'});

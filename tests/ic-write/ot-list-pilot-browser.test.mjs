@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-test('Browser OT List is a Webmaster-only supplement with saved print edits and fresh cases',async()=>{
+test('Admin and Webmaster use the browser OT List, with saved print edits and fresh cases',async()=>{
   const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   try{
@@ -67,13 +67,16 @@ test('Browser OT List is a Webmaster-only supplement with saved print edits and 
       window.draw=role=>{user.role=role;$('#buttons').innerHTML=scheduleCard({...day,status:'ACTIVE',day_name:'Wednesday'},[])};
       draw('ADMIN');
     });
-    assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),0);
-    assert.equal(await page.locator('[onclick^="generateOtList"]').count(),1);
-    await page.evaluate(()=>orlOtListPilot.open(day.session_id));
-    assert.equal(await page.locator('#modal').isHidden(),true);
+    assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),1);
+    assert.equal(await page.locator('[onclick^="generateOtList"]').count(),0);
     await page.evaluate(()=>draw('STAFF'));
     assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),0);
+    await page.evaluate(()=>orlOtListPilot.open(day.session_id));
+    assert.equal(await page.locator('#modal').isHidden(),true);
     await page.evaluate(()=>draw('WEBMASTER'));
+    assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),1);
+    assert.equal(await page.locator('[onclick^="generateOtList"]').count(),0);
+    await page.evaluate(()=>draw('ADMIN'));
     await page.getByRole('button',{name:'Open OT List'}).click();
     const pilot=page.locator('#otPilot');
     await pilot.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();

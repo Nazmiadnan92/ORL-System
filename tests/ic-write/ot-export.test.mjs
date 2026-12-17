@@ -108,14 +108,15 @@ test('production RPC adapter connects OT export view and audit commit without re
  }
  role='STAFF';calls.length=0;assert.equal((await gateway(request())).status,403);
  assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit']);
- for(const denied of ['STAFF','ADMIN']){
-  role=denied;calls.length=0;assert.equal((await gateway(request('OT_PRINT'))).status,403);
-  assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit']);
+ role='STAFF';calls.length=0;assert.equal((await gateway(request('OT_PRINT'))).status,403);
+ assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit']);
+ for(const allowed of ['ADMIN','WEBMASTER']){
+  role=allowed;calls.length=0;
+  const printed=await gateway(request('OT_PRINT'));assert.equal(printed.status,200);
+  assert.deepEqual((await printed.json()).result.patients[0],{request_id:requestId,patient_ic:raw,request_updated_at:version});
+  assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit','orl_ic_ot_export_view','orl_ic_ot_print_commit']);
  }
- role='WEBMASTER';calls.length=0;
- const printed=await gateway(request('OT_PRINT'));assert.equal(printed.status,200);
- assert.deepEqual((await printed.json()).result.patients[0],{request_id:requestId,patient_ic:raw,request_updated_at:version});
- assert.deepEqual(calls,['orl_ic_c1_authorize','orl_ic_c1_rate_limit','orl_ic_ot_export_view','orl_ic_ot_print_commit']);
+ role='ADMIN';calls.length=0;
  auditFails=true;
  const deniedPrint=await gateway(request('OT_PRINT'));assert.equal(deniedPrint.status,403);
  assert.ok(!(await deniedPrint.text()).includes(raw));
