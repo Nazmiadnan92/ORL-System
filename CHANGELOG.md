@@ -4,6 +4,9 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-17
 
+- Staff can request an OT date without reserving a slot when Main is full and a Special slot is available. Admin and Webmaster can assign the original date or another date.
+- Added Change OT Date with Fast Track for earlier dates and Postpone for later dates. Only a later move increases the postponement count. Restricted Clear Slot to Webmaster.
+
 - Enabled the browser OT List for Admin and Webmaster, including password-authorized A4 printing with full IC and audit history. Removed the Excel export button from OT Schedule.
 - Fixed the Postpone History view so it displays the current OT Slot card beside Diagnosis and opens the case in OT Schedule. Adjusted Postpone History column widths so Doctor and History fit on smaller desktop screens.
 - Added Webmaster-only Clear Management under Database Management. New Clear actions record the original slot and may be restored when the slot and request are unchanged.

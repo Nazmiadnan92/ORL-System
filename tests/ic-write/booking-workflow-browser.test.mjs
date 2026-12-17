@@ -16,7 +16,7 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
    window.messages=[];window.navigation=[];window.calls=[];window.fail=false;window.malformed=false;
    window.rid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';window.gen='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
    window.mid='cccccccc-cccc-4ccc-8ccc-cccccccccccc';window.sid='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-   window.view={request_id:rid,request_number:'SYNTHETIC-01',patient_name:'Synthetic <img src=x>',mrn:'TEST-ONLY',surgery:'Synthetic procedure',
+   window.view={request_id:rid,request_number:'SYNTHETIC-01',patient_name:'Synthetic <img src=x>',mrn:'TEST-ONLY',surgery:'Synthetic procedure',requested_ot_date:'2027-02-11',
     generation:gen,request_version:'2026-10-08T01:02:03.123456Z',status:'APPROVED',from_slot_id:sid,from_date:'2027-01-13'};
    window.slots=Array.from({length:6},(_,i)=>({id:'eeeeeeee-eeee-4eee-8eee-'+String(i+1).padStart(12,'0'),number:i+1,type:'SPECIAL',status:i===4?'CLOSED':'AVAILABLE',_ic_generation:gen}));
    window.scheduleRows=[{ot_date:'2027-01-10',day_name:'Sunday',status:'ACTIVE',special_title:'RHINO <b>Special</b> Day',slots}];
@@ -38,6 +38,9 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   const source=await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8');await page.addScriptTag({content:source});
   assert.deepEqual(await page.evaluate(()=>['2027-01-10','2027-01-13','2027-01-17'].map(d=>bookingMovement(view.from_date,d))),['REASSIGN','SAME_DATE','POSTPONE']);
   await page.evaluate(()=>openBookingAssign(rid));await page.waitForSelector('[data-booking-slot]');
+  assert.equal(await page.locator('#bookingMonth').inputValue(),'2027-02');
+  assert.match(await page.locator('#bookingEditor').textContent(),/Staff requested 2027-02-11/);
+  await page.locator('#bookingMonth').fill('2027-01');
   assert.equal(await page.locator('[data-booking-slot]').count(),6);assert.equal(await page.locator('.booking-special-title b').count(),0);
   assert.equal(await page.locator('.booking-context img').count(),0);assert.equal(await page.locator('[data-booking-slot]').nth(4).isDisabled(),true);
   if(process.env.ORL_BOOKING_QA){await mkdir(process.env.ORL_BOOKING_QA,{recursive:true});await page.screenshot({path:resolve(process.env.ORL_BOOKING_QA,'assign-desktop.png'),fullPage:true})}
@@ -88,13 +91,17 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   assert.match(await page.locator('#duplicateCheck').textContent(),/Request Move/);assert.equal(await page.locator('[name="allow_duplicate"]').count(),0);
   const activeForm=app.slice(app.indexOf('function bindRequestForm('),app.indexOf('\nfunction submit(){',app.indexOf('function bindRequestForm(')));
   assert.match(activeForm,/x\.exact&&x\.ot_date===target\.date/);assert.match(activeForm,/data\.allow_duplicate=false/);
-  await page.addScriptTag({content:app.split(/\r?\n/).find(l=>l.startsWith('async function loadPostponeSlots(){'))});
-  await page.evaluate(()=>{modal('<input id="postYear" value="2027"><input id="postMonth" value="1"><div id="postSlots"></div>');return loadPostponeSlots()});
+  await page.addScriptTag({content:app.slice(app.indexOf('function allowedMoveDate('),app.indexOf('\nlet postponeBusy='))});
+  await page.evaluate(()=>{
+    modal('<form id="postponeForm"><input id="postYear" value="2027"><input id="postMonth" value="1"><div id="postSlots"></div></form>');
+    Object.assign($('#postponeForm'),{_moveDirection:'EARLIER',_originalOtDate:'2027-01-13'});
+    return loadPostponeSlots();
+  });
   assert.equal(await page.locator('#postSlots .post-date.special-day').count(),1);
   assert.equal(await page.locator('#postSlots .booking-special-title').count(),1);
   assert.equal(await page.locator('#postSlots .slot.special').count(),5); // Closed S5 is not selectable.
   assert.match(await page.locator('#postSlots').textContent(),/Special S6/);
   const index=await readFile(new URL('../../docs/index.html',import.meta.url),'utf8');
-  assert.match(index,/booking-workflow\.js\?v=005[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=001/);
+  assert.match(index,/booking-workflow\.js\?v=006[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=001/);
  }finally{await browser.close()}
 });

@@ -37,3 +37,4 @@
 /supabase/073_staff_scheduled_patient_search.sql text eol=lf
 /supabase/079_clear_management.sql text eol=lf
 /supabase/080_admin_browser_ot_list.sql text eol=lf
+/supabase/081_staff_date_requests_and_ot_actions.sql text eol=lf

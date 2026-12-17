@@ -10,7 +10,7 @@
     DUPLICATE_OVERRIDE: 'Duplicate request allowed', POSTPONE_COUNT_UPDATED: 'Postpone count updated', REQUEST_PERMANENTLY_DELETED: 'Request permanently deleted',
     STAFF_CANCELLATION_REQUESTED: 'Cancellation requested', DELETION_REQUESTED: 'Cancellation requested', DELETION_APPROVE: 'Cancellation approved', DELETION_REJECT: 'Cancellation rejected',
     OT_SLOT_CLEARED: 'Patient removed from slot', BOOKING_MOVE_REQUESTED: 'Date change requested', BOOKING_MOVE_REJECTED: 'Date change rejected',
-    PATIENT_POSTPONED: 'OT postponed', OT_POSTPONED: 'OT postponed', PATIENT_REASSIGNED: 'OT moved earlier', OT_SLOT_REASSIGNED: 'Slot changed',
+    PATIENT_POSTPONED: 'OT postponed', OT_POSTPONED: 'OT postponed', PATIENT_REASSIGNED: 'OT moved earlier', OT_SLOT_REASSIGNED: 'Slot changed', OT_DATE_REQUESTED: 'OT date requested',
     OT_DATE_CORRECTED: 'OT date corrected',
     OT_LIST_DRAFT_UPDATED: 'OT List updated',
     OT_LIST_FULL_IC_PRINT_AUTHORIZED: 'OT List print approved',
@@ -97,6 +97,7 @@
         if (match) summary = 'Postponed OT: ' + date(match[1]) + ' → ' + date(match[2]) + '.' + reason(match[3]); break;
       case 'OT_POSTPONED': summary = 'Postponed OT.' + reason(raw); break;
       case 'PATIENT_REASSIGNED': summary = 'Moved OT to an earlier date' + route() + '.' + reason(get('reason')); break;
+      case 'OT_DATE_REQUESTED': summary = 'Requested an OT date without a slot.' + ot(); break;
       case 'OT_DATE_CORRECTED':
         summary = 'Corrected OT date: ' + date(get('from_date')) + ' → ' + date(get('to_date')) + '.' + reason(get('reason')); break;
       case 'OT_LIST_DRAFT_UPDATED':

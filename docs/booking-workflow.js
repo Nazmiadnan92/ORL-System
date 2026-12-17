@@ -54,6 +54,7 @@ async function openBookingAssign(id){
     c.view=Object.freeze({...bookingSnapshot(await rpc('orl_booking_assign_view',{p_session_token:owner,p_request_id:id}),id)});
     if(!bookingAlive(c))return;
     if(!['CONFIRMED','APPROVED'].includes(c.view.status)||c.view.assigned_slot_id||c.view.ot_hold===true||c.view.deletion_status&&c.view.deletion_status!=='')throw Error('Only pending or approved requests without an OT slot can use this action. Reload Request Management.');
+    c.preferred=c.view.requested_ot_date&&!isPastOtDate(c.view.requested_ot_date)?c.view.requested_ot_date:'';
     bookingRenderPicker(c);
   }catch(e){if(bookingAlive(c))box.textContent=e.message}
 }
@@ -71,8 +72,8 @@ async function openBookingMove(id){
 }
 function bookingRenderPicker(c){
   const v=c.view,today=new Date(),initial=c.mode==='REVIEW'?v.target_date:c.preferred||v.from_date||today.toISOString().slice(0,10);
-  c.box.innerHTML=bookingPatient(v)+(c.mode==='ASSIGN'?`<p class="booking-assign-explanation">${v.status==='CONFIRMED'?'This request is pending approval. Choose an available Main or Special slot, then confirm to approve and assign it together. Nothing changes until that save succeeds.':'This request is already approved. Choose an available Main or Special slot to assign it.'} The same request, patient details and postpone count are retained.</p>`:
-    `<p>Current OT: <b>${esc(formatSystemDate(v.from_date))}</b>. Earlier = Reassign; later = Postpone (+1 after approval). Same date is not allowed.</p><p>The original booking stays in place until Admin/Webmaster approves an available destination slot. Existing patient details are used; unsaved form edits are not applied.</p>`)+
+  c.box.innerHTML=bookingPatient(v)+(c.mode==='ASSIGN'&&v.requested_ot_date?`<p>Staff requested <b>${esc(formatSystemDate(v.requested_ot_date))}</b>. You may assign another date.</p>`:'')+(c.mode==='ASSIGN'?`<p class="booking-assign-explanation">${v.status==='CONFIRMED'?'This request is pending approval. Choose an available Main or Special slot, then confirm to approve and assign it together. Nothing changes until that save succeeds.':'This request is already approved. Choose an available Main or Special slot to assign it.'} The same request, patient details and postpone count are retained.</p>`:
+    `<p>Current OT: <b>${esc(formatSystemDate(v.from_date))}</b>. Earlier = Fast Track; later = Postpone (+1 after approval). Same date is not allowed.</p><p>The original booking stays in place until Admin/Webmaster approves an available destination slot. Existing patient details are used; unsaved form edits are not applied.</p>`)+
     (c.mode==='REQUEST'?'<label>Reason<textarea id="bookingReason" maxlength="1000" rows="2" required placeholder="Why should the booking move?"></textarea></label>':'')+
     (c.mode==='REVIEW'?`<p>Requested date: <b>${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)}</p><p>Reason: ${esc(v.reason)}</p><button type="button" id="bookingReject" class="danger">Reject Move Request</button>`:
     `<label>OT month<input type="month" id="bookingMonth" value="${esc(initial.slice(0,7))}"></label>`)+
@@ -98,7 +99,7 @@ async function bookingLoadDates(c,month){
       const available=slots.filter(x=>x.status==='AVAILABLE');
       const count=c.mode==='REQUEST'?(s.generation===c.view.generation?Number(s.available_slots)||0:0):available.length;
       let actions='';
-      if(c.mode==='REQUEST')actions=`<button type="button" data-booking-date="${esc(s.ot_date)}" ${same||!count?'disabled':''}>${same?'Already booked on this date':!count?'No available slots':`Request ${bookingMovement(c.view.from_date,s.ot_date)==='REASSIGN'?'Reassign':'Postpone'}`}</button><small>${count} currently available · Admin selects the slot</small>`;
+      if(c.mode==='REQUEST')actions=`<button type="button" data-booking-date="${esc(s.ot_date)}" ${same||!count?'disabled':''}>${same?'Already booked on this date':!count?'No available slots':`Request ${bookingMovement(c.view.from_date,s.ot_date)==='REASSIGN'?'Fast Track':'Postpone'}`}</button><small>${count} currently available · Admin selects the slot</small>`;
       else actions=slots.map(x=>{
         if(bookingUuid(x.id))c.slots.set(x.id,{...x,date:s.ot_date});
         return `<button type="button" class="${x.type==='SPECIAL'?'special':''}" data-booking-slot="${esc(x.id)}" ${x.status==='AVAILABLE'?'':'disabled'}>${x.type==='SPECIAL'?'★ Special':'Main'} S${Number(x.number)} · ${esc(x.status)}</button>`;
@@ -119,7 +120,7 @@ async function bookingCommit(c,choice){
     if(!c.dates.has(choice.date)){out.textContent='Reload the OT dates.';return}
     if(bookingMovement(v.from_date,choice.date)==='SAME_DATE'){out.textContent='Duplicate rejected: the patient is already booked on this date.';toast(out.textContent);return}
     name='orl_booking_move_request';args={p_request_id:v.request_id,p_target_date:choice.date,p_reason:reason,p_expected_from_slot:v.from_slot_id,p_expected_version:v.request_version,p_generation:v.generation};
-    confirmation=`Request ${bookingMovement(v.from_date,choice.date)} to ${formatSystemDate(choice.date)}? The existing booking stays until approval.`;
+    confirmation=`Request ${bookingMovement(v.from_date,choice.date)==='REASSIGN'?'Fast Track':'Postpone'} to ${formatSystemDate(choice.date)}? The existing booking stays until approval.`;
   }else{
     const reject=c.mode==='REVIEW'&&choice.action==='REJECT',slot=c.slots?.get(choice.slot);
     if(!reject&&(!slot||slot.status!=='AVAILABLE'||slot._ic_generation!==v.generation)){out.textContent='Reload and choose an available slot.';return}
@@ -157,7 +158,7 @@ async function loadBookingMoves(){
     if(token!==owner||!box.isConnected)return;
     if(!Array.isArray(rows))throw Error('Unable to read move requests.');
     bookingMoves=rows;bookingMoveOwner=owner;
-    box.innerHTML='<h3>Move Requests</h3><p>Existing bookings remain in place until approval. Earlier = Reassign; later = Postpone.</p>'+rows.map(v=>`<article>${bookingPatient(v)}<b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
+    box.innerHTML='<h3>Move Requests</h3><p>Existing bookings remain in place until approval. Earlier = Fast Track; later = Postpone.</p>'+rows.map(v=>`<article>${bookingPatient(v)}<b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
   }catch(e){if(token===owner&&box.isConnected)box.textContent='Move requests unavailable: '+e.message}
 }
 function reviewBookingMove(id){

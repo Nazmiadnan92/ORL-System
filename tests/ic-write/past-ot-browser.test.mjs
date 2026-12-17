@@ -27,7 +27,7 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8')});
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-list-pilot.js',import.meta.url),'utf8')});
   const extract=name=>{const start=app.lastIndexOf('function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);assert.ok(start>=0);return end<0?rest:rest.slice(0,end)};
-  for(const name of ['malaysiaToday','status','canPickSlot','directRequestAllowed','sessionAvailability','specialDayAvailability','renderSpecialDays','collapsedSlot','canCancelScheduledCase','slotCard','scheduleCard','toggleOT'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['malaysiaToday','status','canPickSlot','directRequestAllowed','canRequestOtDate','requestOtDate','bindRequestForm','sessionAvailability','specialDayAvailability','renderSpecialDays','collapsedSlot','canCancelScheduledCase','slotCard','scheduleCard','toggleOT','changeOtDate','allowedMoveDate'])await page.addScriptTag({content:extract(name)});
   const originalSpecials=await page.evaluate(()=>JSON.stringify(_specialOtDays));
   const draw=()=>page.evaluate(()=>{$('#scheduleList').innerHTML=_schedule.map(s=>scheduleCard(s,[])).join('');$('#specialDays').innerHTML=renderSpecialDays(_specialOtDays)});
   for(const role of ['STAFF','ADMIN','WEBMASTER']){
@@ -36,6 +36,8 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
    assert.equal(await past.locator('[onclick^="requestSlot"],[onclick^="assignSlot"],[onclick^="setSession"],[onclick^="setSlotClosed"]').count(),0);
    assert.equal(await past.getByRole('button',{name:'Open OT List'}).count(),role==='STAFF'?0:1);
    assert.equal(await past.locator('[onclick^="generateOtList"]').count(),0);
+   assert.equal(await past.locator('[onclick^="requestOtDate"]').count(),0);
+   assert.equal(await page.locator('#d-2026-10-09 button[aria-label="Clear Slot"]').count(),role==='WEBMASTER'?1:0);
    assert.equal(await past.locator('.has-preview').count(),1);assert.match(await past.innerText(),/closed to new requests/);
    assert.equal(await page.locator('#d-2026-10-08.past').count(),0);assert.ok(await page.locator('#d-2026-10-08 [onclick^="requestSlot"]').count()>0);
    assert.equal(await page.locator('#d-2026-10-09 .badge.PAST').count(),0);
@@ -49,6 +51,51 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
    const style=await past.evaluate(el=>({bg:getComputedStyle(el).backgroundColor,top:getComputedStyle(el).borderTopColor}));
    assert.deepEqual(style,{bg:'rgb(241, 243, 245)',top:'rgb(75, 85, 99)'});
   }
+  await page.evaluate(()=>{
+    user={role:'STAFF'};
+    _schedule[2].slots[0].status='CLOSED';
+    window.modal=html=>{window.changeMarkup=html};
+  });
+  await draw();
+  assert.equal(await page.locator('#d-2026-10-09 button[onclick^="requestOtDate"]').count(),1);
+  assert.equal(await page.locator('#d-2026-10-08 button[onclick^="requestOtDate"]').count(),0);
+  const movement=await page.evaluate(()=>{
+    changeOtDate('2026-10-09-3');
+    const dates=['2026-10-07','2026-10-08','2026-10-09','2026-10-10'];
+    const direction=mode=>dates.filter(date=>allowedMoveDate({_moveDirection:mode,_originalOtDate:'2026-10-09'},date));
+    return {choices:changeMarkup,earlier:direction('EARLIER'),later:direction('LATER')};
+  });
+  assert.match(movement.choices,/Move Earlier \(Fast Track\)/);
+  assert.match(movement.choices,/Move Later \(Postpone\)/);
+  assert.deepEqual(movement.earlier,['2026-10-08']);
+  assert.deepEqual(movement.later,['2026-10-10']);
+  await page.evaluate(()=>{
+    window.formCalls=[];
+    window.modal=html=>{
+      const box=document.createElement('section');box.id='fixtureModal';box.innerHTML=html;document.body.append(box);
+    };
+    window.closeModal=()=>$('#fixtureModal').remove();
+    window.go=name=>formCalls.push(name);
+    window.toast=()=>{};
+    window.requestFormMarkup=label=>{
+      const names=['age','mrn','patient_name','surgery','diagnosis','doctor','specialist','sub_specialty','phone'];
+      const fields=names.map(name=>'<input name="'+name+'" value="Synthetic">').join('');
+      return '<form id="requestForm">'+fields+'<button>'+label+'</button><span id="formMsg"></span></form>';
+    };
+    user.display_name='Synthetic Staff';
+    window.bindAgeToIc=window.bindClinicalFormatting=window.queueDuplicateCheck=window.normalizeClinicalFields=()=>{};
+    window.checkDuplicateRequest=async()=>({exact_count:0});
+    window.showPendingCreation=async()=>false;
+    window.rpc=async(name,args)=>{formCalls.push({name,args});return 'fixture-created'};
+    window.protectedIcClient=async()=>({creation:{acknowledge:async id=>formCalls.push(id)}});
+  });
+  await page.locator('#d-2026-10-09 button[onclick^="requestOtDate"]').click();
+  assert.match(await page.locator('#fixtureModal').textContent(),/does not reserve a slot/);
+  await page.getByRole('button',{name:'Submit OT Date Request'}).click();
+  const formCalls=await page.evaluate(()=>window.formCalls);
+  assert.deepEqual(formCalls.map(call=>call.name||call),['orl_create_request','fixture-created','requests']);
+  assert.equal(formCalls[0].args.p_data.requested_ot_date,'2026-10-09');
+  await page.evaluate(()=>{user={role:'WEBMASTER'};_schedule[2].slots[0].status='AVAILABLE'});
   assert.equal(await page.evaluate(()=>isPastOtDate('2026-10-08',new Date('2026-10-08T15:59:59Z'))),false);
   assert.equal(await page.evaluate(()=>isPastOtDate('2026-10-08',new Date('2026-10-08T16:00:00Z'))),true);
   assert.equal(await page.evaluate(()=>isPastOtDate('2026-12-31',new Date('2026-12-31T16:00:00Z'))),true);

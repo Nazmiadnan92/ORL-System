@@ -62,6 +62,7 @@ test('Admin and Webmaster use the browser OT List, with saved print edits and fr
     await page.addScriptTag({content:await readFile(new URL('../../docs/ot-list-pilot.js',import.meta.url),'utf8')});
     await page.evaluate(()=>{
       window.isPastOtDate=()=>false;window.admissionDate=x=>x;window.sessionAvailability=()=>'';
+      window.canRequestOtDate=()=>false;
       Object.defineProperty(window,'status',{value:x=>esc(x),configurable:true});
       window.slotCard=()=>'';window.collapsedSlot=()=>'';
       window.draw=role=>{user.role=role;$('#buttons').innerHTML=scheduleCard({...day,status:'ACTIVE',day_name:'Wednesday'},[])};

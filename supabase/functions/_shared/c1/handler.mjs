@@ -4,7 +4,7 @@ import { C1_BODY_TIMEOUT_MS } from './runtime-policy.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fields = new Set(['patient_ic', 'age', 'age_months', 'mrn', 'patient_name', 'surgery',
-  'diagnosis', 'doctor', 'specialist', 'sub_specialty', 'phone', 'remark', 'allow_duplicate', 'duplicate_reason']);
+  'diagnosis', 'doctor', 'specialist', 'sub_specialty', 'phone', 'remark', 'allow_duplicate', 'duplicate_reason', 'requested_ot_date']);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export async function readPayload(request, limit = 16384) {
@@ -73,6 +73,8 @@ export function createIcRequestHandler({ enabled = false, origins, authorize, co
             : !fields.has(key) || (typeof value !== 'string' && !(key === 'allow_duplicate' && typeof value === 'boolean')))
           throw new Error('Invalid input');
       }
+      if ('requested_ot_date' in body.data && !/^\d{4}-\d{2}-\d{2}$/.test(body.data.requested_ot_date))
+        throw new Error('Invalid OT date');
       requestId = body.request_id.toLowerCase();
       generation = body.generation.toLowerCase();
       // Match PostgreSQL trim(text); reject unsupported identifiers, never silently erase them.

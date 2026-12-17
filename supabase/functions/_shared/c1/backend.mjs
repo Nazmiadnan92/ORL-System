@@ -8,6 +8,7 @@ allowed.add('orl_ic_correct_ot_date');
 allowed.add('orl_ic_ot_print_commit');
 // Distinct service-only routes reject flagged saves if the database has not installed 072.
 allowed.add('orl_ic_c1_create_072');allowed.add('orl_ic_c1_mutate_072');allowed.add('orl_ic_past_case_save_072');
+allowed.add('orl_ic_c1_create_date_request');
 export function createBackendRpc({ baseUrl, secretKey, fetchImpl = fetch }) {
   const base = new URL(baseUrl);
   if (base.protocol !== 'https:' || !/^[a-z0-9-]+\.supabase\.co$/.test(base.hostname)

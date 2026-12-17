@@ -44,7 +44,7 @@ test('071 Pending assignment: one approval-and-assignment write, unchanged assig
   await page.addScriptTag({content:await readFile(new URL('../../docs/day-notes.js',import.meta.url),'utf8')});
   await page.evaluate(()=>orlDayNotes.configure({getContext:()=>({token,role:user.role}),read:async()=>{},save:async()=>{},modal,closeModal}));
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-  for(const name of ['requestManagementStatus','requestSlotCard','requestManagementActions','requestList','drawRequests']){
+  for(const name of ['requestManagementStatus','requestedOtDateLabel','requestSlotCard','requestManagementActions','requestList','drawRequests']){
    const prefix=(name==='requestList'||name==='drawRequests'?'async ':'')+'function '+name+'(',start=app.lastIndexOf(prefix),tail=app.slice(start),end=tail.search(/\n(?:async )?function /);
    assert.ok(start>=0,name);await page.addScriptTag({content:tail.slice(0,end<0?undefined:end)});
   }

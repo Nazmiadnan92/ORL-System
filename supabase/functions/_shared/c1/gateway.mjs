@@ -312,15 +312,21 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
         if (result?.request_id !== body.request_id || !['CREATED','CANCELLED','UNAVAILABLE'].includes(result.outcome))
           throw new Error('Invalid result');
         return reply(200, { request_id: result.request_id, outcome: result.outcome,
-          ...(result.outcome === 'CREATED' ? { status: result.status, assigned: result.assigned } : {}) });
+          ...(result.outcome === 'CREATED' ? { status: result.status, assigned: result.assigned,
+            ...(result.requested_ot_date ? { requested_ot_date: result.requested_ot_date } : {}) } : {}) });
       } catch { return reply(503, { error: 'Save status is still unconfirmed. Keep the reference and try checking again; do not resubmit.' }); }
     }
     if (body.operation === 'CREATE') {
       if (!exact(body, ['operation', 'request_id', 'generation', 'data'])) return reply(400, { error: 'Invalid creation request.' });
+      if (body.data && Object.hasOwn(body.data, 'requested_ot_date') && actor.role !== 'STAFF')
+        return reply(403, { error: 'Staff access required.' });
       // Reuse the tested creation handler; SQL still revalidates the session at commit.
       return createIcRequestHandler({ enabled: true, origins, authorize: async () => true,
         // A flagged write must not reach an older procedure that could ignore it.
-        cryptoConfig, commit: args => rpc(Object.hasOwn(args.p_data, 'is_cancer') ? 'orl_ic_c1_create_072' : 'orl_ic_c1_create', args) })(new Request(request.url, {
+        cryptoConfig, commit: args => {
+          if (Object.hasOwn(args.p_data, 'requested_ot_date')) return rpc('orl_ic_c1_create_date_request', args);
+          return rpc(Object.hasOwn(args.p_data, 'is_cancer') ? 'orl_ic_c1_create_072' : 'orl_ic_c1_create', args);
+        } })(new Request(request.url, {
         method: 'POST', headers: request.headers,
         body: JSON.stringify({ request_id: body.request_id, generation: body.generation, data: body.data }),
       }));
@@ -361,7 +367,7 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
       }catch{return reply(503,{error:'Review not confirmed. Reload and check the request before another action; do not repeat blindly.'})}
     }
     if (body.operation === 'CLEAR') {
-      if(!['ADMIN','WEBMASTER'].includes(actor.role))return reply(403,{error:'Admin access required.'});
+      if(actor.role!=='WEBMASTER')return reply(403,{error:'Webmaster access required.'});
       if(!exact(body,['operation','slot_id','expected_request','generation'])
         || ![body.slot_id,body.expected_request,body.generation].every(x=>typeof x==='string'&&uuid.test(x)))
         return reply(400,{error:'Invalid Clear selection. Reload the schedule.'});

@@ -128,7 +128,7 @@ export function createPendingCreation({ storage, key, send, withLock, session = 
         sameSession(owner);
         if (response?.request_id !== id) throw new Error('Save not confirmed. Use Check Previous Save.');
         // Retain the reference through both CONFIRM and ASSIGN, including lost responses.
-        confirmation={id,generation:prepared.generation,owner};
+        if(!data.requested_ot_date)confirmation={id,generation:prepared.generation,owner};
         return id;
       });
     },
@@ -147,10 +147,12 @@ export function createPendingCreation({ storage, key, send, withLock, session = 
           throw new Error('Save status could not be verified. Do not resubmit.');
         if (result.outcome === 'CREATED' && (typeof result.status !== 'string' || typeof result.assigned !== 'boolean'))
           throw new Error('Saved state could not be verified.');
+        if (result.requested_ot_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(result.requested_ot_date))
+          throw new Error('The requested OT date could not be verified.');
         if (result.outcome === 'CANCELLED') clear(id);
         if(result.outcome==='CREATED'&&result.status==='DRAFT'&&!result.assigned)
           confirmation={id,generation:prepared.generation,owner};
-        if(result.outcome==='CREATED'&&['CONFIRMED','APPROVED'].includes(result.status)&&!result.assigned)
+        if(result.outcome==='CREATED'&&!result.requested_ot_date&&['CONFIRMED','APPROVED'].includes(result.status)&&!result.assigned)
           assignment={id,generation:prepared.generation,owner};
         return {...result,generation:prepared.generation};
       });

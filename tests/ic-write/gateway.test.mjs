@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createIcGateway } from '../../security/candidates/c1-create/gateway.mjs';
 import { createBackendRpc } from '../../security/candidates/c1-create/backend.mjs';
+import { createIcGateway as createProductionGateway } from '../../supabase/functions/_shared/c1/gateway.mjs';
 import { createIdentityCrypto, toBase64 } from '../../supabase/functions/_shared/ic-crypto.mjs';
 const token = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', id = crypto.randomUUID();
 const randomKey = () => toBase64(crypto.getRandomValues(new Uint8Array(32)));
@@ -10,7 +11,7 @@ const keys = { context: 'c1-gateway-synthetic', activeEncryptionKey: 'enc-v1', a
 const req = (body, overrides = {}) => new Request('https://synthetic.supabase.co/functions/v1/ic-requests', {
   method: 'POST', headers: { 'x-orl-session': token, 'content-type': 'application/json', origin: 'https://nazmiadnan92.github.io' },
   body: JSON.stringify(body), ...overrides });
-const gateway = (rpc, more = {}) => createIcGateway({ enabled: true, origins: ['https://nazmiadnan92.github.io'], rpc, cryptoConfig: () => keys, rateLimit: async () => true, ...more });
+const gateway = (rpc, more = {}, factory = createIcGateway) => factory({ enabled: true, origins: ['https://nazmiadnan92.github.io'], rpc, cryptoConfig: () => keys, rateLimit: async () => true, ...more });
 const clinical = { patient_ic: 'TEST-IC-123', age: '10', age_months: '0', patient_name: 'Synthetic', mrn: 'TEST', surgery: 'TEST',
   diagnosis: 'TEST', doctor: 'Test', specialist: 'Test', sub_specialty: 'Gen ORL', phone: '0' };
 const emptyBackup = () => ({ format: 'ORLOMS_BACKUP', version: 2, identity_format: 'ORL_IC_SHADOW_V1',
@@ -105,19 +106,37 @@ test('Review gateway is Admin-only, validates nullable slot/snapshot/action/note
   const result=JSON.stringify(await response.json());assert.match(result,/Reload/);assert.doesNotMatch(result,/PRIVATE/);assert.equal(calls,3);
 });
 
-test('Clear gateway is Admin/WM-only, strict snapshot, no keys, sanitized uncertain errors without retry',async()=>{
+test('Clear gateway is Webmaster-only, strict snapshot, no keys, sanitized uncertain errors without retry',async()=>{
   let role='STAFF',calls=0,fail=false;
   const run=gateway(async(name,args)=>{if(name==='orl_ic_c1_authorize')return {role};calls++;
     assert.equal(name,'orl_ic_c1_clear');assert.equal(args.p_expected_request_id,id);
     if(fail)throw Error('PRIVATE SQL DETAILS');return 'CLEARED';
-  },{cryptoConfig:()=>assert.fail('Clear needs no keys')});
+  },{cryptoConfig:()=>assert.fail('Clear needs no keys')},createProductionGateway);
   const body={operation:'CLEAR',slot_id:id,expected_request:id,generation:id};
   assert.equal((await run(req(body))).status,403);role='ADMIN';
+  assert.equal((await run(req(body))).status,403);role='WEBMASTER';
   for(const bad of [{...body,expected_request:null},{...body,generation:undefined},{...body,role:'WEBMASTER'}])
     assert.equal((await run(req(bad))).status,400);
   assert.equal(calls,0);assert.deepEqual(await(await run(req(body))).json(),{result:'CLEARED'});
   role='WEBMASTER';fail=true;const response=await run(req(body));assert.equal(response.status,503);
   const text=JSON.stringify(await response.json());assert.match(text,/Reload/);assert.doesNotMatch(text,/PRIVATE/);assert.equal(calls,2);
+});
+
+test('date-only booking uses the protected atomic writer and is available only to Staff',async()=>{
+  let role='ADMIN',writes=0;
+  const run=gateway(async(name,args)=>{
+    if(name==='orl_ic_c1_authorize')return {role};
+    assert.equal(name,'orl_ic_c1_create_date_request');
+    assert.equal(args.p_data.requested_ot_date,'2093-03-11');
+    assert.equal(args.p_data.is_cancer,true);
+    writes++;
+    return args.p_request_id;
+  },{},createProductionGateway);
+  const body={operation:'CREATE',request_id:id,generation:id,data:{patient_ic:'',requested_ot_date:'2093-03-11',is_cancer:true}};
+  assert.equal((await run(req(body))).status,403);role='STAFF';
+  assert.equal((await run(req({...body,data:{...body.data,requested_ot_date:'tomorrow'}}))).status,400);
+  assert.equal((await run(req(body))).status,200);
+  assert.equal(writes,1);
 });
 
 test('cancellation gateway separates request/decision roles, checks exact snapshot/reason/action, and never loads keys or retries',async()=>{
