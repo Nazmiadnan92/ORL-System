@@ -55,7 +55,7 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
    window.maskPatientIc=()=> '900101-**-****';window.patientNameCase=x=>x||'';window.clinicalUpper=x=>x||'';window.admissionDate=x=>x;window.isPastOtDate=()=>false;
    Object.defineProperty(window,'status',{value:x=>esc(x),configurable:true,writable:true});window.bookingRequestActions=()=>'<button>Request Move</button>';
   });
-  for(const name of ['slotCard','collapsedSlot','slotPreview','requestManagementActions','editSlot'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['canCancelScheduledCase','slotCard','collapsedSlot','slotPreview','requestManagementActions','editSlot'])await page.addScriptTag({content:extract(name)});
   const draw=()=>page.evaluate(()=>{$('#actions').innerHTML=otLifecycleActions(row,_schedule[0],['ADMIN','WEBMASTER'].includes(user.role))});
   for(const role of ['ADMIN','WEBMASTER']){
    await page.evaluate(role=>{fixture();user.role=role},role);await draw();

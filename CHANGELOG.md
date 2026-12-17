@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-17
 
+- Added a current OT Slot card to Postponed Management. The card opens the patient in OT Schedule.
+- Added case cancellation actions to OT Schedule and renamed Deletion Management to Cancel Management. The bin icon unassigns a case while retaining the request.
 - Added separate start and end time fields for each patient on the Webmaster OT List. The list shows the range under **Jangka Masa (HHMMH)**.
 - Verified migration 073 in the live ORL OT System and added its reviewed SQL to the repository. Staff can find scheduled Main and Special cases by name or MRN. Protected IC matching retains its existing access rules.
 

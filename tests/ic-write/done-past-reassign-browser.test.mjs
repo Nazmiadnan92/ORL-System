@@ -56,7 +56,8 @@ test('Done historical reordering is Webmaster-only, same-date, confirmed and pre
     await page.addScriptTag({content:lifecycle.slice(0,lifecycle.indexOf('function otLifecycleSelection'))});
     await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('function editSlot('))});
     const start=app.lastIndexOf('function slotCard('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
-    await page.addScriptTag({content:rest.slice(0,end)});
+    const cancelStart=app.indexOf('function canCancelScheduledCase('),cancelEnd=app.indexOf('async function cancelScheduledCase(',cancelStart);
+    await page.addScriptTag({content:app.slice(cancelStart,cancelEnd)+rest.slice(0,end)});
     const reset=(options={})=>page.evaluate(options=>fixture(options),options);
     const draw=()=>page.evaluate(()=>{$('#actions').innerHTML=slotCard(source,session,user.role!=='STAFF')});
     const open=()=>page.evaluate(()=>reassignSlot(sid,from));

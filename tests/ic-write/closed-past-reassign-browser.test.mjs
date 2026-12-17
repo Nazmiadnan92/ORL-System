@@ -50,7 +50,8 @@ test('existing Reassign permits only Webmaster to select an empty CLOSED slot on
     await page.addScriptTag({content:dateHelpers});
     await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('function editSlot('))});
     const start=app.lastIndexOf('function slotCard('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
-    await page.addScriptTag({content:rest.slice(0,end)});
+    const cancelStart=app.indexOf('function canCancelScheduledCase('),cancelEnd=app.indexOf('async function cancelScheduledCase(',cancelStart);
+    await page.addScriptTag({content:app.slice(cancelStart,cancelEnd)+rest.slice(0,end)});
     const reset=(role='WEBMASTER',date='2026-10-17')=>page.evaluate(({role,date})=>fixture(role,date),{role,date});
     const open=()=>page.evaluate(()=>reassignSlot(sid,from));
     const choose=()=>page.evaluate(()=>swapSlot(from,to));

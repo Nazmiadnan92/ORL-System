@@ -28,7 +28,7 @@ test('empty Closed slots share stripes across stored Closed and past-date closur
   const helpers=(await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')).split('function refreshPastOtCards')[0];
   await page.addScriptTag({content:helpers});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-  for(const name of ['slotCard','collapsedSlot']){
+  for(const name of ['canCancelScheduledCase','slotCard','collapsedSlot']){
    const start=app.lastIndexOf('function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);assert.ok(start>=0);
    await page.addScriptTag({content:end<0?rest:rest.slice(0,end)});
   }
