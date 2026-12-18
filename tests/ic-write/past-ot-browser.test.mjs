@@ -30,6 +30,10 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   for(const name of ['malaysiaToday','status','canPickSlot','directRequestAllowed','canRequestOtDate','requestOtDate','bindRequestForm','sessionAvailability','specialDayAvailability','renderSpecialDays','collapsedSlot','canCancelScheduledCase','slotCard','scheduleCard','toggleOT','changeOtDate','allowedMoveDate'])await page.addScriptTag({content:extract(name)});
   const originalSpecials=await page.evaluate(()=>JSON.stringify(_specialOtDays));
   const draw=()=>page.evaluate(()=>{$('#scheduleList').innerHTML=_schedule.map(s=>scheduleCard(s,[])).join('');$('#specialDays').innerHTML=renderSpecialDays(_specialOtDays)});
+  await draw();
+  assert.equal(await page.locator('#specialDays details[open]').count(),0);
+  assert.match(await page.locator('#specialDays summary').innerText(),/\(2\)/);
+  await page.locator('#specialDays summary').click();
   for(const role of ['STAFF','ADMIN','WEBMASTER']){
    await page.evaluate(role=>user={role},role);await draw();
    const past=page.locator('#d-2026-10-07');assert.equal(await past.locator('.badge.PAST').count(),1);

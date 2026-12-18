@@ -147,7 +147,56 @@ async function showPendingCreation(form){
   return true;
 }
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2600)}
-function modal(html){$('#modalBody').innerHTML=html;$('#modal').hidden=false}function closeModal(){if(window._icRevealHide)window._icRevealHide();$('#modalBody').textContent='';$('#modal').hidden=true}
+let modalDirty=false;
+function modal(html){
+  $('#modalDiscard')?.remove();modalDirty=false;
+  $('#modalBody').innerHTML=html;$('#modal').hidden=false;
+}
+function closeModal(){
+  if(window._icRevealHide)window._icRevealHide();
+  $('#modalDiscard')?.remove();modalDirty=false;
+  $('#modalBody').textContent='';$('#modal').hidden=true;
+}
+function guardModalClose(event){
+  const button=event.target.closest('button');
+  if(!modalDirty||!button||button.closest('#modalDiscard'))return;
+  if(!button.classList.contains('close')&&!/^(cancel|close)$/i.test(button.textContent.trim()))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if($('#modalDiscard'))return;
+  const overlay=document.createElement('div');
+  overlay.id='modalDiscard';overlay.className='modal-discard';
+  overlay.innerHTML='<section role="alertdialog" aria-label="Unsaved changes"><h3>You have unsaved changes.</h3><p>Discard changes?</p><div class="actions"><button type="button" class="secondary">Continue Editing</button><button type="button" class="danger">Discard Changes</button></div></section>';
+  $('#modal').append(overlay);
+  const [keep,discard]=overlay.querySelectorAll('button');
+  keep.onclick=()=>{overlay.remove();button.focus()};
+  discard.onclick=()=>{overlay.remove();modalDirty=false;if(button.isConnected)button.click()};
+  keep.focus();
+}
+function markModalDirty(event){
+  if(event.isTrusted&&event.target.matches('input,textarea,select')&&!event.target.closest('#quickPatientSearch'))modalDirty=true;
+}
+function openQuickPatientSearch(){
+  if(!token||!user||user.must_change_password||window.orlMaintenance?.blocked()||!$('#modal').hidden)return;
+  const owner=token;
+  modal('<h2>Quick Patient Search</h2><form id="quickPatientSearch" class="toolbar"><label class="grow">MRN, IC / Passport or Patient Name<input name="query" autocomplete="off" required></label><button class="primary">Search</button></form><div id="quickPatientResults" aria-live="polite"></div>');
+  const form=$('#quickPatientSearch'),box=$('#quickPatientResults'),input=form.elements.query,button=form.querySelector('button');
+  input.focus();
+  form.onsubmit=async event=>{
+    event.preventDefault();const query=input.value.trim();if(!query||button.disabled)return;
+    button.disabled=true;box.textContent='Searching…';
+    try{
+      const rows=await rpc('orl_find_patient_search',{p_session_token:owner,p_search:query});
+      if(owner!==token||!box.isConnected)return;
+      box.innerHTML=rows.length?`<p class="muted">${rows.length} matching record(s)</p>`+rows.map(r=>`<article class="quick-patient-card"><b>${esc(patientNameCase(r.patient_name))}</b><small>MRN: ${esc(clinicalUpper(r.mrn))} · IC: ${esc(maskPatientIc(r.patient_ic))}</small><b>${esc(clinicalUpper(r.surgery))}</b><span>${esc(clinicalUpper(r.diagnosis))}</span><div class="quick-patient-footer">${r.ot_date?`<span>${esc(formatSystemDate(r.ot_date))} · ${r.slot_type==='SPECIAL'?'Special':'Main'} Slot ${esc(r.slot_number)}</span>`:'<span>Not assigned</span>'}${status(requestManagementStatus(r,user.role!=='STAFF'))}</div>${r.ot_date?'<button type="button" class="secondary" data-quick-view>View OT →</button>':''}</article>`).join(''):'<p class="muted">No patient record found.</p>';
+      const scheduled=rows.filter(r=>r.ot_date);
+      box.querySelectorAll('[data-quick-view]').forEach((view,i)=>{view.onclick=()=>{
+        if(owner!==token||!box.isConnected)return;
+        closeModal();jumpToRequest(scheduled[i].ot_date,scheduled[i].id);
+      }});
+    }catch(error){if(owner===token&&box.isConnected)box.textContent=error.message}
+    finally{if(owner===token&&form.isConnected)button.disabled=false}
+  };
+}
 function head(title,sub=''){return `<h1 class="title">${title}</h1><p class="sub">${sub}</p>`}
 function field(label,name,type='text',wide=''){return `<div class="field ${wide}"><label>${label}<input name="${name}" type="${type}" required></label></div>`}
 function status(v){const known=['DRAFT','CONFIRMED','PENDING','APPROVED','REJECTED','SCHEDULED','COMPLETED','CANCELLED','AVAILABLE','RESERVED','CLOSED','ACTIVE','HOLIDAY','PAST'];return `<span class="badge${known.includes(v)?' '+v:''}">${esc(v)}</span>`}
@@ -777,7 +826,7 @@ function show(){
   $('#menu').hidden=false;$('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=user.display_name;$('#role').textContent=user.role;$$('.admin').forEach(x=>x.hidden=user.role==='STAFF');if(user.role==='WEBMASTER'&&!$('[data-page="database"]'))$('#nav').insertAdjacentHTML('beforeend','<span class="webmaster-only">WEBMASTER</span><button data-page="database">🗄️ Database Management</button>');loadAccountTheme();refreshNotifications();go('dashboard')
 }
 $('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#signIn');b.disabled=true;b.textContent='Signing in…';$('#loginMessage').textContent='';try{const rows=await rpc('orl_login',{p_username:$('#username').value.trim(),p_password:$('#password').value});if(!rows[0])throw new Error('Invalid username or password.');token=rows[0].session_token;sessionStorage.setItem('orl_session_token',token);user=rows[0];show()}catch(x){$('#loginMessage').textContent=x.message}finally{b.disabled=false;b.textContent='Sign In'}};
-$('#logout').onclick=async()=>{try{await rpc('orl_logout',{p_session_token:token})}catch{}sessionStorage.clear();location.reload()};$('#nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b)go(b.dataset.page)};$('#menu').onclick=()=>document.body.classList.toggle('menu-open');$('#modal').onclick=e=>{if(e.target===$('#modal'))closeModal()};
+$('#logout').onclick=async()=>{try{await rpc('orl_logout',{p_session_token:token})}catch{}sessionStorage.clear();location.reload()};$('#nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b)go(b.dataset.page)};$('#menu').onclick=()=>document.body.classList.toggle('menu-open');$('#modal').addEventListener('click',guardModalClose,true);$('#modal').addEventListener('input',markModalDirty);$('#modal').addEventListener('change',markModalDirty);
 window.orlMaintenance=window.ORLMaintenance.attach({call:legacyRpc,user:()=>user,token:()=>token,
   onBlock:()=>{closeModal();$('#content').replaceChildren();window._schedule=[];window._reviewRows=[];window._deletionRows=[];pendingRequest=null},
   onResume:()=>{if(user&&!user.must_change_password)go(currentPage)},logout:()=>$('#logout').click()});
@@ -828,7 +877,8 @@ function specialDayAvailability(day){
 }
 function renderSpecialDays(specials){
   const at=new Date(),upcoming=specials.filter(day=>!isPastOtDate(day.date,at));
-  return `<section class="card special-directory"><h2>🏷️ Special OT Days This Year</h2>${upcoming.map(x=>`<div class="special-directory-row" onclick="showSpecialDate('${x.date}')"><div><b>${esc(x.title)}</b><small>${esc(x.day_name)}, ${formatSystemDate(x.date)}</small></div><div class="special-directory-actions">${specialDayAvailability(x)}<button class="secondary mini">Show Date →</button></div></div>`).join('')||'<p class="muted">No upcoming special OT days.</p>'}</section>`;
+  const open=document.querySelector("#specialDays .special-directory")?.open===true;
+  return `<details class="card special-directory" ${open?"open":""}><summary>🏷️ Special OT Days This Year (${upcoming.length})</summary>${upcoming.map(x=>`<div class="special-directory-row" onclick="showSpecialDate('${x.date}')"><div><b>${esc(x.title)}</b><small>${esc(x.day_name)}, ${formatSystemDate(x.date)}</small></div><div class="special-directory-actions">${specialDayAvailability(x)}<button class="secondary mini">Show Date →</button></div></div>`).join('')||'<p class="muted">No upcoming special OT days.</p>'}</details>`;
 }
 function subspecialtyOptions(){return ['Gen ORL','Rhinology','Otology','Head & Neck','Paeds','Sleep Surgery']}
 function editSubspecialtyField(value,editable){

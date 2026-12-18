@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-18
+
+- Added Quick Patient Search to the top bar, a collapsible upcoming Special OT Days list with a count, and protection against accidentally closing edited popups.
+
 ## 2026-12-17
 
 - Fixed the duplicate Reassign label on mobile OT Schedule cards.

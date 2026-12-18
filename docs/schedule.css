@@ -113,6 +113,16 @@ input[name="patient_name"]{text-transform:capitalize}input[name="mrn"],input[nam
 }
 
 .slot-mobile-only{display:none}
+#quickSearchButton{white-space:nowrap;color:var(--navy);min-height:36px}
+.required-password-change #quickSearchButton{display:none}
+.quick-patient-card{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:9px;margin-top:8px;overflow-wrap:anywhere}
+.quick-patient-card small{color:var(--muted)}
+.quick-patient-card .quick-patient-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}
+.special-directory>summary{cursor:pointer;color:var(--navy);font-weight:750}
+.modal-discard{position:absolute;inset:0;display:grid;place-items:center;background:#0006;padding:18px;z-index:2}
+.modal-discard>section{width:min(420px,100%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px}
+.modal-discard h3{margin:0}
+@media(max-width:800px){#quickSearchButton span{display:none}#quickSearchButton{min-width:36px}}
 @media(max-width:800px){
   .session-card .slot-grid{overflow:visible;padding:8px}
   .session-card .slot-list-head{display:none}
