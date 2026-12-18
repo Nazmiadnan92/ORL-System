@@ -42,7 +42,12 @@ test('Audit UI: readable summaries, exact originals, keyboard disclosure, read-o
   await page.screenshot({path:resolve(out,'desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
-  assert.ok(await page.locator('.audit-table').evaluate(el=>el.scrollWidth>el.clientWidth));
+  assert.ok(await page.locator('.audit-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.equal(await page.locator('.audit-table thead').isHidden(),true);
+  assert.equal(await page.locator('td[data-label="Details"]').count(),5);
+  await disclosure.click();
+  assert.ok(await page.locator('.audit-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await disclosure.click();
   await page.screenshot({path:resolve(out,'mobile.png'),fullPage:true});
   await page.setViewportSize({width:1200,height:950});
   await page.locator('#aq').fill('OT_MARKED_DONE');await page.getByRole('button',{name:'Search',exact:true}).click();

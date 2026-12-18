@@ -197,10 +197,10 @@
       '</dl><div class="audit-original-label">Original details</div><pre>' + escape(original || 'Not recorded') + '</pre></details>';
   }
   function table(rows) {
-    return '<div id="auditRows" class="table-wrap audit-table"><table><thead><tr><th>Date / Time (MYT)</th><th>User</th><th>Role</th><th>Activity</th><th>Details</th></tr></thead><tbody>' +
+    return '<div id="auditRows" class="table-wrap audit-table mobile-records"><table><thead><tr><th>Date / Time (MYT)</th><th>User</th><th>Role</th><th>Activity</th><th>Details</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (row) {
         var view = describe(row);
-        return '<tr><td>' + escape(time(row.occurred_at)) + '</td><td>' + escape(text(row.user_name) || 'Not recorded') + '</td><td>' + escape(text(row.user_role) || 'Not recorded') + '</td><td><strong>' + escape(view.activity) + '</strong></td><td><div class="audit-summary">' + escape(view.summary) + '</div>' + (view.note ? '<small class="audit-note">' + escape(view.note) + '</small>' : '') + technical(row) + '</td></tr>';
+        return '<tr><td data-label="Date / Time (MYT)">' + escape(time(row.occurred_at)) + '</td><td data-label="User">' + escape(text(row.user_name) || 'Not recorded') + '</td><td data-label="Role">' + escape(text(row.user_role) || 'Not recorded') + '</td><td data-label="Activity"><strong>' + escape(view.activity) + '</strong></td><td data-label="Details"><div class="audit-summary">' + escape(view.summary) + '</div>' + (view.note ? '<small class="audit-note">' + escape(view.note) + '</small>' : '') + technical(row) + '</td></tr>';
       }).join('') : '<tr><td colspan="5" class="empty">No matching audit records.</td></tr>') + '</tbody></table></div>';
   }
   root.OrlAuditDisplay = Object.freeze({ describe: describe, table: table });

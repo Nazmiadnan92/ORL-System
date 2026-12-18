@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Added mobile record cards across Request, Postponed, Cancel, Holiday and Database Management, including OT Hold, Postpone History, and Audit Log.
 - Adapted User Management account cards and PIN reset controls to narrow mobile screens, including long names and usernames.
 - Stabilized mobile popup animations with an in-place fade and a smoothly dismissed backdrop. Dialogs stay within the viewport while forms retain immediate close and scroll behaviour.
 - Updated regression tests for Webmaster-only Clear Slot, directional OT date changes, Special OT visibility, and browser layout. Added a local test runner that separates application checks from staged PostgreSQL migration tests through 083.
