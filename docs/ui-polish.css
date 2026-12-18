@@ -96,8 +96,29 @@
 @media (max-width: 800px) {
   .slot-actions-cell .slot-actions button { min-height: 44px; }
   #app aside { transition: transform .18s ease-out; }
+  /* Bottom-aligned mobile dialogs must not move outside the viewport. */
+  #modal:not([hidden]) > .dialog { animation: ui-dialog-fade .16s ease-out; }
+  #modal .dialog { min-width: 0; max-height: 94vh; max-height: 94dvh; }
+  @keyframes ui-dialog-fade { from { opacity: .5; } to { opacity: 1; } }
+
+  /* Fade the backdrop separately so closing can clear the form immediately. */
+  @supports selector(body:has(#modal:not([hidden]))) {
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 19;
+      background: #12283c88;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .16s ease-out;
+    }
+    body:has(#modal:not([hidden]))::before { opacity: 1; }
+    #modal { background: transparent; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #appLoading::after, .ui-loading-card::before, #modal:not([hidden]) > .dialog { animation: none; }
   #app button, #modal button, #app aside { transition: none; }
+  body::before { transition: none; }
 }
