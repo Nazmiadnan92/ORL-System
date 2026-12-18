@@ -39,7 +39,7 @@ test('Staff views Special slots, patients and availability without Special reque
    const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
    return end<0?rest:rest.slice(0,end);
   };
-  for(const name of ['status','canPickSlot','directRequestAllowed','requestSlot','monthAvailability','sessionAvailability',
+  for(const name of ['status','canPickSlot','directRequestAllowed','canRequestOtDate','canCancelScheduledCase','requestSlot','monthAvailability','sessionAvailability',
    'malaysiaToday','specialDayAvailability','renderSpecialDays','slotPreview','collapsedSlot','slotCard','scheduleCard','toggleOT'])await page.addScriptTag({content:extract(name)});
   const draw=()=>page.evaluate(()=>{
    $('#monthSummary').innerHTML=monthAvailability({main_available:1,special_available:2});
@@ -49,6 +49,7 @@ test('Staff views Special slots, patients and availability without Special reque
   await draw();
   assert.match(await page.locator('#monthSummary').innerText(),/Special: 2 Available/);
   assert.match(await page.locator('.session-summary').innerText(),/Special: 2 Available/);
+  await page.locator('#specialDays summary').click();
   assert.match(await page.locator('#specialDays').innerText(),/Special: 2 Available/);
   assert.equal(await page.locator('.collapsed-slot.special-slot').count(),6);
   assert.equal(await page.locator('.collapsed-slot.special-slot.has-preview').count(),3);

@@ -103,7 +103,7 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
   await page.evaluate(()=>{fixture({ot_hold:true,ot_hold_reason:'Synthetic hold reason'});$('#actions').innerHTML=slotCard(row,_schedule[0],true)+collapsedSlot(row,_schedule[0])});
   assert.equal(await page.locator('#actions .slot-row .OT-HOLD').innerText(),'OT HOLD');assert.equal(await page.locator('#actions .collapsed-slot.ot-hold').count(),1);
   assert.equal(await page.locator('#actions [onclick^="clearSlot"],#actions .done-control').count(),0);
-  assert.equal(await page.locator('#actions [onclick^="postponeSlot"]').innerText(),'Choose New OT Date');assert.equal(await page.locator('#actions .hold-control').innerText(),'Remove OT Hold');
+  assert.equal(await page.locator('#actions [onclick^="changeOtDate"]').innerText(),'Change OT Date');assert.equal(await page.locator('#actions .hold-control').innerText(),'Remove OT Hold');
   assert.match(await page.locator('#actions .slot-preview-card').textContent(),/Status: OT HOLD/);
   await mkdir(qaDirectory,{recursive:true});
   await page.evaluate(()=>{$('#actions').innerHTML='<h1>Synthetic OT Hold preview</h1><div class="schedule old-style"><article class="session-card open"><div class="slot-grid">'+slotCard({...row,patient_name:'Synthetic Patient'},_schedule[0],true)+'</div></article></div>'});
@@ -188,7 +188,7 @@ test('Management starts Pending, duplicate lookup sits under MRN, and Postpone c
    window.rpc=async()=>[{ot_date:'2026-10-20',status:'ACTIVE',day_name:'Tuesday',slots:[{id:'synthetic-slot',type:'MAIN',number:1,status:'AVAILABLE'}]}];
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')});
-  for(const name of ['field','requestList','requestFormMarkup','renderDuplicateWarning','loadPostponeSlots'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['field','requestList','requestFormMarkup','renderDuplicateWarning','allowedMoveDate','loadPostponeSlots'])await page.addScriptTag({content:extract(name)});
   await page.evaluate(()=>requestList(true));assert.equal(await page.locator('#rf').inputValue(),'PENDING');assert.equal(await page.evaluate(()=>seenFilter),'PENDING');
   await page.evaluate(()=>requestList(false));assert.equal(await page.locator('#rf').inputValue(),'');
   await page.evaluate(()=>{$('#content').innerHTML=requestFormMarkup()});
@@ -196,7 +196,7 @@ test('Management starts Pending, duplicate lookup sits under MRN, and Postpone c
   assert.equal(await page.locator('#duplicateCheck').evaluate(el=>el.previousElementSibling?.tagName),'LABEL');
   await page.evaluate(()=>{renderDuplicateWarning({exact_count:0,matches:[{id:'22222222-2222-4222-8222-222222222222',request_number:'SYNTHETIC-001',status:'SCHEDULED',patient_name:'Synthetic Patient',surgery:'SYNTHETIC PROCEDURE',ot_date:'2026-10-20',exact:false}]});$('[name="mrn"]').value='TEST-MRN'});
   await mkdir(qaDirectory,{recursive:true});await page.screenshot({path:resolve(qaDirectory,'mrn-notice.png'),fullPage:true});
-  await page.evaluate(()=>{$('#content').innerHTML='<input id="postYear" value="2026"><input id="postMonth" value="10"><div id="postSlots"></div>';return loadPostponeSlots()});
+  await page.evaluate(()=>{$('#content').innerHTML='<form id="postponeForm"></form><input id="postYear" value="2026"><input id="postMonth" value="10"><div id="postSlots"></div>';$('#postponeForm')._originalOtDate='2026-10-17';$('#postponeForm')._moveDirection='LATER';return loadPostponeSlots()});
   assert.equal(await page.locator('#postSlots .post-admission').count(),1);assert.equal(await page.locator('#postSlots .post-admission').evaluate(el=>el.tagName),'SMALL');
   assert.match(await page.locator('#postSlots .post-admission').innerText(),/Admission.*2026-10-19/);
   await page.screenshot({path:resolve(qaDirectory,'postpone-admission.png'),fullPage:true});

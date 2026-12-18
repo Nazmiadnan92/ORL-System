@@ -111,7 +111,7 @@ test('063: actual Staff Postpone form/router/gateway moves any creator to Main w
    loadPostponeSlots:()=>{},closeModal:()=>{},reloadSchedule:async()=>{},showPostponedPatient:async()=>true,toast:message=>messages.push(message),rpc:router,Event,
    FormData:class{constructor(f){this.rows=Object.entries(f.elements).filter(([,el])=>!el.disabled).map(([name,el])=>[name,String(el.value)])}[Symbol.iterator](){return this.rows[Symbol.iterator]()}}
   });
-  vm.runInContext(protectedHelpers+'\n'+active('postponeSlot')+'\n'+active('completePostpone'),ctx);
+  vm.runInContext(protectedHelpers+'\n'+active('postponeSlot')+'\n'+active('allowedMoveDate')+'\n'+active('completePostpone'),ctx);
   return {ctx,messages,get form(){return form}};
  };
  for(const f of fixtures){
@@ -119,6 +119,7 @@ test('063: actual Staff Postpone form/router/gateway moves any creator to Main w
   assert.equal(row.patient_ic,'900101-**-****');assert.equal(row.patient_ic_masked,true);assert.ok(!JSON.stringify(row).includes(raw));
   const old=state(f.request),oldClinical=clinical(f.request),oldIdentity=identity(f.request),neighborClinical=clinical(f.neighbor);
   const h=formHarness(rows);h.ctx.postponeSlot(f.source);await h.form._icReady;
+  h.ctx.window._postponeDates=new Map(rows.flatMap(day=>day.slots.map(slot=>[slot.id,day.ot_date])));
   assert.equal(h.form._postponeMoveOnly,f.who!=='STAFF_A');
   assert.equal(h.form.elements.patient_ic.disabled,true);assert.equal(h.form._icGeneration,generation);assert.equal(h.form._icEditVersion,row._ic_edit_version);
   h.form.elements.reason.value='Synthetic postponed '+f.who;

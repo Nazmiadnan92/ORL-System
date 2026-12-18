@@ -1,5 +1,9 @@
+param([string]$PostgresBin)
 $ErrorActionPreference='Stop'
-$orlBin='C:\Program Files\PostgreSQL\18\bin'
+$orlBin=$PostgresBin
+if(!$orlBin){
+  $orlBin=if(Test-Path -LiteralPath 'C:\Program Files\PostgreSQL\19\bin\initdb.exe'){'C:\Program Files\PostgreSQL\19\bin'}else{'C:\Program Files\PostgreSQL\18\bin'}
+}
 $orlRepo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $orlRun=Join-Path $orlRepo ('.local-postgres\c2-'+[guid]::NewGuid().ToString('N'))
 $orlData=Join-Path $orlRun 'data';$orlPort='55461';$orlStarted=$false

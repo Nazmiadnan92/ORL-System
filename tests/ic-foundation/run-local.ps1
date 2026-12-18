@@ -1,6 +1,9 @@
-param([switch]$IncludeC1)
+param([switch]$IncludeC1,[string]$PostgresBin,[switch]$SkipC7Replay)
 $ErrorActionPreference='Stop'
-$orlBin='C:\Program Files\PostgreSQL\18\bin'
+$orlBin=$PostgresBin
+if(!$orlBin){
+  $orlBin=if(Test-Path -LiteralPath 'C:\Program Files\PostgreSQL\19\bin\initdb.exe'){'C:\Program Files\PostgreSQL\19\bin'}else{'C:\Program Files\PostgreSQL\18\bin'}
+}
 $orlRepo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $orlRun=Join-Path $orlRepo ('.local-postgres\ic-b-'+[guid]::NewGuid().ToString('N'))
 $orlData=Join-Path $orlRun 'data'
@@ -117,8 +120,8 @@ try {
     Write-Output 'STOPPED: disposable local test server.'
   }
 }
-if($IncludeC1){
+if($IncludeC1 -and !$SkipC7Replay){
   # C7 hash guards apply to shipped 046 definitions, not the C1 local-only fixtures.
-  & (Join-Path $PSScriptRoot '..\ic-write\run-c7-local.ps1') -WithPostponeVersion
+  & (Join-Path $PSScriptRoot '..\ic-write\run-c7-local.ps1') -WithPostponeVersion -PostgresBin $orlBin
   if($LASTEXITCODE-ne0){throw 'C7 production-definition integration failed.'}
 }

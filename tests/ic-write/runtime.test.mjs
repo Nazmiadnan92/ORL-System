@@ -170,6 +170,7 @@ test('installed Microsoft Edge mobile viewport keeps controls usable and support
     document.querySelector('#content').innerHTML = `<div class="toolbar"><button>Refresh</button></div><div class="table-wrap"><table><thead><tr>${'<th>Field</th>'.repeat(9)}</tr></thead><tbody><tr>${'<td>TEST</td>'.repeat(9)}</tr></tbody></table></div>`;
     document.querySelector('#modal').hidden = false; document.querySelector('#modalBody').innerHTML = '<h2>Protected action</h2><div class="actions"><button>Cancel</button><button>Continue</button></div>';
   });
+  await page.locator('#modal > .dialog').evaluate(dialog=>Promise.all(dialog.getAnimations().map(animation=>animation.finished)));
   const result = await page.evaluate(async base => {
     const module = await import(base + '/ic-client.mjs');
     const button = document.querySelector('.toolbar button').getBoundingClientRect();

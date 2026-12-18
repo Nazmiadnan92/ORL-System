@@ -1,4 +1,5 @@
-param([switch]$WithOtExport,[switch]$WithSessionHelperGuard,[switch]$WithPostponeVersion,[switch]$WithMaintenance,[switch]$WithBookingWorkflow,[switch]$WithStatistics,[switch]$WithSharedStatistics,[switch]$WithPastOt,[switch]$WithSpecialVisibility,[switch]$WithSharedPostpone,[switch]$WithOtLifecycle,[switch]$WithPastCase,[switch]$WithClosedPastReassign,[switch]$WithDonePastReassign,[switch]$WithUndoDone,[switch]$WithExactDuplicates)
+param([switch]$WithOtExport,[switch]$WithSessionHelperGuard,[switch]$WithPostponeVersion,[switch]$WithMaintenance,[switch]$WithBookingWorkflow,[switch]$WithStatistics,[switch]$WithSharedStatistics,[switch]$WithPastOt,[switch]$WithSpecialVisibility,[switch]$WithSharedPostpone,[switch]$WithOtLifecycle,[switch]$WithPastCase,[switch]$WithClosedPastReassign,[switch]$WithDonePastReassign,[switch]$WithUndoDone,[switch]$WithExactDuplicates,[switch]$WithLatest,[string]$PostgresBin)
+if($WithLatest){$WithExactDuplicates=$true}
 if($WithExactDuplicates){$WithUndoDone=$true}
 if($WithUndoDone){$WithDonePastReassign=$true}
 if($WithDonePastReassign){$WithClosedPastReassign=$true}
@@ -15,7 +16,13 @@ if($WithMaintenance){$WithPostponeVersion=$true}
 if($WithPostponeVersion){$WithSessionHelperGuard=$true}
 if($WithSessionHelperGuard){$WithOtExport=$true}
 $ErrorActionPreference='Stop'
-$orlBin='C:\Program Files\PostgreSQL\18\bin'
+$orlBin=$PostgresBin
+if(!$orlBin){
+  $orlBin=if(Test-Path -LiteralPath 'C:\Program Files\PostgreSQL\19\bin\initdb.exe'){'C:\Program Files\PostgreSQL\19\bin'}else{'C:\Program Files\PostgreSQL\18\bin'}
+}
+foreach($tool in @('initdb.exe','pg_ctl.exe','psql.exe')){
+  if(!(Test-Path -LiteralPath (Join-Path $orlBin $tool))){throw "PostgreSQL tool missing: $tool in $orlBin"}
+}
 $orlRepo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $orlRun=Join-Path $orlRepo ('.local-postgres\c7-'+[guid]::NewGuid().ToString('N'))
 $orlPort='55461'
@@ -132,6 +139,9 @@ create function extensions.http_get(varchar) returns extensions.http_response la
   if($WithExactDuplicates){
     & node --test (Join-Path $PSScriptRoot 'exact-duplicates-integration.test.mjs')
     if($LASTEXITCODE-ne0){throw 'Exact full-identity duplicate detection integration failed.'}
+  }
+  if($WithLatest){
+    & (Join-Path $PSScriptRoot 'complete-latest-local.ps1') -PostgresBin $orlBin -DataDirectory $orlData
   }
 }finally{
   $env:ORL_IC_TEST_PSQL=$orlOldPsql;$env:ORL_IC_TEST_PORT=$orlOldPort

@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Updated regression tests for Webmaster-only Clear Slot, directional OT date changes, Special OT visibility, and browser layout. Added a local test runner that separates application checks from staged PostgreSQL migration tests through 083.
 - Prevented delayed OT Schedule reads and refreshes from replacing a newer month selection, including rapid Previous/Next navigation.
 - Added six-digit Staff PIN sign-in and enrollment, administrator-approved one-time PIN recovery, and server-enforced sign-in attempt limits. Admin and Webmaster continue using passwords.
 - Expanded encrypted application backups to include OT List drafts, Clear Management history and Booking Move Requests with safe restoration of active proposals.

@@ -8,7 +8,7 @@ const app = readFileSync(new URL('../../docs/app.js', import.meta.url), 'utf8');
 const dateHelpers=readFileSync(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8').split('function refreshPastOtCards')[0];
 const helpers = app.slice(app.indexOf('let protectedIcClientPromise;'), app.indexOf('function toast('));
 const active = name => {
-  if(name==='completePostpone'||name==='editSlot'){
+  if(['completePostpone','editSlot','allowedMoveDate'].includes(name)){
     const start=app.lastIndexOf((name==='completePostpone'?'async ':'')+'function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
     return end<0?rest:rest.slice(0,end);
   }
@@ -165,7 +165,7 @@ test('actual deletion blocks stale login/missing snapshot and Staff decisions',a
 function clearHarness(enabled=true){
   const calls=[],messages=[],slot={id,request_id:session,_ic_generation:id,_ic_review_owner:session};
   let decision=true,fail=false,hold=null;
-  const ctx=vm.createContext({token:session,user:{role:'ADMIN'},window:{_schedule:[{slots:[slot]}]},
+  const ctx=vm.createContext({token:session,user:{role:'WEBMASTER'},window:{_schedule:[{slots:[slot]}]},
     protectedIcEnabled:()=>enabled,confirm:()=>decision,toast:x=>messages.push(x),
     rpc:async(name,args)=>{calls.push({name,args});if(hold)await hold;if(fail)throw Error('Clear not confirmed. Reload and check the slot.');return null},
     reloadSchedule:async()=>calls.push({reload:true})});
@@ -173,14 +173,14 @@ function clearHarness(enabled=true){
   return {ctx,slot,calls,messages,cancel:()=>decision=false,fail:()=>fail=true,hold:p=>hold=p};
 }
 
-test('actual Clear retains displayed patient/generation; legacy args preserved; cancel, Staff and stale login do not submit',async()=>{
+test('actual Clear retains displayed patient/generation; legacy args preserved; cancel, Admin, Staff and stale login do not submit',async()=>{
   for(const enabled of [true,false]){
     const h=clearHarness(enabled);await h.ctx.clearSlot(id);
     assert.equal(h.calls[0].args.p_expected_request_id,session);
     assert.equal(h.calls[0].args.p_generation,enabled?id:undefined);assert.ok(h.calls.some(c=>c.reload));
     const c=clearHarness(enabled);c.cancel();await c.ctx.clearSlot(id);assert.equal(c.calls.length,0);
   }
-  for(const change of [h=>h.ctx.user.role='STAFF',h=>h.ctx.token=id,h=>delete h.slot._ic_generation,h=>h.slot.request_id=null]){
+  for(const change of [h=>h.ctx.user.role='STAFF',h=>h.ctx.user.role='ADMIN',h=>h.ctx.token=id,h=>delete h.slot._ic_generation,h=>h.slot.request_id=null]){
     const h=clearHarness();change(h);await h.ctx.clearSlot(id);assert.equal(h.calls.length,0);
   }
 });
@@ -314,13 +314,13 @@ function harness({ enabled = true, role = 'ADMIN' } = {}) {
     surgery: 'TEST', doctor: 'Synthetic', specialist: 'Synthetic', sub_specialty: 'Gen ORL', phone: 'TEST' };
   const misc = { '#postMonth': {}, '#postYear': {}, '#backupPreview': {} };
   const legacy = async (name, args) => { calls.push({ legacy: name, args }); return 'LEGACY'; };
-  const send = async (operation, payload) => { calls.push({ operation, payload }); return { result: operation==='REMOVE'?1:operation==='REASSIGN'?'REASSIGNED':'UPDATED', request_id: id }; };
+  const send = async (operation, payload) => { calls.push({ operation, payload }); return { result: operation==='REMOVE'?1:operation==='REASSIGN'?'REASSIGNED':operation==='MOVE'?'CONFIRMED':'UPDATED', request_id: id }; };
   const api = { ...client,
     bindProtectedIcField: (f, options) => client.bindProtectedIcField(f, { ...options, document: doc }),
     route: client.createIcRpcRouter({ session: () => session, send, legacy }) };
   const ctx = vm.createContext({
     cfg: { icProtectionEnabled: enabled }, token: session, user: { role },
-    window: { _schedule: [{ ot_date: `${new Date().getUTCFullYear()+1}-11-01`, slots: [record] }], _scheduleYM: { year: new Date().getUTCFullYear()+1, month: 11 } },
+    window: { _schedule: [{ ot_date: `${new Date().getUTCFullYear()+1}-11-01`, slots: [record] }], _scheduleYM: { year: new Date().getUTCFullYear()+1, month: 11 }, _postponeDates: new Map([[session, `${new Date().getUTCFullYear()+1}-11-08`]]) },
     $: selector => {
       const field = selector.match(/^#(\w+) \[name="(\w+)"\]$/);
       if (field) return forms[field[1]].elements[field[2]];
@@ -340,7 +340,7 @@ function harness({ enabled = true, role = 'ADMIN' } = {}) {
     },
     esc: x => String(x), dashStat: () => '', decodeBackup: async () => ({ format: 'ORLOMS_BACKUP', version: 1 }),
   });
-  vm.runInContext(dateHelpers+'\n'+helpers + '\n' + ['editSlot', 'postponeSlot', 'completePostpone', 'previewBackup', 'dbRemove'].map(active).join('\n'), ctx);
+  vm.runInContext(dateHelpers+'\n'+helpers + '\n' + ['editSlot', 'postponeSlot', 'allowedMoveDate', 'completePostpone', 'previewBackup', 'dbRemove'].map(active).join('\n'), ctx);
   vm.runInContext(app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('function editSlot(')),ctx);
   ctx.testClient = api;
   vm.runInContext('protectedIcClientPromise=Promise.resolve(testClient);', ctx);

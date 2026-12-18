@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {testPowerShell as pwsh} from './test-powershell.mjs';
 const file=p=>new URL('../../'+p,import.meta.url),read=p=>readFileSync(file(p),'utf8').replace(/\r/g,'');
 const path='security/release/inspect-070-baseline.ps1',source=read(path);
 const query=source.match(/return @'\n([\s\S]*?)\n'@/)[1];
-const launcher=read('security/release/Semak-070.cmd'),pwsh=launcher.match(/^"([^"]+pwsh\.exe)"/m)[1];
+const launcher=read('security/release/Semak-070.cmd');
 const quote=value=>"'"+value.replaceAll("'","''")+"'";
 test('070 diagnostic query is pinned, one bounded read-only transaction and catalog-only',()=>{
  assert.ok(source.includes(createHash('sha256').update(query).digest('hex').toUpperCase()));
@@ -37,13 +38,15 @@ test('070 diagnostic uses hidden credentials, reviewed TLS and private report wi
  assert.match(source,/ConvertTo-Json -Depth 20\|Set-Content -LiteralPath \$reportPath/);
  assert.match(launcher,/inspect-070-baseline\.ps1/);assert.doesNotMatch(launcher,/install-070\.ps1/);
 });
-test('070 diagnostic PowerShell parses; query function returns the exact pinned text without running the script',()=>{
+test('070 diagnostic PowerShell parses; query function returns the exact pinned text without running the script',t=>{
+ if(!pwsh){t.skip('PowerShell 7 unavailable');return}
  const script='$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile('+quote(fileURLToPath(file(path)))+
   ',[ref]$tokens,[ref]$errors);if($errors.Count){$errors|ForEach-Object Message;exit 1};'+
   "foreach($name in @('Get-DiagnosticQuery','Get-QueryDigest')){$fn=$ast.Find({param($n)$n-is[Management.Automation.Language.FunctionDefinitionAst]-and$n.Name-eq$name},$true);Invoke-Expression $fn.Extent.Text};Get-QueryDigest (Get-DiagnosticQuery)";
  assert.equal(execFileSync(pwsh,['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000}).trim(),createHash('sha256').update(query).digest('hex').toUpperCase());
 });
-test('070 diagnostic rejects incomplete metadata and missing or unexpected source without printing it',()=>{
+test('070 diagnostic rejects incomplete metadata and missing or unexpected source without printing it',t=>{
+ if(!pwsh){t.skip('PowerShell 7 unavailable');return}
  const signatures=['public.orl_require_session(uuid)','orl_private.c1_check_generation(uuid)','orl_private.c1_redact_text(text)','public.orl_db_export(uuid,text)','public.orl_db_import_locked(uuid,text,jsonb)'];
  const metadata={functions:signatures.map(signature=>({signature,present:true,normalized_body_md5:'0'.repeat(32),normalized_body_length:100,security_definer:true,configuration:['search_path=public, extensions'],owner:'synthetic_owner',
   access:{public_execute:false,anon_execute:false,authenticated_execute:false,service_role_execute:false},source_definition:signature==='public.orl_db_export(uuid,text)'?'CREATE OR REPLACE FUNCTION public.orl_db_export() RETURNS void AS $body$ BEGIN END $body$ LANGUAGE plpgsql;':null})),

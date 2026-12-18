@@ -73,15 +73,15 @@ test('saved Postpone shows the fresh destination patient name across month/year 
     const [year,month]=from.split('-').map(Number);await schedule(year,month);window._postponeDates=new Map([[targetId,to]]);
     window._postponeExpected=rid;window._postponeFrom=sourceId;window._postponePatientIc='900101-**-****';postponeBusy=false;
     $('#modalBody').innerHTML='<form id="postponeForm"><input name="reason" value="Synthetic postpone reason"></form>';$('#modal').hidden=false;
-    $('#postponeForm')._postponeMoveOnly=role==='STAFF';calls=[];messages=[];scrolls=[];window.scrollTo(0,0);
+    $('#postponeForm')._postponeMoveOnly=role==='STAFF';$('#postponeForm')._originalOtDate=from;$('#postponeForm')._moveDirection=to<from?'EARLIER':'LATER';calls=[];messages=[];scrolls=[];window.scrollTo(0,0);
    };
   });
-  for(const name of ['malaysiaToday','adjacentOtMonth','scheduleMonthFooter','status','canPickSlot','directRequestAllowed','slotCard','collapsedSlot','scheduleCard','toggleOT','schedule','showPostponedPatient','completePostpone'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['malaysiaToday','adjacentOtMonth','scheduleMonthFooter','status','canPickSlot','directRequestAllowed','canRequestOtDate','canCancelScheduledCase','slotCard','collapsedSlot','scheduleCard','toggleOT','schedule','showPostponedPatient','allowedMoveDate','completePostpone'])await page.addScriptTag({content:extract(name)});
   const cases=[
    {from:'2027-01-10',to:'2027-01-13',role:'STAFF',width:1440,height:900,motion:'no-preference'},
    {from:'2027-01-10',to:'2027-02-16',role:'ADMIN',width:1440,height:900,motion:'reduce'},
    {from:'2027-12-10',to:'2028-01-19',role:'STAFF',width:390,height:844,motion:'reduce'},
-   {from:'2027-01-13',to:'2027-01-13',role:'ADMIN',width:1440,height:900,motion:'reduce',compacted:true},
+   {from:'2027-01-10',to:'2027-01-13',role:'ADMIN',width:1440,height:900,motion:'reduce',compacted:true},
    {from:'2027-01-10',to:'2027-01-28',role:'STAFF',width:1440,height:900,motion:'reduce',boundary:true}
   ];
   await mkdir(new URL('../../qa/postpone-navigation/',import.meta.url),{recursive:true});
@@ -97,7 +97,7 @@ test('saved Postpone shows the fresh destination patient name across month/year 
    await page.waitForFunction(({date,boundary})=>{const el=document.querySelector('#d-'+date+' .request-jump-highlight .patient'),b=el?.getBoundingClientRect();return b&&b.top>0&&b.bottom<innerHeight&&b.left>=0&&b.right<=innerWidth&&(boundary||Math.abs((b.top+b.bottom)/2-innerHeight/2)<80)},{date:scenario.to,boundary:scenario.boundary});
    assert.match(await row.innerText(),scenario.role==='STAFF'?/PENDING APPROVAL/:/CONFIRMED/);
    assert.equal(await page.evaluate(()=>writeCount),1);assert.equal(await page.locator('#modal').isHidden(),true);
-   assert.match(await page.evaluate(()=>messages[0]),scenario.role==='STAFF'?/reserved for Admin confirmation/:/Patient postponed/);
+   assert.match(await page.evaluate(()=>messages[0]),scenario.role==='STAFF'?/reserved for Admin confirmation/:/Patient moved to the new OT slot/);
    if(scenario.from!==scenario.to&&scenario.from.slice(0,7)===scenario.to.slice(0,7))assert.equal(await page.locator('#d-'+scenario.from+' [data-request-id="22222222-2222-4222-8222-222222222222"]').count(),0,'Fresh source no longer shows moved patient');
    if(scenario.compacted)assert.equal(await row.locator('.slot-title').innerText().then(value=>value.includes('Main Slot 2')),true,'Follow the patient after Main compaction changes its slot');
    if(index===0||scenario.width===390)await page.screenshot({path:resolve(fileURLToPath(new URL('../../qa/postpone-navigation/',import.meta.url)),scenario.width===390?'mobile.png':'desktop.png')});
@@ -111,13 +111,15 @@ test('saved Postpone shows the fresh destination patient name across month/year 
    assert.equal(await page.locator('.request-jump-highlight').count(),0);assert.match(await page.evaluate(()=>messages.at(-1)),/failed|not confirmed/);
   }
   // The save succeeded, so display problems must explicitly say it is saved.
-  for(const mode of ['readFail','missingTarget','wrongRequest','missingDate']){
+  for(const mode of ['readFail','missingTarget','wrongRequest']){
    await page.evaluate(()=>fixture({to:'2027-02-16'}));
-   await page.evaluate(mode=>{if(mode==='missingDate')_postponeDates.clear();else window[mode]=true;return completePostpone(targetId)},mode);
+   await page.evaluate(mode=>{window[mode]=true;return completePostpone(targetId)},mode);
    assert.equal(await page.evaluate(()=>writeCount),1);assert.equal(await page.locator('#modal').isHidden(),true);
-   assert.match(await page.evaluate(()=>messages.at(-1)),/Postpone was saved.*Reload.*do not postpone again/);
+   assert.match(await page.evaluate(()=>messages.at(-1)),/OT date change was saved.*Reload.*before trying again/);
    assert.equal(await page.locator('.request-jump-highlight').count(),0);assert.equal(await page.evaluate(()=>scrolls.length),0);
   }
+  await page.evaluate(()=>fixture());await page.evaluate(()=>{_postponeDates.clear();return completePostpone(targetId)});
+  assert.equal(await page.evaluate(()=>writeCount),0);assert.equal(await page.locator('#modal').isVisible(),true);
   await page.evaluate(()=>fixture());await page.evaluate(()=>{changeOwnerOnWrite=true;return completePostpone(targetId)});
   assert.equal(await page.evaluate(()=>calls.filter(c=>c.name==='orl_get_schedule').length),0);assert.equal(await page.evaluate(()=>scrolls.length),0);
   // Logout or another page navigation during destination loading cannot repaint
