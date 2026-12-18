@@ -36,6 +36,18 @@
   tbody td{display:grid;grid-template-columns:minmax(112px,36%) minmax(0,1fr);gap:10px;border-bottom:1px solid var(--line);padding:10px 12px;overflow-wrap:anywhere}
   tbody td:last-child{border-bottom:0}tbody td::before{content:attr(data-label);font-size:12px;font-weight:750;color:var(--navy)}
   tbody td .actions{margin-top:0;grid-template-columns:1fr}
+  .user-role-groups{grid-template-columns:minmax(0,1fr);gap:14px}
+  .user-role-section{min-width:0;padding:12px}
+  #content .user-role-section .table-wrap{max-height:none;overflow:visible}
+  .user-role-section .table-wrap table{display:block;min-width:0;width:100%}
+  .user-role-section .table-wrap thead{display:none}
+  .user-role-section .table-wrap tbody{display:block}
+  .user-role-section .table-wrap tbody tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden}
+  .user-role-section .table-wrap tbody td{display:grid;grid-template-columns:minmax(84px,36%) minmax(0,1fr)}
+  .user-role-section .table-wrap tbody td::before{display:block;content:attr(data-label)}
+  .user-account-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .user-account-actions button{min-height:44px;max-width:100%}
+  #pinResetRequests .duplicate-match{flex-direction:column;align-items:stretch}
   .modal{padding:0;align-items:end}.dialog{width:100%;max-height:94vh;border-radius:16px 16px 0 0;padding:22px 15px calc(18px + env(safe-area-inset-bottom))}
   .dialog h2{font-size:19px;padding-right:32px}.dialog .grid{gap:5px}.dialog .field label{margin-top:9px}
   .db-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.db-tabs button{min-height:44px}
