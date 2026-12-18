@@ -27,7 +27,7 @@ test('Management lists render readable mobile cards with reachable actions and r
       const long='Synthetic clinical detail '.repeat(12)+'longword'.repeat(12);
       const record={id:'11111111-1111-4111-8111-111111111111',request_number:'SYNTHETIC-01',patient_name:'Synthetic Patient With A Long Name',mrn:'TEST-'+ 'm'.repeat(40),patient_ic:'900101-**-****',surgery:long,diagnosis:long,doctor:'Dr Synthetic',sub_specialty:'Head & Neck',status:'CONFIRMED',created_at:'2026-12-18T01:00:00Z',ot_date:'2027-01-20',assigned_slot_id:'22222222-2222-4222-8222-222222222222',slot_type:'SPECIAL',slot_number:3,postpone_count:2,first_postponed:'2026-12-12T03:00:00Z',last_postponed:'2026-12-16T03:00:00Z',history:[{from:'Main Slot 1',to:'Special Slot 3',reason:long}],_ic_generation:'generation'};
       const requests={
-        orl_get_requests:[record],orl_get_postponed:[record],orl_get_ot_hold_requests:[{...record,ot_hold_reason:long,ot_hold_at:record.created_at}],
+        orl_get_requests:[record],orl_get_postponed:[{...record,surgery:'TAR',diagnosis:'MODERATE OSA, RECURRENT TONSILLITIS'}],orl_get_ot_hold_requests:[{...record,ot_hold_reason:long,ot_hold_at:record.created_at}],
         orl_get_deletions:[{...record,status:'SCHEDULED',deletion_status:'PENDING',requested_by:'Synthetic Staff',reason:long,requested_at:record.created_at}],
         orl_booking_move_list:[{...record,from_date:record.ot_date,target_date:'2027-02-01',reason:long,action:'POSTPONE',status:'PENDING'}],
         orl_list_holidays:[{id:'holiday',holiday_date:'2026-12-25',title:'Synthetic Holiday',description:long}],
@@ -54,7 +54,7 @@ test('Management lists render readable mobile cards with reachable actions and r
         if(await table.count()){
           assert.equal(await table.locator('thead').isHidden(),true);
           assert.ok(await table.locator('td[data-label]').count()>0);
-          assert.equal(await table.locator('tbody tr').first().evaluate(el=>getComputedStyle(el).display),'block');
+          assert.equal(await table.locator('tbody tr').first().evaluate(el=>getComputedStyle(el).display),'grid');
         }
       }
     }
@@ -66,6 +66,18 @@ test('Management lists render readable mobile cards with reachable actions and r
     assert.equal(await page.locator('#requestRows tbody tr').first().evaluate(el=>getComputedStyle(el).display),'table-row');
     await page.evaluate(()=>go('postponed'));await page.getByRole('button',{name:'History',exact:true}).waitFor();
     await assertCards('Postponed Management');
+    await page.setViewportSize({width:390,height:844});
+    const pocket=page.locator('#postponedRows tbody tr').first();
+    const collapsedHeight=await pocket.evaluate(el=>el.getBoundingClientRect().height);
+    assert.ok(collapsedHeight<=420,`Collapsed pocket card height: ${collapsedHeight}px`);
+    assert.equal(await pocket.locator('td[data-label="Doctor"]').isHidden(),true);
+    assert.equal(await pocket.locator('td[data-label="Diagnosis"]').isVisible(),true);
+    await pocket.getByRole('button',{name:'View Details'}).click();
+    assert.equal(await pocket.locator('td[data-label="Doctor"]').isVisible(),true);
+    assert.equal(await pocket.getByRole('button',{name:'Hide Details'}).getAttribute('aria-expanded'),'true');
+    await assertCards('Expanded Postponed Management');
+    await pocket.getByRole('button',{name:'Hide Details'}).click();
+    assert.equal(await pocket.locator('td[data-label="Doctor"]').isHidden(),true);
     await page.getByRole('button',{name:'History',exact:true}).click();await assertCards('Postpone History','#modal');
     await page.evaluate(()=>closeModal());
     await page.getByRole('button',{name:'OT Hold',exact:true}).click();await page.getByRole('button',{name:'Remove OT Hold'}).waitFor();

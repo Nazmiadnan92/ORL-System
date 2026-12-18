@@ -88,16 +88,33 @@
   .table-wrap tbody td .actions{display:flex;width:auto;gap:7px}
 }
 
-/* Management records use vertical cards; the desktop table layout is retained. */
+/* The extra information stays available in compact mobile cards. */
+.mobile-card-toggle{display:none}
 @media (max-width:800px){
   #content .table-wrap.mobile-records,#modal .table-wrap.mobile-records{max-height:none;overflow:visible;border:0;background:transparent}
   #content .mobile-records table,#modal .mobile-records table{display:block;width:100%;min-width:0;table-layout:auto}
   .table-wrap.mobile-records thead{display:none}
   .table-wrap.mobile-records tbody{display:block}
-  .table-wrap.mobile-records tbody tr{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
-  #content .mobile-records tbody td,#modal .mobile-records tbody td{display:block;width:auto;min-width:0;padding:10px 12px;overflow-wrap:anywhere;white-space:normal}
-  .table-wrap.mobile-records tbody td[data-label]::before{display:block;content:attr(data-label);margin-bottom:4px}
-  .table-wrap.mobile-records tbody td:last-child{border-bottom:0}
+  .table-wrap.mobile-records tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  #content .mobile-records tbody td,#modal .mobile-records tbody td{display:block;width:auto;min-width:0;padding:0;border:0;overflow-wrap:anywhere;white-space:normal;font-size:14px;line-height:1.4}
+  .table-wrap.mobile-records tbody td[data-label]::before{display:block;content:attr(data-label);margin-bottom:2px;font-size:11px}
+  .mobile-records td[data-label="Patient"],.mobile-records td[data-label="Patient / MRN"]{grid-column:1/-1;order:-10;font-weight:650;padding-bottom:4px}
+  .mobile-records td[data-label="Patient"] small,.mobile-records td[data-label="Patient / MRN"] small{font-weight:400}
+  .table-wrap.mobile-records tbody td[data-label="Patient"]::before,.table-wrap.mobile-records tbody td[data-label="Patient / MRN"]::before{display:none}
+  .mobile-records td[data-label="Procedure"],.mobile-records td[data-label="Surgery"],.mobile-records td[data-label="Diagnosis"],.mobile-records td[data-label="Hold Reason"],.mobile-records td[data-label="Reason"],.mobile-records td[data-label="Title"],.mobile-records td[data-label="Description"],.mobile-records td[data-label="Details"],.mobile-records td[data-label="Activity"],.mobile-records td[colspan]{grid-column:1/-1}
+  .mobile-records td[data-label="Procedure"],.mobile-records td[data-label="Surgery"]{order:-8}
+  .mobile-records td[data-label="Diagnosis"]{order:-7}
+  .mobile-records td[data-label="OT Slot"],.mobile-records td[data-label="Original OT Slot"]{order:-6}
+  .mobile-records td[data-label="Status"],.mobile-records td[data-label="Status / Actions"]{order:-5}
+  .mobile-records td[data-label="Actions"],.mobile-records td[data-label="Permanent Removal"]{grid-column:1/-1;order:2}
+  .table-wrap.mobile-records tbody td[data-label="Actions"]::before,.table-wrap.mobile-records tbody td[data-label="Permanent Removal"]::before{display:none}
+  #postponedRows.mobile-records td[data-label="Actions"]{grid-column:auto;order:0;align-self:end}
+  .mobile-records .mobile-card-extra{order:1}
+  #content .mobile-records tr:not(.mobile-card-expanded) > .mobile-card-extra,#modal .mobile-records tr:not(.mobile-card-expanded) > .mobile-card-extra{display:none}
+  #content .mobile-records .mobile-card-toggle,#modal .mobile-records .mobile-card-toggle{display:block;grid-column:1/-1;order:3;border-top:1px solid var(--line)}
+  .mobile-card-details-button{border:0;background:transparent;color:var(--navy);font-size:13px;font-weight:700;text-align:left;width:100%;padding:6px 0;cursor:pointer}
+  .mobile-card-details-button::before{content:"▸ ";}
+  .mobile-card-details-button[aria-expanded="true"]::before{content:"▾ ";}
   .mobile-records td button,.mobile-records .db-danger-zone button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
   .table-wrap.mobile-records tbody td .actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
   .mobile-records .request-slot-card{max-width:100%}

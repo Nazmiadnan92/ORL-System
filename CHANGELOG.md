@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Made mobile Management cards more compact, with primary case details visible and secondary information available through View Details.
 - Added mobile record cards across Request, Postponed, Cancel, Holiday and Database Management, including OT Hold, Postpone History, and Audit Log.
 - Adapted User Management account cards and PIN reset controls to narrow mobile screens, including long names and usernames.
 - Stabilized mobile popup animations with an in-place fade and a smoothly dismissed backdrop. Dialogs stay within the viewport while forms retain immediate close and scroll behaviour.

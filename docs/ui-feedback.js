@@ -31,4 +31,12 @@
     return text || 'Something went wrong. Refresh and check the last action before trying again.';
   }
   window.orlUi = { begin, message };
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-mobile-card-details]');
+    const row = button?.closest('.mobile-records tr');
+    if (!row) return;
+    const expanded = row.classList.toggle('mobile-card-expanded');
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? 'Hide Details' : 'View Details';
+  });
 })();
