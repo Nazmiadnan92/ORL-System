@@ -63,7 +63,8 @@ try {
       @{Migration='080_admin_browser_ot_list.sql';Fixtures=@('admin-browser-ot-list-080.sql')},
       @{Migration='081_staff_date_requests_and_ot_actions.sql';Fixtures=@('staff-date-request-and-movement-081.sql')},
       @{Migration='082_restrict_legacy_function_public_grants.sql';Fixtures=@('function-grants-082.sql')},
-      @{Migration='083_staff_pin_and_complete_backup.sql';Fixtures=@('staff-pin-083.sql','operational-backup-083.sql')})}
+      @{Migration='083_staff_pin_and_complete_backup.sql';Fixtures=@('staff-pin-083.sql','operational-backup-083.sql')},
+      @{Migration='084_database_indexes.sql';Fixtures=@('database-indexes-084.sql')})}
   )
   foreach($group in $groups){
     & $psql @argsLocal -c "CREATE DATABASE $($group.Database) TEMPLATE $($group.Template);" | Out-Null
@@ -81,7 +82,7 @@ try {
       }
     }
   }
-  Write-Output "PASS: ORL local database through 083. Data directory: $data"
+  Write-Output "PASS: ORL local database through 084. Data directory: $data"
 }finally{
   $env:ORL_IC_TEST_DATABASE=$oldDatabase
   $env:ORL_IC_TEST_PSQL=$oldPsql
