@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Added sticky table and OT Schedule headers, consistent control styling, a shared loading indicator, gentle transitions with reduced-motion support, and clearer connection and database error messages.
 - Added Quick Patient Search to the top bar, a collapsible upcoming Special OT Days list with a count, and protection against accidentally closing edited popups.
 
 ## 2026-12-17

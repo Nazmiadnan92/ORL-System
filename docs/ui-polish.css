@@ -1,0 +1,103 @@
+/* Shared interface polish. The OT List print styles are independent. */
+#appLoading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  overflow: hidden;
+  background: var(--line);
+  pointer-events: none;
+}
+#appLoading::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: var(--navy);
+  animation: ui-progress 1.2s ease-in-out infinite;
+}
+#appLoading span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ui-loading-card::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 10px;
+  border: 3px solid var(--line);
+  border-top-color: var(--navy);
+  border-radius: 50%;
+  animation: ui-spin .9s linear infinite;
+}
+@keyframes ui-progress { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+
+#content .table-wrap {
+  max-height: 72vh;
+  overflow: auto;
+}
+#content .table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--pale);
+  box-shadow: 0 1px 0 var(--line);
+}
+@media (min-width: 1101px) {
+  .session-card.open { overflow: visible; }
+  .session-card.open .slot-grid { overflow: visible; }
+  .session-card.open .slot-list-head { position: sticky; top: 62px; z-index: 3; box-shadow: 0 1px 0 var(--line); }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .session-card.open .slot-grid { max-height: 68vh; overflow: auto; }
+  .session-card.open .slot-list-head { position: sticky; top: 0; z-index: 2; box-shadow: 0 1px 0 var(--line); }
+}
+
+/* Keep role-specific and clinical status colours while harmonising controls. */
+#app button.primary, #app button.secondary, #app button.danger, #app button.mini,
+#modal button.primary, #modal button.secondary, #modal button.danger, #modal button.mini {
+  border-radius: 8px;
+  transition: box-shadow .15s ease, filter .15s ease;
+}
+#app button:not(:disabled):focus-visible, #modal button:not(:disabled):focus-visible,
+#app summary:focus-visible, #modal summary:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  #app button.primary:not(:disabled):hover, #app button.secondary:not(:disabled):hover,
+  #app button.mini:not(:disabled):hover, #modal button.primary:not(:disabled):hover,
+  #modal button.secondary:not(:disabled):hover, #modal button.mini:not(:disabled):hover {
+    filter: brightness(.96);
+  }
+}
+.badge { line-height: 1.25; white-space: normal; }
+.badge.APPROVED, .badge.SCHEDULED, .badge.CONFIRMED {
+  background: #dff3e7;
+  color: #166534;
+}
+.badge.PENDING, .badge.RESERVED, .badge.pending-status {
+  background: #ffe59a;
+  color: #6b5100;
+}
+.badge.REJECTED, .badge.CANCELLED {
+  background: #fee9e9;
+  color: #991b1b;
+}
+.slot-actions-cell .slot-actions button { min-height: 32px; }
+#modal:not([hidden]) > .dialog { animation: ui-dialog-in .16s ease-out; }
+@keyframes ui-dialog-in { from { opacity: .5; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 800px) {
+  .slot-actions-cell .slot-actions button { min-height: 44px; }
+  #app aside { transition: transform .18s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appLoading::after, .ui-loading-card::before, #modal:not([hidden]) > .dialog { animation: none; }
+  #app button, #modal button, #app aside { transition: none; }
+}
