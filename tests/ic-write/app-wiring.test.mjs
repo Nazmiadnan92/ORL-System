@@ -18,6 +18,11 @@ const active = name => {
 const session = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
+test('app has a single declaration of each top-level function',()=>{
+  const names=[...app.matchAll(/^(?:async )?function\s+(\w+)\s*\(/gm)].map(match=>match[1]);
+  assert.equal(new Set(names).size,names.length);
+});
+
 test('actual Database Repair submits only the captured health context and consumes it before dispatch',async()=>{
   const context={owner:session,generation:id,revision:'a'.repeat(32)},calls=[],messages=[];let callback;
   const ctx=vm.createContext({token:session,window:{_dbRepairContext:context},protectedIcEnabled:()=>true,confirm:()=>true,
@@ -30,7 +35,7 @@ test('actual Database Repair submits only the captured health context and consum
 });
 
 test('legacy DOCX fallback defensively masks IC and never formats a full identifier',()=>{
-  const start=app.lastIndexOf('async function generateOtList('),end=app.indexOf('\nfunction ',start+1),source=app.slice(start,end);
+  const start=app.indexOf('async function generateLegacyOtList('),end=app.indexOf('\n// Explicit compatibility fallback',start),source=app.slice(start,end);
   assert.match(source,/maskPatientIc\(slot\.patient_ic\)/);
   assert.doesNotMatch(source,/formatPatientIc\(slot\.patient_ic\)/);
 });
@@ -77,23 +82,33 @@ test('manual count validates role/value/location and never retries an uncertain 
 function controlHarness(enabled=true){
   const row={session_id:id,ot_date:'2027-01-03',_ic_generation:id,_ic_review_owner:session,slots:[{id}]},calls=[],messages=[];
   let cancel=false,fail=false,hold=null;
+  const button={disabled:false},form={isConnected:true,querySelector:()=>button};
   const context={generation:id,revision:'a'.repeat(32)};
   const ctx=vm.createContext({token:session,user:{role:'ADMIN'},window:{_schedule:[row]},protectedIcEnabled:()=>enabled,
-    confirm:()=>!cancel,prompt:()=>cancel?null:'Synthetic title',toast:x=>messages.push(x),reloadSchedule:async()=>calls.push({reload:true}),
+    confirm:()=>!cancel,toast:x=>messages.push(x),reloadSchedule:async()=>calls.push({reload:true}),
+    esc:x=>String(x),modal:()=>{form.isConnected=true},closeModal:()=>{form.isConnected=false},$:()=>form,
+    FormData:class{get(){return 'Synthetic title'}},
     rpc:async(name,args)=>{calls.push({name,args});if(name==='orl_ic_control_view')return {context,data:{session:{ot_date:row.ot_date,status:'ACTIVE'},slots:[]}};
       if(hold)await hold;if(fail)throw Error('Control update not confirmed')}
   });
   vm.runInContext(app.slice(app.indexOf('let controlBusy='),app.indexOf('let clearSlotBusy=',app.indexOf('let controlBusy=')))||'',ctx);
   vm.runInContext(active('setSlotClosed'),ctx);
-  return {ctx,row,calls,messages,context,cancel:()=>cancel=true,fail:()=>fail=true,hold:p=>hold=p};
+  return {ctx,row,calls,messages,context,form,submitTitle:()=>form.onsubmit({preventDefault(){}}),cancel:()=>cancel=true,fail:()=>fail=true,hold:p=>hold=p};
 }
 test('actual control actions review current date, retain default-OFF argument shape and cancel without writes',async()=>{
   for(const enabled of [true,false])for(const [fn,args,rpcName] of [['setSession',[id,'CANCELLED'],'orl_set_session'],['setTitle',[id],'orl_set_session'],['setSlotClosed',[id,true],'orl_set_slot_closed']]){
-    const h=controlHarness(enabled);await h.ctx[fn](...args);const sent=h.calls.find(x=>x.name===rpcName);assert.ok(sent);
+    const h=controlHarness(enabled);await h.ctx[fn](...args);if(fn==='setTitle')await h.submitTitle();const sent=h.calls.find(x=>x.name===rpcName);assert.ok(sent);
     assert.equal(Object.hasOwn(sent.args,'p_control'),enabled);if(enabled)assert.equal(sent.args.p_control,h.context);
     const cancelled=controlHarness(enabled);cancelled.cancel();await cancelled.ctx[fn](...args);
     assert.equal(cancelled.calls.some(x=>x.name===rpcName),false);
   }
+});
+test('title modal retains its reviewed snapshot and prevents stale or repeated writes',async()=>{
+  const h=controlHarness();await h.ctx.setTitle(id);assert.equal(h.calls.filter(x=>x.name==='orl_set_session').length,0);
+  h.fail();await h.submitTitle();await h.submitTitle();
+  assert.equal(h.calls.filter(x=>x.name==='orl_set_session').length,1);assert.equal(h.row._ic_controlConsumed,true);
+  const stale=controlHarness();await stale.ctx.setTitle(id);stale.ctx.token=crypto.randomUUID();await stale.submitTitle();
+  assert.equal(stale.calls.filter(x=>x.name==='orl_set_session').length,0);
 });
 test('actual control failure consumes schedule selection, blocks overlapping/repeated actions and changed login',async()=>{
   const h=controlHarness();h.fail();let release;h.hold(new Promise(r=>release=r));
@@ -202,7 +217,7 @@ function reviewHarness({enabled=true,role='ADMIN'}={}){
     rpc:async(name,args)=>{calls.push({name,args});if(hold)await hold;if(fail)throw Error('Review not confirmed. Reload and check the request.');return args.p_action},
     management:async()=>calls.push({management:true}),reloadSchedule:async()=>calls.push({schedule:true}),refreshNotifications(){}});
   const code=app.slice(app.indexOf('let reviewBusy='),app.indexOf('let manualCountBusy='));
-  const approval=app.slice(app.indexOf('async function approveSlotRequest('),app.indexOf('\nfunction slotCard(',app.indexOf('async function approveSlotRequest(')));
+  const approval=app.slice(app.indexOf('async function approveSlotRequest('),app.indexOf('\nfunction revealPatientIc(',app.indexOf('async function approveSlotRequest(')));
   vm.runInContext(code+'\n'+approval,ctx);
   return {ctx,row,slot,calls,messages,cancel:()=>{answer=null;decision=false},fail:()=>{fail=true},
     hold:promise=>{hold=promise}};
@@ -341,7 +356,7 @@ function harness({ enabled = true, role = 'ADMIN' } = {}) {
     esc: x => String(x), dashStat: () => '', decodeBackup: async () => ({ format: 'ORLOMS_BACKUP', version: 1 }),
   });
   vm.runInContext(dateHelpers+'\n'+helpers + '\n' + ['editSlot', 'postponeSlot', 'allowedMoveDate', 'completePostpone', 'previewBackup', 'dbRemove'].map(active).join('\n'), ctx);
-  vm.runInContext(app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('function editSlot(')),ctx);
+  vm.runInContext(app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('let assignSlotBusy=')),ctx);
   ctx.testClient = api;
   vm.runInContext('protectedIcClientPromise=Promise.resolve(testClient);', ctx);
   const submit = async f => f.onsubmit({ preventDefault() {}, target: f });

@@ -16,7 +16,7 @@ test('actual Excel builder and export modal: full IC only after protected respon
   await page.route('**/*',route=>route.abort());
   const read=p=>readFile(new URL('../../'+p,import.meta.url),'utf8'),app=await read('docs/app.js'),clinical=await read('docs/clinical-features.js');
   const chunk=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
-  await page.addScriptTag({content:chunk('function maskPatientIc(','function xmlText(')+chunk('function zipCrc32(','function generateOtList(')
+  await page.addScriptTag({content:chunk('function maskPatientIc(','function xmlText(')+chunk('function zipCrc32(','function formatVisibleDateText(')
    +chunk('function patientNameCase(','function normalizeClinicalFields(')+clinical.slice(0,clinical.indexOf('let statsOffset='))});
   const bytes=Array.from(await readFile(new URL('../../docs/assets/ot-list-template-v072.xlsx',import.meta.url)));
   await page.evaluate(bytes=>{

@@ -49,7 +49,7 @@ test('mobile popup stays within the viewport throughout animation and closes wit
   await page.setContent('<main id="app"><button id="underneath">Open form</button></main><div id="modal" class="modal" hidden><div class="dialog"><button class="close" onclick="closeModal()">×</button><div id="modalBody"></div></div></div>');
   for(const file of ['styles.css','schedule.css','mobile.css','ot-list-pilot.css','ui-polish.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-  await page.evaluate(()=>{window.$=s=>document.querySelector(s)});
+  await page.evaluate(()=>{window.$=s=>document.querySelector(s);window.user={role:'ADMIN'}});
   await page.addScriptTag({content:app.slice(app.indexOf('let modalDirty='),app.indexOf('\nfunction head('))});
   const dialog=page.locator('#modal > .dialog');
   for(const viewport of [{width:390,height:844},{width:320,height:568},{width:740,height:390}]){

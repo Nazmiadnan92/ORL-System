@@ -48,7 +48,7 @@ test('existing Reassign permits only Webmaster to select an empty CLOSED slot on
     const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
     const dateHelpers=(await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')).split('function refreshPastOtCards')[0];
     await page.addScriptTag({content:dateHelpers});
-    await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('function editSlot('))});
+    await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('let assignSlotBusy='))});
     const start=app.lastIndexOf('function slotCard('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
     const cancelStart=app.indexOf('function canCancelScheduledCase('),cancelEnd=app.indexOf('async function cancelScheduledCase(',cancelStart);
     await page.addScriptTag({content:app.slice(cancelStart,cancelEnd)+rest.slice(0,end)});

@@ -54,7 +54,7 @@ test('Done historical reordering is Webmaster-only, same-date, confirmed and pre
     await page.addScriptTag({content:dateHelpers});
     const lifecycle=await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8');
     await page.addScriptTag({content:lifecycle.slice(0,lifecycle.indexOf('function otLifecycleSelection'))});
-    await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('function editSlot('))});
+    await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('let assignSlotBusy='))});
     const start=app.lastIndexOf('function slotCard('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
     const cancelStart=app.indexOf('function canCancelScheduledCase('),cancelEnd=app.indexOf('async function cancelScheduledCase(',cancelStart);
     await page.addScriptTag({content:app.slice(cancelStart,cancelEnd)+rest.slice(0,end)});

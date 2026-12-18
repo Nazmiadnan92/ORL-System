@@ -21,6 +21,7 @@ test('Management lists render readable mobile cards with reachable actions and r
     });
     await page.goto(origin+'/');
     await page.waitForFunction(()=>window.orlMaintenance?.state()?.enabled===false);
+    assert.equal(await page.evaluate(()=>typeof generateLegacyOtList==='function'&&typeof window.generateOtList==='function'&&window.generateOtList!==generateLegacyOtList),true);
     await page.evaluate(()=>{
       token='synthetic-session';user={role:'WEBMASTER',user_id:'synthetic-wm'};holidayViewYear=2026;
       $('#login').hidden=true;$('#app').hidden=false;

@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Removed shadowed legacy function declarations, retaining the active scheduling, request and editing flows. Consolidated popup and toast behaviour, explicitly retained the masked DOCX compatibility fallback, and connected special OT titles to the reviewed schedule-control context.
 - Applied and verified database migration 084: added 14 foreign-key-supporting indexes, including a Staff request ownership/date index, plus a normalized MRN index. Live query plans confirm indexed lookups, and the protected function and grant fingerprints match the pre-migration baseline.
 - Made mobile Management cards more compact, with primary case details visible and secondary information available through View Details.
 - Added mobile record cards across Request, Postponed, Cancel, Holiday and Database Management, including OT Hold, Postpone History, and Audit Log.
