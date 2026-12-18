@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {dirname,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {previewBackupVersion} from '../../docs/ic-client.mjs';
+
+test('Staff PIN recovery requests and approved-code redemption use the expected flows',async()=>{
+ const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'..','node_modules','playwright','index.mjs')));
+ const browser=await chromium.launch({executablePath:'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.setContent('<input id="username" value="fixture"><input id="password"><div id="loginMessage"></div><div id="modalBody"></div><div id="pinResetRequests"></div>');
+  await page.evaluate(()=>{
+   window.$=s=>document.querySelector(s);window.esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;');
+   window.token='synthetic';window.user={role:'ADMIN'};window.confirm=()=>true;
+   window.calls=[];window.modal=s=>$('#modalBody').innerHTML=s;window.closeModal=()=>$('#modalBody').textContent='';
+   window.toast=()=>{};window.refreshNotifications=()=>{};
+   window.legacyRpc=async(name,args)=>{calls.push({name,args});return true};
+   window.rpc=async(name,args)=>{
+    calls.push({name,args});
+    if(name==='orl_pin_reset_list')return [{id:'fixture-request',username:'fixture',display_name:'Synthetic Staff',requested_at:'2026-12-18T09:00:00Z'}];
+    return {action:'APPROVE',code:'ABCDEF123456'};
+   };
+  });
+  await page.addScriptTag({content:await readFile(new URL('../../docs/pin-auth.js',import.meta.url),'utf8')});
+  await page.evaluate(()=>openPinRecovery());
+  await page.getByRole('button',{name:'Request PIN Reset'}).click();
+  assert.match(await page.locator('#pinRequestResult').textContent(),/eligible/);
+  await page.getByRole('button',{name:'I Have a Reset Code'}).click();
+  await page.locator('[name="code"]').fill('ABCDEF123456');
+  await page.locator('[name="pin"]').fill('246813');
+  await page.locator('[name="confirm"]').fill('246813');
+  await page.getByRole('button',{name:'Reset PIN',exact:true}).click();
+  assert.match(await page.locator('#loginMessage').textContent(),/PIN updated/);
+  await page.evaluate(()=>loadPinResetRequests());
+  await page.getByRole('button',{name:'Approve Reset'}).click();
+  assert.equal(await page.locator('.pin-reset-code').textContent(),'ABCDEF123456');
+  const calls=await page.evaluate(()=>window.calls.map(c=>c.name));
+  assert.deepEqual(calls,['orl_request_pin_reset','orl_complete_pin_reset','orl_pin_reset_list','orl_review_pin_reset','orl_pin_reset_list']);
+ }finally{await browser.close()}
+});
+
+test('extended application backup preview accepts old files and requires all new sections together',()=>{
+ const base={format:'ORLOMS_BACKUP',version:3,identity_format:'ORL_IC_ENCRYPTED_V1',plaintext_removed:true,
+ creation_receipt_format:'ORL_CREATE_RECEIPTS_V1',creation_receipts:[],identities:[],requests:[],users:[],settings:[],holidays:[],ot_sessions:[],ot_slots:[],audit_log:[]};
+ assert.equal(previewBackupVersion(base).canRestore,true);
+ const ext={...base,operational_format:'ORL_OPERATIONS_V1',operational_generation:crypto.randomUUID(),ot_list_drafts:[{}],clear_history:[{}],booking_moves:[{}]};
+ const checked=previewBackupVersion(ext);
+ assert.deepEqual([checked.otLists,checked.clearHistory,checked.bookingMoves],[1,1,1]);
+ const missing={...ext};delete missing.clear_history;
+ assert.throws(()=>previewBackupVersion(missing),/Incomplete operational backup/);
+});

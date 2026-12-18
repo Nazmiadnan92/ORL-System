@@ -39,3 +39,4 @@
 /supabase/080_admin_browser_ot_list.sql text eol=lf
 /supabase/081_staff_date_requests_and_ot_actions.sql text eol=lf
 /supabase/082_restrict_legacy_function_public_grants.sql text eol=lf
+/supabase/083_staff_pin_and_complete_backup.sql text eol=lf

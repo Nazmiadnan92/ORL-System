@@ -65,8 +65,14 @@ export function previewBackupVersion(backup) {
     throw new Error('Backup needs creation-recovery conversion. Keep this file.');
   for (const section of ['requests', 'users', 'settings', 'holidays', 'ot_sessions', 'ot_slots', 'audit_log'])
     if (!Array.isArray(backup[section])) throw new Error('Incomplete protected backup.');
+  const operationalSections=['operational_format','operational_generation','ot_list_drafts','clear_history','booking_moves'];
+  const hasOperational=operationalSections.some(key=>Object.prototype.hasOwnProperty.call(backup,key));
+  if(hasOperational&&(backup.operational_format!=='ORL_OPERATIONS_V1'||!generationUuid(backup.operational_generation)
+      || ['ot_list_drafts','clear_history','booking_moves'].some(key=>!Array.isArray(backup[key]))))
+    throw new Error('Incomplete operational backup.');
   return { canRestore: true, message: 'File opened. The server must verify encrypted identities before Restore.',
-    requests: backup.requests.length, identities: backup.identities.length };
+    requests: backup.requests.length, identities: backup.identities.length,
+    ...(hasOperational?{operational:true,otLists:backup.ot_list_drafts.length,clearHistory:backup.clear_history.length,bookingMoves:backup.booking_moves.length}:{}) };
 }
 
 

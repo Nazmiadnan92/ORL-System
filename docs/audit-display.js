@@ -3,6 +3,7 @@
   'use strict';
   var labels = {
     LOGIN: 'Signed in', USER_CREATED: 'Account created', USER_UPDATED: 'Account updated', USER_DELETED: 'Account deleted',
+    PIN_RESET_REQUESTED: 'PIN reset requested', PIN_RESET_APPROVED: 'PIN reset approved', PIN_RESET_REJECTED: 'PIN reset rejected', PIN_RESET_COMPLETED: 'PIN reset completed',
     ACCOUNT_PASSWORD_CHANGED: 'Password changed', REQUIRED_PASSWORD_CHANGED: 'Password change completed', ACCOUNT_THEME_CHANGED: 'Theme changed',
     REQUEST_CREATED: 'Request created', REQUEST_CONFIRMED: 'Request confirmed', REQUEST_APPROVE: 'Request approved', REQUEST_REJECT: 'Request rejected',
     PATIENT_ASSIGNED_CONFIRMED: 'OT slot confirmed', OT_SLOT_RESERVED: 'OT slot reserved',
@@ -62,6 +63,10 @@
         summary = ({OT_DAY_NOTE_ADDED:'Added',OT_DAY_NOTE_UPDATED:'Updated',OT_DAY_NOTE_REMOVED:'Removed'})[action] + ' the reminder for this OT date.' + ot();
         note = 'Bookings are unchanged. Note history is kept in Technical details.'; break;
       case 'LOGIN': summary = /password change/i.test(raw) ? 'Signed in. Password change required.' : 'Signed in to the system.'; break;
+      case 'PIN_RESET_REQUESTED': summary = 'Requested a Staff PIN reset.'; break;
+      case 'PIN_RESET_APPROVED': summary = 'Approved a Staff PIN reset.'; break;
+      case 'PIN_RESET_REJECTED': summary = 'Rejected a Staff PIN reset.'; break;
+      case 'PIN_RESET_COMPLETED': summary = 'Set a new Staff PIN after approval.'; break;
       case 'USER_CREATED': case 'USER_UPDATED': case 'USER_DELETED':
         summary = ({USER_CREATED:'Created', USER_UPDATED:'Updated', USER_DELETED:'Deleted'})[action] + ' account.';
         match = /^(.+?) \((STAFF|ADMIN|WEBMASTER)\)(; password change required)?$/.exec(raw);

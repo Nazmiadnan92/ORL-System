@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Added six-digit Staff PIN sign-in and enrollment, administrator-approved one-time PIN recovery, and server-enforced sign-in attempt limits. Admin and Webmaster continue using passwords.
+- Expanded encrypted application backups to include OT List drafts, Clear Management history and Booking Move Requests with safe restoration of active proposals.
 - Restricted inherited PUBLIC execution grants on 17 database functions and retired browser access to the old account writer in favour of the password-policy-aware account management function.
 - Updated the Submit Request sidebar icon to a note and pencil.
 - Added sticky table and OT Schedule headers, consistent control styling, a shared loading indicator, gentle transitions with reduced-motion support, and clearer connection and database error messages.
