@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Restricted inherited PUBLIC execution grants on 17 database functions and retired browser access to the old account writer in favour of the password-policy-aware account management function.
 - Updated the Submit Request sidebar icon to a note and pencil.
 - Added sticky table and OT Schedule headers, consistent control styling, a shared loading indicator, gentle transitions with reduced-motion support, and clearer connection and database error messages.
 - Added Quick Patient Search to the top bar, a collapsible upcoming Special OT Days list with a count, and protection against accidentally closing edited popups.
