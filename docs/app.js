@@ -237,29 +237,29 @@ function adjacentOtMonth(year,month,step){
 function scheduleMonthFooter(y,m){
   return `<nav class="schedule-month-footer" aria-label="OT schedule month navigation"><button type="button" class="secondary" onclick="changeOtMonth(-1)" ${adjacentOtMonth(y,m,-1)?'':'disabled'}>← Previous Month</button><strong>${months[m-1]} ${y}</strong><button type="button" class="secondary" onclick="changeOtMonth(1)" ${adjacentOtMonth(y,m,1)?'':'disabled'}>Next Month →</button></nav>`;
 }
-let otMonthChanging=false;
 async function changeOtMonth(step){
-  if(otMonthChanging||![-1,1].includes(step))return;
+  if(![-1,1].includes(step))return;
   const view=window._scheduleYM;if(!view)return;
   const next=adjacentOtMonth(view.year,view.month,step);if(!next)return;
-  otMonthChanging=true;
-  document.querySelectorAll('.schedule-month-footer button').forEach(b=>b.disabled=true);
-  try{
-    await schedule(next.year,next.month);
-    if(currentPage==='schedule')requestAnimationFrame(()=>{
-      const list=document.getElementById('scheduleList');if(!list)return;
-      const header=document.querySelector('main header')||document.querySelector('header');
-      window.scrollTo({top:Math.max(0,list.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||64)-12),behavior:'smooth'});
-    });
-  }finally{otMonthChanging=false}
+  const owner=token,loading=schedule(next.year,next.month),list=$('#scheduleList');
+  if(!await loading||token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;
+  if(currentPage==='schedule')requestAnimationFrame(()=>{
+    if(token!==owner||!list.isConnected||$('#scheduleList')!==list)return;
+    const header=document.querySelector('main header')||document.querySelector('header');
+    window.scrollTo({top:Math.max(0,list.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||64)-12),behavior:'smooth'});
+  });
 }
 async function schedule(year,month){
   const current=malaysiaToday(),saved=savedScheduleView(),y=Number(year)||saved?.year||current.year,m=Number(month)||saved?.month||current.month,c=$('#content'),owner=token;
   rememberScheduleView(y,m);
+  window._schedule=[];window._specialOtDays=[];window._holidays=[];
   c.innerHTML=head('OT Schedule')+`<div class="schedule-navigation card"><div class="year-navigation"><span class="schedule-label">Year</span><div class="year-boxes">${scheduleYearBoxes(y)}</div></div><div class="schedule-shortcuts"><button class="secondary" onclick="showCurrentScheduleMonth()">Today / Current Month</button><button id="nearestAvailableBtn" class="primary" onclick="findNearestAvailableSlot(this)">Nearest Available Slot</button></div><div class="schedule-info">OT Days: <b>Sunday & Wednesday</b> &nbsp;|&nbsp; Main Slots: <b>${y===2026?10:5}</b> &nbsp;|&nbsp; Special Slots: <b>2</b></div></div><div id="monthTabs" class="month-tabs"></div><div id="specialDays"></div><div id="scheduleList" class="schedule old-style"><div class="card empty ui-loading-card" role="status">Loading…</div></div>`;
   c.insertAdjacentHTML('beforeend',scheduleMonthFooter(y,m));
   $$('#content .admin').forEach(x=>x.hidden=user.role==='STAFF');
-  const list=$('#scheduleList'),stillCurrent=()=>token===owner&&list.isConnected&&$('#scheduleList')===list;
+  const list=$('#scheduleList'),read=Symbol('schedule read');
+  list._scheduleRead=read;
+  const stillCurrent=()=>token===owner&&list.isConnected&&$('#scheduleList')===list&&list._scheduleRead===read
+    &&window._scheduleYM?.year===y&&window._scheduleYM?.month===m;
   try{
     const [rows,hs,counts,specials]=await Promise.all([rpc('orl_get_schedule',{p_session_token:owner,p_year:y,p_month:m}),rpc('orl_list_holidays',{p_session_token:owner}),rpc('orl_get_year_month_counts',{p_session_token:owner,p_year:y}),rpc('orl_get_special_ot_days',{p_session_token:owner,p_year:y})]);
     if(!stillCurrent())return false;
@@ -272,22 +272,26 @@ async function schedule(year,month){
 }
 async function findNearestAvailableSlot(button){
   const current=malaysiaToday(),originalText=button?.textContent||'Nearest Available Slot';
+  const owner=token,initialList=$('#scheduleList'),stillCurrent=()=>token===owner&&initialList?.isConnected&&$('#scheduleList')===initialList;
   if(button){button.disabled=true;button.textContent='Searching…'}
   try{
     for(let year=current.year;year<current.year+5;year++){
-      const counts=await rpc('orl_get_year_month_counts',{p_session_token:token,p_year:year}),firstMonth=year===current.year?current.month:1;
+      const counts=await rpc('orl_get_year_month_counts',{p_session_token:owner,p_year:year}),firstMonth=year===current.year?current.month:1;
+      if(!stillCurrent())return;
       for(let month=firstMonth;month<=12;month++){
         if(!Number(counts.find(item=>item.month===month)?.available||0))continue;
-        const rows=await rpc('orl_get_schedule',{p_session_token:token,p_year:year,p_month:month});
+        const rows=await rpc('orl_get_schedule',{p_session_token:owner,p_year:year,p_month:month});
+        if(!stillCurrent())return;
         const found=rows.find(item=>item.ot_date>=current.iso&&item.status==='ACTIVE'&&item.slots.some(slot=>slot.status==='AVAILABLE'&&(user.role!=='STAFF'||slot.type==='MAIN')));
         if(!found)continue;
-        await schedule(year,month);
-        setTimeout(()=>{const card=document.getElementById('d-'+found.ot_date);if(!card)return;card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight');const slot=card.querySelector('.collapsed-slot.available');if(slot)slot.classList.add('nearest-slot-highlight')},100);
+        const loading=schedule(year,month),list=$('#scheduleList');
+        if(!await loading||token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;
+        setTimeout(()=>{if(token!==owner||!list.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+found.ot_date);if(!card)return;card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight');const slot=card.querySelector('.collapsed-slot.available');if(slot)slot.classList.add('nearest-slot-highlight')},100);
         toast(`Nearest available slot: ${formatSystemDate(found.ot_date)}.`);return;
       }
     }
     toast('No available OT slot was found within the next five years.');
-  }catch(error){toast(error.message)}finally{if(button){button.disabled=false;button.textContent=originalText}}
+  }catch(error){if(stillCurrent())toast(error.message)}finally{if(button){button.disabled=false;button.textContent=originalText}}
 }
 function canPickSlot(sl,s){return !!pendingRequest&&s.status==='ACTIVE'&&!isPastOtDate(s.ot_date)&&sl.status==='AVAILABLE'&&(user.role!=='STAFF'||sl.type!=='SPECIAL')}
 function patientAgeFromIc(ic,otDate){const n=String(ic||'').replace(/\D/g,'');if(n.length<6)return '—';const yy=+n.slice(0,2),mm=+n.slice(2,4),dd=+n.slice(4,6),at=new Date(otDate+'T12:00:00'),years=[1900+yy,2000+yy].filter(y=>y<=at.getFullYear());let best=null;for(const y of years){const d=new Date(y,mm-1,dd);if(d.getFullYear()===y&&d.getMonth()===mm-1&&d.getDate()===dd&&d<=at&&at.getFullYear()-y<=120)best=d}if(!best)return '—';let age=at.getFullYear()-best.getFullYear();if(at.getMonth()<best.getMonth()||(at.getMonth()===best.getMonth()&&at.getDate()<best.getDate()))age--;return age}
@@ -517,8 +521,8 @@ async function drawRequests(admin){try{
   rows=rows.filter(r=>r.status!=='DRAFT'&&(!f||requestManagementStatus(r,admin)===f)&&(!q||JSON.stringify(r).toLowerCase().includes(q)));rows.sort(sortBy==='postpone'?(a,b)=>b.postpone_count-a.postpone_count:sortBy==='ot_date'?(a,b)=>(a.ot_date||'9999-12-31').localeCompare(b.ot_date||'9999-12-31'):(a,b)=>new Date(b.created_at)-new Date(a.created_at));
   $('#requestRows').outerHTML=`<div id="requestRows" class="table-wrap"><table><thead><tr><th>Request</th><th>Patient / MRN</th><th>Surgery</th><th class="request-slot-column">OT Slot</th><th>Postponed</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(r=>`<tr><td><button class="request-link" onclick="jumpToRequest('${r.ot_date||''}')">${esc(r.request_number)}</button><br><small>${new Date(r.created_at).toLocaleString()}</small></td><td>${esc(r.patient_name)}<br><small>${esc(r.mrn)}</small></td><td>${esc(r.surgery)}<br><small>${esc(patientNameCase(r.doctor))}</small></td><td class="request-slot-column">${requestSlotCard(r,admin)}</td><td>${r.postpone_count||0}</td><td>${status(requestManagementStatus(r,admin))}</td><td><div class="actions">${requestManagementActions(r,admin)}</div></td></tr>`).join('')}</tbody></table></div>`;
 }catch(e){$('#requestRows').innerHTML=esc(e.message)+''}}
-function jumpToRequest(date,requestId=''){if(!date){toast('This request has no OT slot yet.');return}const d=new Date(date+'T12:00:00'),owner=token;Promise.resolve(go('schedule',d.getFullYear(),d.getMonth()+1)).then(()=>setTimeout(()=>{if(token!==owner||currentPage!=='schedule')return;const card=document.getElementById('d-'+date);if(!card)return;if(!card.classList.contains('open'))card.querySelector('.session-toggle')?.click();const row=requestId?[...card.querySelectorAll('[data-request-id]')].find(x=>x.dataset.requestId===requestId):null,target=row||card;target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});if(row){row.classList.remove('request-jump-highlight');void row.offsetWidth;row.classList.add('request-jump-highlight');setTimeout(()=>row.classList.remove('request-jump-highlight'),2600)}},120))}
-async function openEditFromRequest(requestId,date){if(!date)return;const d=new Date(date+'T12:00:00');try{const rows=await rpc('orl_get_schedule',{p_session_token:token,p_year:d.getFullYear(),p_month:d.getMonth()+1}),slot=rows.flatMap(x=>x.slots).find(x=>x.request_id===requestId);window._schedule=rows;window._scheduleYM={year:d.getFullYear(),month:d.getMonth()+1};if(slot)editSlot(slot.id)}catch(e){toast(e.message)}}
+function jumpToRequest(date,requestId=''){if(!date){toast('This request has no OT slot yet.');return}const d=new Date(date+'T12:00:00'),owner=token,loading=go('schedule',d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');Promise.resolve(loading).then(loaded=>{if(!loaded)return;setTimeout(()=>{if(token!==owner||currentPage!=='schedule'||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(!card)return;if(!card.classList.contains('open'))card.querySelector('.session-toggle')?.click();const row=requestId?[...card.querySelectorAll('[data-request-id]')].find(x=>x.dataset.requestId===requestId):null,target=row||card;target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});if(row){row.classList.remove('request-jump-highlight');void row.offsetWidth;row.classList.add('request-jump-highlight');setTimeout(()=>row.classList.remove('request-jump-highlight'),2600)}},120)})}
+async function openEditFromRequest(requestId,date){if(!date)return;const d=new Date(date+'T12:00:00'),owner=token,source=$('#content')?.firstElementChild,read=Symbol('request edit');window._requestEditRead=read;const stillCurrent=()=>token===owner&&source?.isConnected&&$('#content')?.firstElementChild===source&&window._requestEditRead===read;try{const rows=await rpc('orl_get_schedule',{p_session_token:owner,p_year:d.getFullYear(),p_month:d.getMonth()+1});if(!stillCurrent())return;const slot=rows.flatMap(x=>x.slots).find(x=>x.request_id===requestId);window._schedule=rows;window._scheduleYM={year:d.getFullYear(),month:d.getMonth()+1};if(slot)editSlot(slot.id)}catch(e){if(stillCurrent())toast(e.message)}}
 let reviewBusy=false;
 function protectedReviewSelection(id,fromSchedule=false){
   if(!protectedIcEnabled())return {args:{},consume(){}};
@@ -713,7 +717,7 @@ function capacityRow(label,value,kind){return `<div class="capacity-row ${kind}"
 function modal(html){const cancelHelp=user?.role==='STAFF'?'Cancel = sent to Admin/Webmaster for review; slot releases after approval':'Cancel = OT slot released immediately; cancellation record retained';$('#modalBody').innerHTML=html.replace('Cancel = record retained with red background',cancelHelp);$('#modal').hidden=false;const form=$('#editSlotForm'),select=form?.querySelector('[name="action"]');if(form&&select&&user?.role==='STAFF'){const remark=form.querySelector('[name="remark"]')?.closest('.field');remark?.insertAdjacentHTML('beforebegin','<div class="field wide" id="cancelReasonField" hidden><label>Cancellation Reason<input name="cancel_reason" placeholder="Reason for Admin/Webmaster review"></label></div>');select.onchange=()=>{const f=$('#cancelReasonField'),input=f?.querySelector('input');if(f){f.hidden=select.value!=='CANCEL';input.required=select.value==='CANCEL'}}}}
 function toast(s){if(user?.role==='STAFF'&&s==='Patient cancelled; record retained.')s='Cancellation request sent for Admin/Webmaster review. The slot will release after approval.';$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),3200)}
 function setTitle(id){const s=(window._schedule||[]).find(x=>x.session_id===id);modal(`<h2>OT day title for ${s.ot_date}</h2><p>(e.g.: Laser Day, Rhino Day, Paeds Day)<br>Leave empty to remove the title.</p><form id="titleForm"><div class="field"><input name="title" value="${esc(s.special_title||'')}" autofocus></div><div class="actions title-actions"><button class="primary">OK</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>`);$('#titleForm').onsubmit=async e=>{e.preventDefault();try{await rpc('orl_set_session',{p_session_token:token,p_session_id:id,p_status:null,p_title:new FormData(e.target).get('title').trim()});closeModal();toast('OT day title updated.');reloadSchedule()}catch(x){toast(x.message)}}}
-async function showSpecialDate(date){const d=new Date(date+'T12:00:00');await schedule(d.getFullYear(),d.getMonth()+1);setTimeout(()=>{const card=document.getElementById('d-'+date);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight')}},100)}
+async function showSpecialDate(date){const d=new Date(date+'T12:00:00'),owner=token,loading=schedule(d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');if(!await loading)return;setTimeout(()=>{if(token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight')}},100)}
 async function database(){if(user.role!=='WEBMASTER'){go('dashboard');return}const c=$('#content');c.innerHTML=head('Database Management','Webmaster-only tools for database inspection, backup, repair and controlled data removal.')+`<div id="dbStats" class="cards"><div class="card empty ui-loading-card" role="status">Loading database overview…</div></div><div class="db-tabs"><button onclick="dbFind()">Find Patient</button><button onclick="dbCancelled()">Cancelled Records</button><button onclick="dbClearManagement()">Clear Management</button><button onclick="dbDuplicates()">Duplicate Detector</button><button onclick="dbHealth()">Orphan Checker & Repair</button><button onclick="dbAudit()">Audit Cleanup</button><button onclick="dbImport()">Import Backup</button><button onclick="dbExport()">Export Backup</button></div><div id="dbBody"></div>`;try{const d=await rpc('orl_db_overview',{p_session_token:token});$('#dbStats').innerHTML=`<div class="card stat"><b>${d.patients}</b><span>Patients</span></div><div class="card stat"><b>${d.requests}</b><span>Requests</span></div><div class="card stat"><b>${d.active_slots}</b><span>Occupied Slots</span></div><div class="card stat"><b>${d.cancelled}</b><span>Cancelled</span></div><div class="card stat"><b>${d.postponed}</b><span>Postponed</span></div><div class="card stat"><b>${d.users}</b><span>Users</span></div><div class="card stat"><b>${d.audit}</b><span>Audit Records</span></div><div class="card stat"><b>${formatBytes(d.database_bytes)}</b><span>Database Size</span></div>`;dbFind()}catch(e){$('#dbBody').innerHTML=`<div class="card empty">${esc(e.message)}<br>Database Management package 012 must be installed first.</div>`}}
 const formatBytes=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return(n/1024).toFixed(1)+' KB';return(n/1048576).toFixed(1)+' MB'};
 function dbFind(){$('#dbBody').innerHTML=`<section class="db-panel"><h2>Find Patient Data</h2><form id="dbFindForm" class="toolbar"><label class="grow">MRN, Patient IC, Name or Request ID<input id="dbMrn" required></label><button class="primary">Find</button></form><div id="dbResults"></div></section>`;$('#dbFindForm').onsubmit=async e=>{e.preventDefault();const query=$('#dbMrn').value.trim(),box=$('#dbResults');box.innerHTML='<div class="empty">Searching…</div>';try{const rows=await rpc('orl_db_find_patient',{p_session_token:token,p_query:query}),sameMrn=rows.length>0&&rows[0].mrn&&rows.every(r=>r.mrn===rows[0].mrn);box.innerHTML=rows.length?dbPatientTable(rows,sameMrn):'<div class="empty">No matching patient records.</div>'}catch(x){box.innerHTML=`<div class="empty">${esc(x.message)}</div>`}}}
@@ -1299,23 +1303,35 @@ function captureScheduleState(){
   $$('.session-card .slot-grid').forEach(grid=>{const date=grid.closest('.session-card')?.id.replace(/^d-/,'');if(date)horizontal[date]=grid.scrollLeft});
   return {open,horizontal,scrollTop:document.scrollingElement?.scrollTop||window.scrollY||0};
 }
-function restoreScheduleState(state,forceOpenDate=''){
+function restoreScheduleState(state,forceOpenDate='',stillCurrent=()=>true){
   const dates=new Set([...(state.open||[]),...(forceOpenDate?[forceOpenDate]:[])]);
   dates.forEach(date=>{const card=document.getElementById('d-'+date);if(!card)return;card.classList.add('open');const button=card.querySelector('.session-toggle');if(button)button.textContent='Hide OT ▴';const grid=card.querySelector('.slot-grid');if(grid)grid.scrollLeft=state.horizontal?.[date]||0});
-  requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,state.scrollTop||0)));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stillCurrent())window.scrollTo(0,state.scrollTop||0)}));
 }
 async function reloadSchedule(options={}){
   const y=window._scheduleYM?.year||new Date().getFullYear(),m=window._scheduleYM?.month||1,list=$('#scheduleList');
   if(!list)return schedule(y,m);
+  const owner=token,read=Symbol('schedule refresh');
+  list._scheduleRead=read;
+  const stillCurrent=()=>token===owner&&list.isConnected&&$('#scheduleList')===list&&list._scheduleRead===read
+    &&window._scheduleYM?.year===y&&window._scheduleYM?.month===m;
   const viewState=captureScheduleState();list.classList.add('schedule-updating');
   try{
-    const [rows,holidays,counts,specials]=await Promise.all([rpc('orl_get_schedule',{p_session_token:token,p_year:y,p_month:m}),rpc('orl_list_holidays',{p_session_token:token}),rpc('orl_get_year_month_counts',{p_session_token:token,p_year:y}),rpc('orl_get_special_ot_days',{p_session_token:token,p_year:y})]);
-    window._schedule=rows;window._holidays=holidays;
+    const [rows,holidays,counts,specials]=await Promise.all([rpc('orl_get_schedule',{p_session_token:owner,p_year:y,p_month:m}),rpc('orl_list_holidays',{p_session_token:owner}),rpc('orl_get_year_month_counts',{p_session_token:owner,p_year:y}),rpc('orl_get_special_ot_days',{p_session_token:owner,p_year:y})]);
+    if(!stillCurrent())return false;
+    window._schedule=rows;window._holidays=holidays;window._specialOtDays=specials;
     $('#monthTabs').innerHTML=scheduleMonthTabs(counts,y,m);
     $('#specialDays').innerHTML=renderSpecialDays(specials);
     list.innerHTML=rows.map(session=>scheduleCard(session,holidays)).join('')||'<div class="card empty">No OT sessions for this month.</div>';
-    restoreScheduleState(viewState,options.forceOpenDate||'');
-  }catch(error){toast(error.message)}finally{list.classList.remove('schedule-updating')}
+    restoreScheduleState(viewState,options.forceOpenDate||'',stillCurrent);
+    return true;
+  }catch(error){
+    if(stillCurrent()){
+      if(list.querySelector('.ui-loading-card'))list.innerHTML=`<div class="card empty">${esc(error.message)}</div>`;
+      else toast(error.message);
+    }
+    return false;
+  }finally{if(list._scheduleRead===read)list.classList.remove('schedule-updating')}
 }
 function openExistingRequest(date){
   const mrn=$('#requestForm')?.elements.mrn?.value.trim()||'';if(!$('#modal').hidden)closeModal();

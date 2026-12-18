@@ -4,6 +4,7 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-18
 
+- Prevented delayed OT Schedule reads and refreshes from replacing a newer month selection, including rapid Previous/Next navigation.
 - Added six-digit Staff PIN sign-in and enrollment, administrator-approved one-time PIN recovery, and server-enforced sign-in attempt limits. Admin and Webmaster continue using passwords.
 - Expanded encrypted application backups to include OT List drafts, Clear Management history and Booking Move Requests with safe restoration of active proposals.
 - Restricted inherited PUBLIC execution grants on 17 database functions and retired browser access to the old account writer in favour of the password-policy-aware account management function.

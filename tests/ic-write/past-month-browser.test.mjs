@@ -23,7 +23,7 @@ test('month cards follow Malaysia month/year, keep current month green, preserve
   await page.addScriptTag({content:await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
   const extract=name=>{let start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0);if(app.slice(start-6,start)==='async ')start-=6;const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
-  for(const name of ['malaysiaToday','monthAvailability','scheduleMonthTabs','schedule','reloadSchedule'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['malaysiaToday','monthAvailability','scheduleMonthTabs','adjacentOtMonth','changeOtMonth','schedule','reloadSchedule'])await page.addScriptTag({content:extract(name)});
   const month=key=>page.locator(`[data-ot-month="${key}"]`);
   const color=locator=>locator.evaluate(el=>getComputedStyle(el).backgroundColor);
   await page.evaluate(()=>schedule(2026,10));
@@ -76,5 +76,55 @@ test('month cards follow Malaysia month/year, keep current month green, preserve
   await page.evaluate(()=>{counts[0].main_available=0;return schedule(2027,1)});
   assert.equal(await page.locator('.month-tab.past').count(),0);
   assert.equal(await color(month('2027-01')),'rgb(220, 252, 231)');
+  // Deliberately finish earlier requests after newer navigation or refresh.
+  await page.evaluate(()=>{
+   window.scheduleCard=row=>'<article>'+row.marker+'</article>';
+   window.renderSpecialDays=rows=>rows.map(row=>row.marker).join('');
+   window.toast=message=>{window.lastError=message};
+   window.pendingReads=[];
+   window.rpc=(name,args)=>{
+    if(name==='orl_get_schedule')return new Promise((resolve,reject)=>pendingReads.push({args,resolve,reject}));
+    if(name==='orl_get_year_month_counts')return Promise.resolve(structuredClone(counts));
+    if(name==='orl_get_special_ot_days')return Promise.resolve([{marker:'Special '+args.p_year}]);
+    return Promise.resolve([]);
+   };
+   window.firstNavigation=schedule(2027,1);
+   window.secondNavigation=schedule(2027,2);
+  });
+  await page.evaluate(async()=>{
+   pendingReads[1].resolve([{marker:'February latest'}]);await secondNavigation;
+   pendingReads[0].resolve([{marker:'January stale'}]);await firstNavigation;
+  });
+  assert.equal(await page.locator('#scheduleList').innerText(),'February latest');
+  assert.equal(await page.evaluate(()=>_schedule[0].marker),'February latest');
+  assert.equal(await page.evaluate(()=>_scheduleYM.month),2);
+  // A delayed refresh for February must never update March's list.
+  await page.evaluate(()=>{window.oldRefresh=reloadSchedule();window.march=schedule(2027,3)});
+  await page.evaluate(async()=>{
+   pendingReads[3].resolve([{marker:'March latest'}]);await march;
+   pendingReads[2].resolve([{marker:'February stale refresh'}]);await oldRefresh;
+  });
+  assert.equal(await page.locator('#scheduleList').innerText(),'March latest');
+  assert.equal(await page.evaluate(()=>_scheduleYM.month),3);
+  // Concurrent refreshes of the same DOM node and month also obey latest-wins.
+  await page.evaluate(()=>{window.firstRefresh=reloadSchedule();window.secondRefresh=reloadSchedule()});
+  await page.evaluate(async()=>{
+   pendingReads[5].resolve([{marker:'March refreshed'}]);await secondRefresh;
+   pendingReads[4].reject(Error('Outdated refresh failed'));await firstRefresh;
+  });
+  assert.equal(await page.locator('#scheduleList').innerText(),'March refreshed');
+  assert.equal(await page.evaluate(()=>window.lastError),undefined);
+  assert.equal(await page.locator('#scheduleList.schedule-updating').count(),0);
+  // Rapid footer clicks use the most recently selected month, even before it draws.
+  await page.evaluate(()=>{window.april=changeOtMonth(1);window.may=changeOtMonth(1)});
+  await page.evaluate(async()=>{
+   pendingReads[7].resolve([{marker:'May latest'}]);await may;
+   pendingReads[6].resolve([{marker:'April stale'}]);await april;
+  });
+  assert.equal(await page.locator('#scheduleList').innerText(),'May latest');
+  assert.equal(await page.evaluate(()=>_scheduleYM.month),5);
+  await page.evaluate(()=>{window.leftRefresh=reloadSchedule();$('#content').innerHTML='<h2>Another page</h2>'});
+  await page.evaluate(async()=>{pendingReads[8].resolve([{marker:'Stale page'}]);await leftRefresh});
+  assert.equal(await page.locator('#content').innerText(),'Another page');
  }finally{await browser.close()}
 });
