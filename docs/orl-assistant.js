@@ -59,21 +59,23 @@
     'Request cancellation': 'Mohon pembatalan', 'My PIN': 'PIN saya', 'User Management': 'Urus pengguna',
     'Mark as Done': 'Tanda selesai', 'OT Hold': 'OT Hold', 'Correct OT Date': 'Betulkan tarikh OT'
   };
-  const staffMove = {
-    page: 'requests', action: 'Open My Requests',
-    en: ['Find your booking in **My Requests**.', 'Select **Request Move**.', 'Choose a new date and enter the reason.', 'Submit the request. Your original booking stays until Admin or Webmaster approves a new slot.'],
-    ms: ['Cari tempahan anda dalam **My Requests**.', 'Tekan **Request Move**.', 'Pilih tarikh baharu dan isi sebab.', 'Hantar permintaan. Tempahan asal kekal sehingga Admin atau Webmaster meluluskan slot baharu.']
-  };
+  function staffMove(directionEn, directionMs) {
+    return {
+      page: 'schedule', action: 'Open OT Schedule',
+      en: ['Open **OT Schedule** and find the patient (including cases booked by other Staff).', 'Select **View OT** and then **Change OT Date**.', directionEn, 'Enter the reason and choose an available Main slot.', 'Submit. The new slot requires Admin or Webmaster approval.', 'For another Staff member’s case, patient details stay unchanged.'],
+      ms: ['Buka **OT Schedule** dan cari pesakit (termasuk kes yang ditempah oleh staf lain).', 'Tekan **View OT**, kemudian **Change OT Date**.', directionMs, 'Isi sebab dan pilih slot Main yang kosong.', 'Hantar. Slot baharu memerlukan kelulusan Admin atau Webmaster.', 'Untuk kes staf lain, maklumat pesakit kekal.']
+    };
+  }
   const staffGuides = {
     'Find available slot': {en:['Open **OT Schedule**.', 'Select **Nearest Available Slot**.', 'Review the available Main slot.'], ms:['Buka **OT Schedule**.', 'Tekan **Nearest Available Slot**.', 'Semak slot Main yang kosong.']},
-    'Reschedule OT': staffMove,
-    'Postpone OT': {...staffMove, en: [...staffMove.en.slice(0,2), 'Choose a later date and enter the reason.', staffMove.en[3]], ms: [...staffMove.ms.slice(0,2), 'Pilih tarikh kemudian dan isi sebab.', staffMove.ms[3]]},
-    'Fast Track OT': {...staffMove, en: [...staffMove.en.slice(0,2), 'Choose an earlier date and enter the reason.', staffMove.en[3]], ms: [...staffMove.ms.slice(0,2), 'Pilih tarikh lebih awal dan isi sebab.', staffMove.ms[3]]},
+    'Reschedule OT': staffMove('Choose **Move Later (Postpone)** for a later date or **Move Earlier (Fast Track)** for an earlier date.', 'Pilih **Move Later (Postpone)** untuk tarikh kemudian atau **Move Earlier (Fast Track)** untuk tarikh lebih awal.'),
+    'Postpone OT': staffMove('Choose **Move Later (Postpone)** and a later date.', 'Pilih **Move Later (Postpone)** dan tarikh kemudian.'),
+    'Fast Track OT': staffMove('Choose **Move Earlier (Fast Track)** and an earlier date.', 'Pilih **Move Earlier (Fast Track)** dan tarikh lebih awal.'),
     'Book OT': {
       en: ['Open **Submit Request** and enter patient details.', 'Select **Confirm and Choose Slot**.', 'Choose an available Main slot. If Main slots are full but a Special slot is available, use **Request OT Date** when offered.', 'Submit and wait for Admin or Webmaster approval.'],
       ms: ['Buka **Submit Request** dan isi maklumat pesakit.', 'Tekan **Confirm and Choose Slot**.', 'Pilih slot Main yang kosong. Jika Main penuh tetapi Special masih kosong, gunakan **Request OT Date** apabila tersedia.', 'Hantar dan tunggu kelulusan Admin atau Webmaster.']
     },
-    'Cancel management': {label:'Request cancellation', page:'requests', action:'Open My Requests', en:['Find the case in **My Requests**.', 'Select **Request Cancel** and enter the reason.', 'Submit the request. The slot stays booked until Admin or Webmaster approves cancellation.'], ms:['Cari kes dalam **My Requests**.', 'Tekan **Request Cancel** dan isi sebab.', 'Hantar permintaan. Slot kekal ditempah sehingga Admin atau Webmaster meluluskan pembatalan.']},
+    'Cancel management': {label:'Request cancellation', page:'schedule', action:'Open OT Schedule', en:['Find the case in **OT Schedule**.', 'Select **View OT**, then **Request Cancel** and enter the reason.', 'Submit the request. The slot stays booked until Admin or Webmaster approves cancellation.'], ms:['Cari kes dalam **OT Schedule**.', 'Tekan **View OT**, kemudian **Request Cancel** dan isi sebab.', 'Hantar permintaan. Slot kekal ditempah sehingga Admin atau Webmaster meluluskan pembatalan.']},
     'Account and PIN help': {label:'My PIN', page:'account', action:'Open Account Settings', en:['To change a known PIN, open **Account Settings** and select **Change PIN**.', 'If you forgot your PIN, select **Forgot PIN?** on the sign-in page.', 'Submit the reset request and obtain the one-time code from Admin or Webmaster after approval.', 'Select **I Have a Reset Code** and set a new six-digit PIN.'], ms:['Untuk tukar PIN, buka **Account Settings** dan tekan **Change PIN**.', 'Jika terlupa PIN, tekan **Forgot PIN?** di halaman log masuk.', 'Mohon reset dan dapatkan kod sekali guna daripada Admin atau Webmaster selepas kelulusan.', 'Tekan **I Have a Reset Code** dan tetapkan PIN baharu enam angka.']}
   };
   function topicForRole(topic) {

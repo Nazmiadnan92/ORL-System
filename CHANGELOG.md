@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Corrected Staff Assistant guidance for reschedule, postpone, Fast Track and cancellation to use OT Schedule, including cases booked by other Staff and the required approval process.
+
 - Enabled the bilingual ORL Assistant for Staff, Admin and Webmaster, with role-specific shortcuts, approval guidance and Webmaster-only Clear Management and Undo Done topics.
 
 - Kept OT slot quick previews within the mobile schedule card, with one tap-open preview at a time and wrapping for long clinical text.

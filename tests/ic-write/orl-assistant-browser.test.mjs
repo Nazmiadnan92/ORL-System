@@ -36,8 +36,26 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
         assert.equal(await panel.getByRole('button',{name:'Undo Done',exact:true}).count(),0);
         assert.equal(await panel.getByRole('button',{name:'Print OT List',exact:true}).count(),role==='ADMIN'?1:0);
         await panel.getByRole('button',{name:'Postpone OT',exact:true}).click();
-        assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Request Move[\s\S]*original booking stays/:/Move Later \(Postpone\)/);
+        assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Change OT Date[\s\S]*Move Later \(Postpone\)[\s\S]*Main slot[\s\S]*approval/:/Move Later \(Postpone\)/);
         const query=panel.getByRole('textbox',{name:'Ask ORL Assistant'});
+        if(role==='STAFF'){
+          for(const [question,direction] of [['reschedule OT',/Move Later \(Postpone\)[\s\S]*Move Earlier \(Fast Track\)/],['fast track OT',/Move Earlier \(Fast Track\)/]]){
+            await query.fill(question);await query.press('Enter');
+            const reply=await panel.locator('.assistant-answer').innerText();
+            assert.match(reply,/booked by other Staff/);assert.match(reply,direction);
+            assert.equal(await panel.getByRole('button',{name:'Open OT Schedule'}).isVisible(),true);
+            assert.doesNotMatch(reply,/My Requests/);
+          }
+          await panel.getByRole('button',{name:'Change language'}).click();
+          await panel.getByRole('button',{name:'Bahasa Melayu',exact:true}).click();
+          await panel.getByRole('button',{name:'Tukar tarikh OT',exact:true}).click();
+          assert.match(await panel.locator('.assistant-answer').innerText(),/staf lain[\s\S]*Change OT Date[\s\S]*slot Main[\s\S]*kelulusan/);
+          await panel.getByRole('button',{name:'Buka OT Schedule'}).click();
+          assert.equal(await page.locator('#nearestAvailableBtn').isVisible(),true);
+          await launcher.click();
+          await panel.getByRole('button',{name:'Tukar bahasa'}).click();
+          await panel.getByRole('button',{name:'English',exact:true}).click();
+        }
         for(const question of ['database','undo done','clear management',...(role==='STAFF'?['request management','print OT list','reassign slot','user management']:[])]){
           await query.fill(question);await query.press('Enter');
           assert.match(await panel.locator('.assistant-answer').innerText(),/requires a different role/);
