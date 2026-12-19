@@ -1,17 +1,24 @@
 (() => {
   'use strict';
   const topics = [
-    { match: /\b(postpone(?:d)? (?:management|history|cases|list|patients)|postponed management|sejarah (?:postpone|penangguhan)|senarai kes (?:postpone|tertangguh))\b/i, label: 'Postponed Management', page: 'postponed', action: 'Open Postponed Management', en: ["Open **Postponed Management**.","Select **Postpone History**.","Find the patient and check the current OT slot and history.","Select **OT Hold** to view cases on hold."], ms: ["Buka **Postponed Management**.","Pilih **Postpone History**.","Cari pesakit dan semak slot OT semasa serta sejarah.","Pilih **OT Hold** untuk lihat kes yang ditahan."] },
+    { match: /\b(undo done|unmark done|reverse done|batal done|tarik balik done)\b/i, label: 'Undo Done', page: 'schedule', action: 'Open OT Schedule', roles: ['WEBMASTER'], en: ['Open the completed case in **OT Schedule**.', 'Select **Undo Done**.', 'Enter the reason and your current website password.', 'Confirm the correction. The original Done entry stays in Audit Log.'], ms: ['Buka kes Done dalam **OT Schedule**.', 'Tekan **Undo Done**.', 'Isi sebab dan password website semasa.', 'Sahkan pembetulan. Rekod Done asal kekal di Audit Log.'] },
+    { match: /\b(clear (?:slot|management|case)|restore cleared|pulihkan clear)\b/i, label: 'Clear Management', page: 'database', action: 'Open Database Management', roles: ['WEBMASTER'], en: ['Open **Database Management**.', 'Select **Clear Management**.', 'Review the cleared record.', 'Use **Restore** if eligible and confirm the record to restore.'], ms: ['Buka **Database Management**.', 'Pilih **Clear Management**.', 'Semak rekod yang telah di-clear.', 'Tekan **Restore** jika layak dan sahkan rekod yang dipulihkan.'] },
+    { match: /\b(mark (?:as )?done|mark operation as done|tanda (?:done|selesai))\b/i, label: 'Mark as Done', roles:['ADMIN','WEBMASTER'], page:'schedule', action:'Open OT Schedule', en:['Open the confirmed case for today or a past date in **OT Schedule**.', 'Select **Mark as Done** after the operation is completed.', 'Review the case and confirm.'], ms:['Buka kes Confirmed untuk hari ini atau tarikh lampau dalam **OT Schedule**.', 'Tekan **Mark as Done** selepas pembedahan selesai.', 'Semak kes dan sahkan.']},
+    { match: /\b(ot hold|hold case|remove hold|tahan kes)\b/i, label:'OT Hold', roles:['ADMIN','WEBMASTER'], page:'schedule', action:'Open OT Schedule', en:['Find the patient in **OT Schedule**.', 'Select **OT Hold** and enter the reason.', 'Confirm. The case keeps its slot and is excluded from the OT List until the hold is removed or rescheduled.', 'Use **Remove OT Hold** when appropriate.'], ms:['Cari pesakit dalam **OT Schedule**.', 'Tekan **OT Hold** dan isi sebab.', 'Sahkan. Slot kekal ditempah dan kes dikecualikan daripada OT List sehingga hold dibuang atau tarikh diubah.', 'Tekan **Remove OT Hold** apabila sesuai.']},
+    { match: /\b(correct ot date|correct historical date|betulkan tarikh)\b/i, label:'Correct OT Date', roles:['ADMIN','WEBMASTER'], page:'schedule', action:'Open OT Schedule', en:['Find the eligible confirmed or completed case in **View OT**.', 'Select **Correct OT Date** for a historical correction.', 'Review the destination, enter the correction reason and follow the confirmation steps.'], ms:['Cari kes Confirmed atau Done yang layak melalui **View OT**.', 'Tekan **Correct OT Date** untuk pembetulan rekod lampau.', 'Semak destinasi, isi sebab pembetulan dan ikut langkah pengesahan.']},
+    { match: /\b(my requests|permintaan saya|status permintaan|request status)\b/i, label: 'My Requests', page: 'requests', action: 'Open My Requests', en: ['Open **My Requests**.', 'Find your case and check its current status and OT slot.', 'Use the available actions for the request.'], ms: ['Buka **My Requests**.', 'Cari kes anda dan semak status serta slot OT.', 'Gunakan tindakan yang tersedia untuk permintaan tersebut.'] },
+    { match: /\b(user management|manage users|urus akaun staf|urus pengguna)\b/i, label: 'User Management', roles: ['ADMIN','WEBMASTER'], page: 'users', action: 'Open User Management', en: ['Open **User Management**.', 'Find the account or the pending Staff PIN reset request.', 'Review the identity and use the allowed account action.'], ms: ['Buka **User Management**.', 'Cari akaun atau permintaan reset PIN staf.', 'Semak identiti dan gunakan tindakan yang dibenarkan.'] },
+    { match: /\b(postpone(?:d)? (?:management|history|cases|list|patients)|postponed management|sejarah (?:postpone|penangguhan)|senarai kes (?:postpone|tertangguh))\b/i, label: 'Postponed Management', roles: ['ADMIN','WEBMASTER'], page: 'postponed', action: 'Open Postponed Management', en: ["Open **Postponed Management**.","Select **Postpone History**.","Find the patient and check the current OT slot and history.","Select **OT Hold** to view cases on hold."], ms: ["Buka **Postponed Management**.","Pilih **Postpone History**.","Cari pesakit dan semak slot OT semasa serta sejarah.","Pilih **OT Hold** untuk lihat kes yang ditahan."] },
     { match: /\b(postpon(?:e|ed|ing|ement)|move later|tunda|tangguh|penangguhan|tarikh (?:kemudian|lebih lewat))\b/i, label: 'Postpone OT', page: 'schedule', action: 'Open OT Schedule', en: ["Find the patient in **OT Schedule**.","Select **Change OT Date**.","Select **Move Later (Postpone)**.","Enter the **Postpone Reason**.","Choose a later date and an available slot.","Confirm. Check **Postponed Management** for the history."], ms: ["Cari pesakit dalam **OT Schedule**.","Tekan **Change OT Date**.","Pilih **Move Later (Postpone)**.","Isi **Postpone Reason**.","Pilih tarikh kemudian dan slot kosong.","Sahkan. Semak sejarah di **Postponed Management**."] },
     { match: /\b(fast[ -]?track|move earlier|earlier (?:date|slot)|tarikh (?:awal|lebih awal|lebih cepat)|percepat|awalkan)\b/i, label: 'Fast Track OT', page: 'schedule', action: 'Open OT Schedule', en: ["Find the patient in **OT Schedule**.","Select **Change OT Date**.","Select **Move Earlier (Fast Track)**.","Enter the **Fast Track Reason**.","Choose an earlier date and an available slot.","Confirm the change."], ms: ["Cari pesakit dalam **OT Schedule**.","Tekan **Change OT Date**.","Pilih **Move Earlier (Fast Track)**.","Isi **Fast Track Reason**.","Pilih tarikh lebih awal dan slot kosong.","Sahkan perubahan."] },
-    { match: /\b(reassign(?:ed|ment|ing)?|swap|susun slot|tukar (?:nombor|kedudukan) slot)\b/i, label: 'Reassign Slot', page: 'schedule', action: 'Open OT Schedule', en: ["Find the patient in **OT Schedule**.","Select **Reassign**.","Choose an eligible Main or Special slot on the same day.","If occupied, both patients swap positions.","Confirm your selection."], ms: ["Cari pesakit dalam **OT Schedule**.","Tekan **Reassign**.","Pilih slot Main atau Special yang layak pada hari yang sama.","Jika slot berisi, kedua-dua pesakit bertukar kedudukan.","Sahkan pilihan."] },
-    { match: /\b(reschedul(?:e|ed|ing)|change ot date|change (?:the )?(?:ot )?slot date|ubah tarikh|tukar tarikh|move (?:ot|case|patient) to)\b/i, label: 'Reschedule OT', page: 'schedule', action: 'Open OT Schedule', en: ["Open **OT Schedule**.","Find the patient.","Select **Change OT Date**.","Choose the direction:\n**Move Later (Postpone)** – later date\n**Move Earlier (Fast Track)** – earlier date","Enter the reason and choose an available slot.","Confirm the change."], ms: ["Buka **OT Schedule**.","Cari pesakit.","Tekan **Change OT Date**.","Pilih tindakan:\n**Move Later (Postpone)** – tarikh kemudian\n**Move Earlier (Fast Track)** – tarikh lebih awal","Isi sebab dan pilih slot kosong.","Sahkan perubahan."] },
-    { match: /\b(ot list|print|cetak|senarai ot)\b/i, label: 'Print OT List', page: 'schedule', action: 'Open OT Schedule', en: ["Open **OT Schedule** and choose the date.","Select **Open OT List**.","Review the cases and complete the theatre details.","Select **Print A4 Landscape**."], ms: ["Buka **OT Schedule** dan pilih tarikh.","Tekan **Open OT List**.","Semak kes dan lengkapkan maklumat OT.","Tekan **Print A4 Landscape**."] },
-    { match: /\b(cancel|cancelled|batal|pembatalan)\b/i, label: 'Cancel management', page: 'deletions', action: 'Open Cancel Management', en: ["Find the case in **OT Schedule**.","Select **Cancel** and enter the reason.","Review and confirm.","Open **Cancel Management** to see the cancellation history."], ms: ["Cari kes dalam **OT Schedule**.","Tekan **Cancel** dan isi sebab.","Semak dan sahkan.","Buka **Cancel Management** untuk lihat sejarah pembatalan."] },
-    { match: /\b(approve|confirm|assign|pending|lulus|sahkan|request management)\b/i, label: 'Manage requests', page: 'management', action: 'Open Request Management', en: ["Open **Request Management**.","Select Pending requests.","Review the patient details.","Use **Assign OT Slot** if needed.","Select **Confirm** after reviewing."], ms: ["Buka **Request Management**.","Pilih permintaan Pending.","Semak maklumat pesakit.","Tekan **Assign OT Slot** jika perlu.","Tekan **Confirm** selepas semakan."] },
+    { match: /\b(reassign(?:ed|ment|ing)?|swap|susun slot|tukar (?:nombor|kedudukan) slot)\b/i, label: 'Reassign Slot', roles: ['ADMIN','WEBMASTER'], page: 'schedule', action: 'Open OT Schedule', en: ["Find the patient in **OT Schedule**.","Select **Reassign**.","Choose an eligible Main or Special slot on the same day.","If occupied, both patients swap positions.","Confirm your selection."], ms: ["Cari pesakit dalam **OT Schedule**.","Tekan **Reassign**.","Pilih slot Main atau Special yang layak pada hari yang sama.","Jika slot berisi, kedua-dua pesakit bertukar kedudukan.","Sahkan pilihan."] },
+    { match: /\b(reschedul(?:e|ed|ing)|request move|change ot date|change (?:the )?(?:ot )?slot date|ubah tarikh|tukar tarikh|move (?:ot|case|patient) to)\b/i, label: 'Reschedule OT', page: 'schedule', action: 'Open OT Schedule', en: ["Open **OT Schedule**.","Find the patient.","Select **Change OT Date**.","Choose the direction:\n**Move Later (Postpone)** – later date\n**Move Earlier (Fast Track)** – earlier date","Enter the reason and choose an available slot.","Confirm the change."], ms: ["Buka **OT Schedule**.","Cari pesakit.","Tekan **Change OT Date**.","Pilih tindakan:\n**Move Later (Postpone)** – tarikh kemudian\n**Move Earlier (Fast Track)** – tarikh lebih awal","Isi sebab dan pilih slot kosong.","Sahkan perubahan."] },
+    { match: /\b(ot list|print|cetak|senarai ot)\b/i, label: 'Print OT List', roles: ['ADMIN','WEBMASTER'], page: 'schedule', action: 'Open OT Schedule', en: ["Open **OT Schedule** and choose the date.","Select **Open OT List**.","Review the cases and complete the theatre details.","Select **Print A4 Landscape**."], ms: ["Buka **OT Schedule** dan pilih tarikh.","Tekan **Open OT List**.","Semak kes dan lengkapkan maklumat OT.","Tekan **Print A4 Landscape**."] },
+    { match: /\b(cancel|cancelled|cancellation|batal|pembatalan)\b/i, label: 'Cancel management', page: 'deletions', action: 'Open Cancel Management', en: ["Find the case in **OT Schedule**.","Select **Cancel** and enter the reason.","Review and confirm.","Open **Cancel Management** to see the cancellation history."], ms: ["Cari kes dalam **OT Schedule**.","Tekan **Cancel** dan isi sebab.","Semak dan sahkan.","Buka **Cancel Management** untuk lihat sejarah pembatalan."] },
+    { match: /\b(approve|confirm|assign|pending|lulus|sahkan|request management)\b/i, label: 'Manage requests', roles: ['ADMIN','WEBMASTER'], page: 'management', action: 'Open Request Management', en: ["Open **Request Management**.","Select Pending requests.","Review the patient details.","Use **Assign OT Slot** if needed.","Select **Confirm** after reviewing."], ms: ["Buka **Request Management**.","Pilih permintaan Pending.","Semak maklumat pesakit.","Tekan **Assign OT Slot** jika perlu.","Tekan **Confirm** selepas semakan."] },
     { match: /\b(pin|password|kata laluan|reset|akaun|account|user management)\b/i, label: 'Account and PIN help', page: 'users', action: 'Open User Management', en: ["Staff selects **Forgot PIN?** at sign-in.","Open **User Management**.","Review and approve the PIN recovery request.","Staff can set a new PIN using the approved recovery process."], ms: ["Staf tekan **Forgot PIN?** di halaman log masuk.","Buka **User Management**.","Semak dan luluskan permintaan reset PIN.","Staf boleh tetapkan PIN baharu melalui proses pemulihan yang diluluskan."] },
-    { match: /\b(backup|restore|duplicate|duplikat|clear management|database|pangkalan data)\b/i, label: 'Database tools', page: 'database', action: 'Open Database Management', en: ["Open **Database Management**.","Choose the required tool: Backup, Duplicate Detector or Clear Management.","Review the records and confirmation before proceeding."], ms: ["Buka **Database Management**.","Pilih fungsi diperlukan: Backup, Duplicate Detector atau Clear Management.","Semak rekod dan pengesahan sebelum meneruskan."] },
-    { match: /\b(audit|history|sejarah|log)\b/i, label: 'Audit Log', page: 'audit', action: 'Open Audit Log', en: ["Open **Audit Log**.","Review the recorded system actions.","Expand **Technical details** for the original information."], ms: ["Buka **Audit Log**.","Semak aktiviti sistem yang direkodkan.","Tekan **Technical details** untuk melihat butiran asal."] },
+    { match: /\b(backup|restore|duplicate|duplikat|clear management|database|pangkalan data)\b/i, label: 'Database tools', roles: ['WEBMASTER'], page: 'database', action: 'Open Database Management', en: ["Open **Database Management**.","Choose the required tool: Backup, Duplicate Detector or Clear Management.","Review the records and confirmation before proceeding."], ms: ["Buka **Database Management**.","Pilih fungsi diperlukan: Backup, Duplicate Detector atau Clear Management.","Semak rekod dan pengesahan sebelum meneruskan."] },
+    { match: /\b(audit|history|sejarah|log)\b/i, label: 'Audit Log', roles: ['ADMIN','WEBMASTER'], page: 'audit', action: 'Open Audit Log', en: ["Open **Audit Log**.","Review the recorded system actions.","Expand **Technical details** for the original information."], ms: ["Buka **Audit Log**.","Semak aktiviti sistem yang direkodkan.","Tekan **Technical details** untuk melihat butiran asal."] },
     { match: /\b(nearest|available|availability|kosong|terdekat|vacant)\b/i, label: 'Find available slot', action: 'Find nearest slot', run: () => { go('schedule'); const button = document.getElementById('nearestAvailableBtn'); if (button) button.click(); }, en: ["Open **OT Schedule**.","Select **Nearest Available Slot**.","Review the available date and slot."], ms: ["Buka **OT Schedule**.","Tekan **Nearest Available Slot**.","Semak tarikh dan slot kosong."] },
     { match: /\b(book(?:ing)?|tempah|submit|request baru|new case|daftar kes)\b/i, label: 'Book OT', page: 'submit', action: 'Open Submit Request', en: ["Open **Submit Request**.","Enter patient details.","Select **Confirm and Choose Slot**.","Choose an available date and slot.","Review and submit."], ms: ["Buka **Submit Request**.","Isi maklumat pesakit.","Tekan **Confirm and Choose Slot**.","Pilih tarikh dan slot kosong.","Semak dan hantar."] },
     { match: /\b(patient|pesakit|mrn|as no|cari pt|find pt)\b/i, label: 'Find patient', action: 'Open Quick Patient Search', run: () => openQuickPatientSearch(), en: ["Open **Quick Patient Search**.","Enter the name, MRN or IC and select **Search**.","Select **View OT** to see the assigned slot."], ms: ["Buka **Quick Patient Search**.","Masukkan nama, MRN atau IC dan tekan **Search**.","Tekan **View OT** untuk lihat slot yang ditetapkan."] },
@@ -47,8 +54,32 @@
     'Reschedule OT': 'Tukar tarikh OT', 'Postpone OT': 'Tangguh OT', 'Fast Track OT': 'Percepat OT', 'Reassign Slot': 'Susun slot OT',
     'Postponed Management': 'Sejarah penangguhan', 'Manage requests': 'Urus permintaan',
     'Cancel management': 'Urus pembatalan', 'Account and PIN help': 'Bantuan akaun dan PIN',
-    'Database tools': 'Pengurusan database', 'Audit Log': 'Log audit', 'OT Schedule': 'Jadual OT'
+    'Database tools': 'Pengurusan database', 'Audit Log': 'Log audit', 'OT Schedule': 'Jadual OT',
+    'My Requests': 'Permintaan saya', 'Clear Management': 'Clear Management', 'Undo Done': 'Batal status Done',
+    'Request cancellation': 'Mohon pembatalan', 'My PIN': 'PIN saya', 'User Management': 'Urus pengguna',
+    'Mark as Done': 'Tanda selesai', 'OT Hold': 'OT Hold', 'Correct OT Date': 'Betulkan tarikh OT'
   };
+  const staffMove = {
+    page: 'requests', action: 'Open My Requests',
+    en: ['Find your booking in **My Requests**.', 'Select **Request Move**.', 'Choose a new date and enter the reason.', 'Submit the request. Your original booking stays until Admin or Webmaster approves a new slot.'],
+    ms: ['Cari tempahan anda dalam **My Requests**.', 'Tekan **Request Move**.', 'Pilih tarikh baharu dan isi sebab.', 'Hantar permintaan. Tempahan asal kekal sehingga Admin atau Webmaster meluluskan slot baharu.']
+  };
+  const staffGuides = {
+    'Find available slot': {en:['Open **OT Schedule**.', 'Select **Nearest Available Slot**.', 'Review the available Main slot.'], ms:['Buka **OT Schedule**.', 'Tekan **Nearest Available Slot**.', 'Semak slot Main yang kosong.']},
+    'Reschedule OT': staffMove,
+    'Postpone OT': {...staffMove, en: [...staffMove.en.slice(0,2), 'Choose a later date and enter the reason.', staffMove.en[3]], ms: [...staffMove.ms.slice(0,2), 'Pilih tarikh kemudian dan isi sebab.', staffMove.ms[3]]},
+    'Fast Track OT': {...staffMove, en: [...staffMove.en.slice(0,2), 'Choose an earlier date and enter the reason.', staffMove.en[3]], ms: [...staffMove.ms.slice(0,2), 'Pilih tarikh lebih awal dan isi sebab.', staffMove.ms[3]]},
+    'Book OT': {
+      en: ['Open **Submit Request** and enter patient details.', 'Select **Confirm and Choose Slot**.', 'Choose an available Main slot. If Main slots are full but a Special slot is available, use **Request OT Date** when offered.', 'Submit and wait for Admin or Webmaster approval.'],
+      ms: ['Buka **Submit Request** dan isi maklumat pesakit.', 'Tekan **Confirm and Choose Slot**.', 'Pilih slot Main yang kosong. Jika Main penuh tetapi Special masih kosong, gunakan **Request OT Date** apabila tersedia.', 'Hantar dan tunggu kelulusan Admin atau Webmaster.']
+    },
+    'Cancel management': {label:'Request cancellation', page:'requests', action:'Open My Requests', en:['Find the case in **My Requests**.', 'Select **Request Cancel** and enter the reason.', 'Submit the request. The slot stays booked until Admin or Webmaster approves cancellation.'], ms:['Cari kes dalam **My Requests**.', 'Tekan **Request Cancel** dan isi sebab.', 'Hantar permintaan. Slot kekal ditempah sehingga Admin atau Webmaster meluluskan pembatalan.']},
+    'Account and PIN help': {label:'My PIN', page:'account', action:'Open Account Settings', en:['To change a known PIN, open **Account Settings** and select **Change PIN**.', 'If you forgot your PIN, select **Forgot PIN?** on the sign-in page.', 'Submit the reset request and obtain the one-time code from Admin or Webmaster after approval.', 'Select **I Have a Reset Code** and set a new six-digit PIN.'], ms:['Untuk tukar PIN, buka **Account Settings** dan tekan **Change PIN**.', 'Jika terlupa PIN, tekan **Forgot PIN?** di halaman log masuk.', 'Mohon reset dan dapatkan kod sekali guna daripada Admin atau Webmaster selepas kelulusan.', 'Tekan **I Have a Reset Code** dan tetapkan PIN baharu enam angka.']}
+  };
+  function topicForRole(topic) {
+    if (!topic || (topic.roles && !topic.roles.includes(user?.role))) return null;
+    return user?.role === 'STAFF' && staffGuides[topic.label] ? {...topic,...staffGuides[topic.label]} : topic;
+  }
   function showShortcuts(show) {
     shortcuts.hidden = !language || !show;
     intro.hidden = !language || !show;
@@ -61,7 +92,8 @@
     languageButton.hidden = !value;
     languageButton.textContent = malay ? 'BM' : 'EN';
     languageButton.setAttribute('aria-label', malay ? 'Tukar bahasa' : 'Change language');
-    subtitle.textContent = malay ? 'Webmaster · Panduan sistem' : 'Webmaster · System guide';
+    const roleName = {STAFF: 'Staff', ADMIN: 'Admin', WEBMASTER: 'Webmaster'}[user?.role] || '';
+    subtitle.textContent = `${roleName} · ${malay ? 'Panduan sistem' : 'System guide'}`;
     panel.lang = value || 'en';
     form.hidden = !value;
     input.placeholder = malay ? 'Macam mana nak booking OT?' : 'How to book OT?';
@@ -70,7 +102,9 @@
     intro.textContent = malay ? 'Tanya tentang ORL OMS atau pilih pintasan.' : 'Ask about ORL OMS or choose a shortcut.';
     more.textContent = malay ? 'Lihat pintasan' : 'Show shortcuts';
     for (const button of shortcuts.querySelectorAll('button')) {
-      button.textContent = malay ? shortcutNames[button.dataset.topic] : button.dataset.topic;
+      const topic = topicForRole(topics.find(item => item.label === button.dataset.topic));
+      button.hidden = !topic;
+      if (topic) button.textContent = malay ? shortcutNames[topic.label] : topic.label;
     }
     answer.textContent = '';
     input.value = '';
@@ -79,10 +113,11 @@
   }
   more.onclick = () => showShortcuts(true);
   let session = null;
+  let sessionRole = null;
   let signingOut = false;
 
   function allowed() {
-    return !signingOut && !!token && user?.role === 'WEBMASTER' && !user.must_change_password && !app.hidden && !window.orlMaintenance?.blocked();
+    return !signingOut && !!token && ['STAFF','ADMIN','WEBMASTER'].includes(user?.role) && !user.must_change_password && !app.hidden && !window.orlMaintenance?.blocked();
   }
   function close() {
     panel.hidden = true;
@@ -96,14 +131,16 @@
   }
   function sync() {
     const active = allowed();
-    if (!active || session !== token) { reset(); selectLanguage(null); }
+    if (!active || session !== token || sessionRole !== user.role) { reset(); selectLanguage(null); }
     session = active ? token : null;
+    sessionRole = active ? user.role : null;
     root.hidden = !active || !document.getElementById('modal').hidden;
     if (root.hidden) close();
   }
-  function respond(topic) {
+  function respond(original) {
     if (!allowed()) return sync();
     if (!language) return;
+    const topic = topicForRole(original);
     const malay = language === 'ms';
     answer.textContent = '';
     if (topic) {
@@ -127,7 +164,7 @@
       answer.append(heading, list);
     } else {
       const message = document.createElement('p');
-      message.textContent = malay ? 'Saya boleh bantu dengan fungsi ORL OMS. Cuba tanya tentang booking, carian pesakit, slot kosong atau OT List, atau tekan Lihat pintasan.' : 'I can help with ORL OMS features. Ask about booking, patient search, available slots or OT List, or select Show shortcuts.';
+      message.textContent = original ? (malay ? 'Fungsi ini memerlukan akses role lain. Sila hubungi Admin atau Webmaster.' : 'This feature requires a different role. Please contact Admin or Webmaster.') : malay ? 'Saya boleh bantu dengan fungsi ORL OMS. Cuba tanya tentang booking, carian pesakit, slot kosong atau tekan Lihat pintasan.' : 'I can help with ORL OMS features. Ask about booking, patient search, available slots or select Show shortcuts.';
       answer.append(message);
     }
     showShortcuts(false);
@@ -136,15 +173,16 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = (malay ? topic.action.replace(/^Open /, 'Buka ').replace(/^Find nearest slot$/, 'Cari slot terdekat') : topic.action) + ' →';
+    const responseRole = user.role;
     button.addEventListener('click', () => {
-      if (!allowed() || !document.getElementById('modal').hidden) return sync();
+      if (!allowed() || user.role !== responseRole || !topicForRole(original) || !document.getElementById('modal').hidden) return sync();
       reset();
       if (topic.run) topic.run();
       else go(topic.page);
     });
     answer.append(button);
   }
-  const shortcutLabels = ['Book OT', 'Find patient', 'Find available slot', 'Print OT List', 'Reschedule OT', 'Postpone OT', 'Fast Track OT', 'Reassign Slot', 'Postponed Management', 'Manage requests'];
+  const shortcutLabels = ['Book OT', 'Find patient', 'Find available slot', 'My Requests', 'Print OT List', 'Reschedule OT', 'Postpone OT', 'Fast Track OT', 'Reassign Slot', 'Postponed Management', 'Manage requests', 'Cancel management', 'OT Hold', 'Mark as Done', 'Correct OT Date', 'Account and PIN help', 'User Management', 'Audit Log', 'Database tools', 'Clear Management', 'Undo Done'];
   for (const label of shortcutLabels) {
     const topic = topics.find(item => item.label === label);
     const button = document.createElement('button');

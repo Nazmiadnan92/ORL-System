@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-test('Webmaster assistant provides local guidance and existing search shortcuts', async () => {
+test('Assistant provides role-specific guidance and existing search shortcuts', async () => {
   const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   try {
@@ -25,8 +25,25 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     assert.equal(await launcher.isHidden(),true);
     for(const role of ['STAFF','ADMIN','WEBMASTER']) {
       await page.evaluate(role=>{token='synthetic';user={role};$('#app').hidden=false;$('#login').hidden=true;$('#role').textContent=role;},role);
-      await page.waitForFunction(role=>document.getElementById('orlAssistant').hidden===(role!=='WEBMASTER'),role);
-      assert.equal(await launcher.isVisible(),role==='WEBMASTER');
+      await launcher.waitFor();
+      assert.equal(await launcher.isVisible(),true);
+      if(role!=='WEBMASTER'){
+        await launcher.click();
+        const panel=page.locator('#assistantPanel');
+        await panel.getByRole('button',{name:'English',exact:true}).click();
+        assert.match(await panel.locator('.assistant-subtitle').innerText(),new RegExp(role,'i'));
+        assert.equal(await panel.getByRole('button',{name:'Database tools',exact:true}).count(),0);
+        assert.equal(await panel.getByRole('button',{name:'Undo Done',exact:true}).count(),0);
+        assert.equal(await panel.getByRole('button',{name:'Print OT List',exact:true}).count(),role==='ADMIN'?1:0);
+        await panel.getByRole('button',{name:'Postpone OT',exact:true}).click();
+        assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Request Move[\s\S]*original booking stays/:/Move Later \(Postpone\)/);
+        const query=panel.getByRole('textbox',{name:'Ask ORL Assistant'});
+        for(const question of ['database','undo done','clear management',...(role==='STAFF'?['request management','print OT list','reassign slot','user management']:[])]){
+          await query.fill(question);await query.press('Enter');
+          assert.match(await panel.locator('.assistant-answer').innerText(),/requires a different role/);
+          assert.equal(await panel.locator('.assistant-answer button').count(),0);
+        }
+      }
     }
     await launcher.click();
     const panel=page.locator('#assistantPanel');
@@ -89,7 +106,8 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     assert.match(await panel.locator('.assistant-answer').innerText(),/I can help/);
     assert.equal(await panel.locator('img').count(),0);
     await page.evaluate(()=>{user={role:'ADMIN'};$('#role').textContent='ADMIN';});
-    await launcher.waitFor({state:'hidden'});
+    await panel.waitFor({state:'hidden'});
+    assert.equal(await launcher.isVisible(),true);
     assert.equal(await panel.locator('.assistant-answer').innerText(),'');
   } finally { await browser.close(); }
 });
