@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Kept OT slot quick previews within the mobile schedule card, with one tap-open preview at a time and wrapping for long clinical text.
+
 - Fixed Management mobile card View Details footers overlapping right-side actions; footers now span the card below all content.
 
 - Moved postpone count and History to the top-right of Postponed Management mobile cards. Fixed right-side actions on Holiday and User Management when the action column header is blank.

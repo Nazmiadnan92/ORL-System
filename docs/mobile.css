@@ -76,6 +76,18 @@
 
 @media (max-width:800px){body[data-theme] .brand{background:var(--nav-start)}}
 
+@media (max-width:800px){
+  .collapsed-slots{position:relative}
+  .collapsed-slots .collapsed-slot.has-preview{position:static}
+  .collapsed-slots .collapsed-slot.has-preview .slot-preview-card{
+    position:absolute;top:100%;bottom:auto;left:13px;right:13px;width:auto;max-width:440px;margin:0 auto;
+    max-height:50vh;overflow-y:auto;overflow-wrap:anywhere;white-space:normal;
+  }
+  .collapsed-slots .slot-preview-card::after{display:none}
+  .collapsed-slot.has-preview:hover .slot-preview-card,.collapsed-slot.has-preview:focus .slot-preview-card{display:none}
+  .collapsed-slot.has-preview.preview-open .slot-preview-card{display:block}
+}
+
 /* Keep compact screens usable when a data table is wider than the viewport. */
 @media (max-width:800px){
   .table-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid var(--line);background:white;border-radius:10px}

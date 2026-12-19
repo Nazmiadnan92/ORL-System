@@ -40,7 +40,7 @@ test('Staff views Special slots, patients and availability without Special reque
    return end<0?rest:rest.slice(0,end);
   };
   for(const name of ['status','canPickSlot','directRequestAllowed','canRequestOtDate','canCancelScheduledCase','requestSlot','monthAvailability','sessionAvailability',
-   'malaysiaToday','specialDayAvailability','renderSpecialDays','slotPreview','collapsedSlot','slotCard','scheduleCard','toggleOT'])await page.addScriptTag({content:extract(name)});
+   'malaysiaToday','specialDayAvailability','renderSpecialDays','slotPreview','toggleSlotPreview','collapsedSlot','slotCard','scheduleCard','toggleOT'])await page.addScriptTag({content:extract(name)});
   const draw=()=>page.evaluate(()=>{
    $('#monthSummary').innerHTML=monthAvailability({main_available:1,special_available:2});
    $('#specialDays').innerHTML=renderSpecialDays([{date:day.ot_date,title:day.special_title,day_name:day.day_name,status:'ACTIVE',main_available:1,main_total:1,main_closed:0,special_available:2,special_total:6,special_closed:1}]);
@@ -80,5 +80,24 @@ test('Staff views Special slots, patients and availability without Special reque
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.collapsed-slot.special-slot').count(),6);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.evaluate(()=>{
+   const patient=day.slots.find(slot=>slot.request_id);
+   day.slots=Array.from({length:12},(_,index)=>({...patient,id:'preview-'+index,type:index<10?'MAIN':'SPECIAL',number:index<10?index+1:index-9,status:'CONFIRMED',request_status:'SCHEDULED',diagnosis:'SYNTHETIC '+ 'LONGWORD'.repeat(30)}));
+  });
+  await draw();
+  for(const width of [320,390,740]){
+   await page.setViewportSize({width,height:844});
+   const slots=page.locator('.collapsed-slot.has-preview');
+   for(let index=0;index<await slots.count();index++){
+    await slots.nth(index).click();
+    const card=slots.nth(index).locator('.slot-preview-card');
+    assert.equal(await card.isVisible(),true);
+    const bounds=await card.evaluate(el=>{const rect=el.getBoundingClientRect();return {left:rect.left,right:rect.right,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,documentWidth:document.documentElement.scrollWidth,viewport:innerWidth}});
+    assert.ok(bounds.left>=0&&bounds.right<=bounds.viewport+1&&bounds.scrollWidth<=bounds.clientWidth+1&&bounds.documentWidth<=bounds.viewport+1,`Slot preview ${index+1} at ${width}px: ${JSON.stringify(bounds)}`);
+    assert.equal(await page.locator('.slot-preview-card:visible').count(),1);
+   }
+   await page.locator('.session-summary').click();
+   assert.equal(await page.locator('.slot-preview-card:visible').count(),0);
+  }
  }finally{await browser.close()}
 });
