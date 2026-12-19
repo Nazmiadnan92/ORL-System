@@ -84,6 +84,14 @@ test('User Management cards and PIN reset actions fit narrow phone screens',asyn
     assert.equal(await page.locator('.user-role-section table').first().evaluate(el=>getComputedStyle(el).minWidth),'0px');
     assert.equal(await page.locator('td[data-label="Username"]').count(),3);
     assert.equal(await page.getByRole('button',{name:'Delete'}).count(),role==='WEBMASTER'?2:0);
+    if(role==='WEBMASTER'&&width>=360){
+     const valid=await page.locator('.user-role-section tbody tr:has(.user-account-actions button ~ button)').evaluateAll(rows=>rows.every(row=>{
+      const [edit,del]=[...row.querySelectorAll('.user-account-actions button')].map(button=>button.getBoundingClientRect());
+      const card=row.getBoundingClientRect();
+      return edit.left>card.left+card.width/2&&Math.abs(edit.left-del.left)<1&&Math.abs(edit.width-del.width)<1&&del.top>=edit.bottom;
+     }));
+     assert.equal(valid,true,`User actions at ${width}px`);
+    }
    }
    await page.getByRole('button',{name:'Edit',exact:true}).last().click();
    assert.equal(await page.evaluate(()=>edited),'staff');

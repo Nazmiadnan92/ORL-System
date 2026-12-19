@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-19
 
+- Aligned multiple Management pocket-card actions in a uniform right-side vertical column, with a two-column fallback below the details on very narrow mobile screens.
+
 - Converted all Assistant guides to bilingual numbered flows with highlighted control names and direct navigation buttons.
 
 - Added a first-open language selection and a language switch for the Assistant. Shortcut labels, typed answers and interface controls follow the selected language.

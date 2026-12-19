@@ -122,3 +122,35 @@
   .booking-moves article,.duplicate-group,.db-panel{min-width:0;overflow-wrap:anywhere}
   .db-panel button,.booking-moves button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Keep related actions together on management cards. */
+@media (max-width:800px){
+  #content .mobile-records td[data-label="Actions"]:has(button ~ button),
+  .mobile-records td[data-label="Actions"] .actions:has(button ~ button),
+  .user-account-actions:has(button ~ button){display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .mobile-records td[data-label="Actions"]:has(button ~ button) button,
+  .user-account-actions:has(button ~ button) button{width:100%;min-width:0;max-width:100%;white-space:normal}
+}
+@media (min-width:360px) and (max-width:800px){
+  #content .mobile-records tbody tr:has(> td[data-label="Actions"] button ~ button),
+  #content .user-role-section tbody tr:has(> td[data-label="Actions"] button ~ button){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,34%);gap:8px 12px;align-items:start;
+  }
+  #content .mobile-records tbody tr:has(> td[data-label="Actions"] button ~ button) > td{grid-column:1;min-width:0}
+  #content .mobile-records tbody tr:has(> td[data-label="Actions"] button ~ button) > :is(td[data-label="Patient"],td[data-label="Patient / MRN"],td[data-label="Title"],.mobile-card-extra,.mobile-card-toggle){grid-column:1/-1}
+  #content .mobile-records tbody tr:has(> td[data-label="Actions"] button ~ button) > td[data-label="Title"]{order:-10}
+  #content .mobile-records tbody tr:has(> td[data-label="Actions"] button ~ button) > td[data-label="Actions"]{grid-column:2;grid-row:2/span 4;align-self:start}
+  #content #otHoldRows.mobile-records tbody tr:has(> td[data-label="Actions"] button ~ button) > td[data-label="Actions"],
+  #content .mobile-records tbody tr:has(> td[data-label="Title"]):has(> td[data-label="Actions"] button ~ button) > td[data-label="Actions"]{grid-row:2/span 2}
+  #content .user-role-section tbody tr:has(> td[data-label="Actions"] button ~ button){padding:10px}
+  #content .user-role-section tbody tr:has(> td[data-label="Actions"] button ~ button) > td{display:block;grid-column:1;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+  #content .user-role-section tbody tr:has(> td[data-label="Actions"] button ~ button) > td[data-label="Name"]{grid-column:1/-1}
+  #content .user-role-section tbody tr:has(> td[data-label="Actions"] button ~ button) > td[data-label="Actions"]{grid-column:2;grid-row:2/span 2;align-self:start}
+  #content .user-role-section tbody tr:has(> td[data-label="Actions"] button ~ button) > :is(td[data-label="Name"],td[data-label="Actions"])::before{display:none}
+}
+@media (max-width:359px){
+  #content .mobile-records td[data-label="Actions"]:has(button ~ button),
+  .mobile-records td[data-label="Actions"] .actions:has(button ~ button),
+  .user-account-actions:has(button ~ button){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #content .mobile-records td[data-label="Actions"]:has(> .actions){display:block}
+}

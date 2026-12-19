@@ -51,6 +51,19 @@ test('Management lists render readable mobile cards with reachable actions and r
           return rect.left>=-1&&rect.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1?[]:[{tag:node.tagName,label:node.dataset.label||node.className,left:rect.left,right:rect.right,scroll:node.scrollWidth,client:node.clientWidth}];
         }));
         assert.deepEqual(overflow,[],`${label} at ${width}px`);
+        if(width>=360){
+          const misaligned=await page.locator(root).evaluate(el=>[...el.querySelectorAll('.mobile-records tbody tr')].flatMap(row=>{
+            const actions=row.querySelector('td[data-label="Actions"]');
+            const buttons=[...(actions?.querySelectorAll('button')||[])];
+            if(buttons.length<2)return [];
+            const bounds=buttons.map(button=>button.getBoundingClientRect());
+            const card=row.getBoundingClientRect();
+            const aligned=bounds.every((box,index)=>Math.abs(box.left-bounds[0].left)<1&&Math.abs(box.width-bounds[0].width)<1&&(!index||box.top>=bounds[index-1].bottom));
+            const right=bounds[0].left>card.left+card.width/2;
+            return aligned&&right?[]:[{label:row.innerText.slice(0,60),aligned,right}];
+          }));
+          assert.deepEqual(misaligned,[],`${label} right-side actions at ${width}px`);
+        }
         const table=page.locator(`${root} .mobile-records table`).first();
         if(await table.count()){
           assert.equal(await table.locator('thead').isHidden(),true);
