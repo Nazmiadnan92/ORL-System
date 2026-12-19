@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-19
+
+- Added a lightweight Webmaster-only ORL Assistant with English and Malay system guidance, menu shortcuts, and access to existing patient and nearest-slot search. It runs in the browser without a model or external AI service.
+
 ## 2026-12-18
 
 - Removed shadowed legacy function declarations, retaining the active scheduling, request and editing flows. Consolidated popup and toast behaviour, explicitly retained the masked DOCX compatibility fallback, and connected special OT titles to the reviewed schedule-control context.

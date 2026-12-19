@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {dirname,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+test('Webmaster assistant provides local guidance and existing search shortcuts', async () => {
+  const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
+  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+  try {
+    const page=await browser.newPage({viewport:{width:320,height:700}});
+    const origin='https://assistant-ui.invalid';
+    await page.route('**/*',async route=>{
+      const url=new URL(route.request().url()),name=url.pathname.slice(1)||'index.html';
+      if(url.origin!==origin)return route.abort();
+      if(name==='config.js')return route.fulfill({contentType:'text/javascript',body:'window.ORL_CONFIG={supabaseUrl:location.origin,supabaseAnonKey:"synthetic"}'});
+      if(name==='rest/v1/rpc/orl_maintenance_status')return route.fulfill({json:{enabled:false,message:'',revision:1,expected_end:null}});
+      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.png)$/.test(name))return route.abort();
+      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png'}[name.split('.').at(-1)];
+      return route.fulfill({contentType:type,body:await readFile(new URL('../../docs/'+name,import.meta.url))});
+    });
+    await page.goto(origin+'/');
+    await page.waitForFunction(()=>window.orlMaintenance?.state()?.enabled===false);
+    const launcher=page.getByRole('button',{name:'ORL Assistant'});
+    assert.equal(await launcher.isHidden(),true);
+    for(const role of ['STAFF','ADMIN','WEBMASTER']) {
+      await page.evaluate(role=>{token='synthetic';user={role};$('#app').hidden=false;$('#login').hidden=true;$('#role').textContent=role;},role);
+      await page.waitForFunction(role=>document.getElementById('orlAssistant').hidden===(role!=='WEBMASTER'),role);
+      assert.equal(await launcher.isVisible(),role==='WEBMASTER');
+    }
+    await launcher.click();
+    const panel=page.locator('#assistantPanel');
+    assert.equal(await panel.isVisible(),true);
+    const bounds=await panel.boundingBox();
+    assert.ok(bounds.x>=0&&bounds.x+bounds.width<=320&&bounds.y>=0&&bounds.y+bounds.height<=700);
+    const ask=page.getByRole('textbox',{name:'Ask ORL Assistant'});
+    await ask.fill('Macam mana nak booking OT?');
+    await panel.getByRole('button',{name:'Ask',exact:true}).click();
+    assert.match(await panel.locator('.assistant-answer').innerText(),/Buka Submit Request/);
+    await panel.getByRole('button',{name:'Open Submit Request'}).click();
+    assert.equal(await page.locator('#requestForm').isVisible(),true);
+    await launcher.click();
+    await panel.getByRole('button',{name:'Find patient',exact:true}).click();
+    await panel.getByRole('button',{name:'Open Quick Patient Search'}).click();
+    assert.equal(await page.locator('#quickPatientSearch').isVisible(),true);
+    assert.equal(await launcher.isHidden(),true);
+    await page.evaluate(()=>closeModal());
+    await launcher.waitFor();
+    await launcher.click();
+    await ask.fill('<img src=x onerror=alert(1)>');
+    await panel.getByRole('button',{name:'Ask',exact:true}).click();
+    assert.match(await panel.locator('.assistant-answer').innerText(),/I can help/);
+    assert.equal(await panel.locator('img').count(),0);
+    await page.evaluate(()=>{user={role:'ADMIN'};$('#role').textContent='ADMIN';});
+    await launcher.waitFor({state:'hidden'});
+    assert.equal(await panel.locator('.assistant-answer').innerText(),'');
+  } finally { await browser.close(); }
+});

@@ -1,0 +1,19 @@
+#orlAssistant { position: fixed; right: 18px; bottom: 18px; z-index: 7; color: var(--ink); font-size: 14px; }
+#orlAssistant button { font: inherit; cursor: pointer; }
+#orlAssistant .assistant-launch { float: right; background: var(--navy); color: #fff; border: 0; border-radius: 24px; padding: 11px 17px; font-weight: 700; box-shadow: 0 3px 12px #0003; }
+#orlAssistant .assistant-launch span { margin-right: 4px; }
+#assistantPanel { position: absolute; bottom: 56px; right: 0; width: 350px; max-width: calc(100vw - 28px); max-height: calc(100vh - 100px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px #0003; overflow: hidden; }
+#assistantPanel .assistant-heading { padding: 14px; display: flex; align-items: center; justify-content: space-between; background: var(--navy); color: #fff; }
+#assistantPanel .assistant-heading small { display: block; font-size: 12px; }
+#assistantPanel .assistant-close { border: 1px solid #ffffff75; border-radius: 7px; background: transparent; color: inherit; font-size: 22px; line-height: 1; padding: 5px 10px; }
+#assistantPanel .assistant-body { padding: 14px; overflow-y: auto; min-height: 0; }
+#assistantPanel p { margin: 0 0 12px; line-height: 1.5; }
+#assistantPanel .assistant-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
+#assistantPanel .assistant-shortcuts button, #assistantPanel .assistant-answer button { background: var(--pale); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 7px 9px; text-align: left; }
+#assistantPanel .assistant-answer:not(:empty) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#assistantPanel .assistant-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+#assistantPanel input { min-width: 0; flex: 1; width: 100%; font-size: 16px; }
+#assistantPanel .assistant-form button { background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; }
+body.menu-open #orlAssistant { display: none; }
+@media (max-width: 600px) { #orlAssistant { right: 12px; bottom: 14px; } #assistantPanel { max-height: calc(100vh - 100px); } }
+@media print { #orlAssistant { display: none !important; } }
