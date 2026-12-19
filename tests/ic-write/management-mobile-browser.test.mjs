@@ -53,7 +53,7 @@ test('Management lists render readable mobile cards with reachable actions and r
         assert.deepEqual(overflow,[],`${label} at ${width}px`);
         if(width>=360){
           const misaligned=await page.locator(root).evaluate(el=>[...el.querySelectorAll('.mobile-records tbody tr')].flatMap(row=>{
-            const actions=row.querySelector('td[data-label="Actions"]');
+            const actions=row.querySelector('td[data-label="Actions"],td[data-label=""]:has(button ~ button)');
             const buttons=[...(actions?.querySelectorAll('button')||[])];
             if(buttons.length<2)return [];
             const bounds=buttons.map(button=>button.getBoundingClientRect());
@@ -80,6 +80,15 @@ test('Management lists render readable mobile cards with reachable actions and r
     assert.equal(await page.locator('#requestRows tbody tr').first().evaluate(el=>getComputedStyle(el).display),'table-row');
     await page.evaluate(()=>go('postponed'));await page.getByRole('button',{name:'History',exact:true}).waitFor();
     await assertCards('Postponed Management');
+    for(const width of [320,390,740]){
+      await page.setViewportSize({width,height:844});
+      const placement=await page.locator('#postponedRows tbody tr').first().evaluate(row=>{
+        const rect=label=>row.querySelector(`td[data-label="${label}"]`).getBoundingClientRect();
+        const name=rect('Patient'),count=rect('Times Postponed'),history=row.querySelector('td:nth-last-child(2)').getBoundingClientRect(),procedure=rect('Procedure');
+        return count.left>=name.right&&Math.abs(count.top-name.top)<1&&Math.abs(history.left-count.left)<1&&history.top>=count.bottom&&procedure.top>=Math.max(name.bottom,history.bottom);
+      });
+      assert.equal(placement,true,`Postpone count and History beside patient at ${width}px`);
+    }
     await page.setViewportSize({width:390,height:844});
     const pocket=page.locator('#postponedRows tbody tr').first();
     const collapsedHeight=await pocket.evaluate(el=>el.getBoundingClientRect().height);

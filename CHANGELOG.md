@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-20
+
+- Moved postpone count and History to the top-right of Postponed Management mobile cards. Fixed right-side actions on Holiday and User Management when the action column header is blank.
+
 ## 2026-12-19
 
 - Aligned multiple Management pocket-card actions in a uniform right-side vertical column, with a two-column fallback below the details on very narrow mobile screens.
