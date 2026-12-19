@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Added a dedicated bilingual Request OT Date Assistant guide covering Staff date-only requests and Admin/Webmaster slot assignment.
+
 - Fixed the Staff Request OT Date button label contrast in all five themes when Main slots are full and Special slots remain available.
 
 - Clarified My Requests guidance as personal booking record viewing and separated cancellation actions in OT Schedule from cancellation history in Cancel Management.
