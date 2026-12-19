@@ -34,7 +34,7 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
         assert.match(await panel.locator('.assistant-subtitle').innerText(),new RegExp(role,'i'));
         assert.equal(await panel.getByRole('button',{name:'Database tools',exact:true}).count(),0);
         assert.equal(await panel.getByRole('button',{name:'Undo Done',exact:true}).count(),0);
-        assert.equal(await panel.getByRole('button',{name:'Print OT List',exact:true}).count(),role==='ADMIN'?1:0);
+        assert.equal(await panel.getByRole('button',{name:'Print OT List',exact:true}).count(),role==='ADMIN'?1:0,await panel.locator('.assistant-shortcuts').evaluate(el=>JSON.stringify({hidden:el.hidden,buttons:[...el.querySelectorAll('button')].map(b=>[b.textContent,b.hidden])})));
         await panel.getByRole('button',{name:'Postpone OT',exact:true}).click();
         assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Change OT Date[\s\S]*Move Later \(Postpone\)[\s\S]*Main slot[\s\S]*approval/:/Move Later \(Postpone\)/);
         const query=panel.getByRole('textbox',{name:'Ask ORL Assistant'});
@@ -46,6 +46,15 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
             assert.equal(await panel.getByRole('button',{name:'Open OT Schedule'}).isVisible(),true);
             assert.doesNotMatch(reply,/My Requests/);
           }
+          for(const [question,expected] of [['postpone my request',/Move Later \(Postpone\)/],['edit patient in my requests',/View OT[\s\S]*Edit/],['cancel my request',/Request Cancel/],['book from OT Schedule',/Request OT Slot/]]){
+            await query.fill(question);await query.press('Enter');
+            assert.match(await panel.locator('.assistant-answer').innerText(),expected);
+            assert.equal(await panel.getByRole('button',{name:'Open OT Schedule'}).isVisible(),true);
+          }
+          await query.fill('request status');await query.press('Enter');
+          assert.equal(await panel.getByRole('button',{name:'Open Quick Patient Search'}).isVisible(),true);
+          await query.fill('my requests');await query.press('Enter');
+          assert.match(await panel.locator('.assistant-answer').innerText(),/bookings you created/);
           await panel.getByRole('button',{name:'Change language'}).click();
           await panel.getByRole('button',{name:'Bahasa Melayu',exact:true}).click();
           await panel.getByRole('button',{name:'Tukar tarikh OT',exact:true}).click();

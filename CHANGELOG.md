@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Prioritized actual Staff patient actions over My Requests keyword matches and added direct OT Schedule booking, edit and patient status guidance. My Requests is reserved for tracking personal bookings.
+
 - Corrected Staff Assistant guidance for reschedule, postpone, Fast Track and cancellation to use OT Schedule, including cases booked by other Staff and the required approval process.
 
 - Enabled the bilingual ORL Assistant for Staff, Admin and Webmaster, with role-specific shortcuts, approval guidance and Webmaster-only Clear Management and Undo Done topics.
