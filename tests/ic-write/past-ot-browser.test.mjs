@@ -94,8 +94,9 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
     window.protectedIcClient=async()=>({creation:{acknowledge:async id=>formCalls.push(id)}});
   });
   await page.locator('#d-2026-10-09 button[onclick^="requestOtDate"]').click();
+  assert.equal(await page.locator('#fixtureModal h2').innerText(),'Request Slot In');
   assert.match(await page.locator('#fixtureModal').textContent(),/does not reserve a slot/);
-  await page.getByRole('button',{name:'Submit OT Date Request'}).click();
+  await page.getByRole('button',{name:'Submit Slot In Request'}).click();
   const formCalls=await page.evaluate(()=>window.formCalls);
   assert.deepEqual(formCalls.map(call=>call.name||call),['orl_create_request','fixture-created','requests']);
   assert.equal(formCalls[0].args.p_data.requested_ot_date,'2026-10-09');

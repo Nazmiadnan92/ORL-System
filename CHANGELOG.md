@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Renamed the Staff date-only booking action to Request Slot In in the schedule, form, feedback and bilingual Assistant, preserving the booking and approval workflow.
+
 - Added a dedicated bilingual Request OT Date Assistant guide covering Staff date-only requests and Admin/Webmaster slot assignment.
 
 - Fixed the Staff Request OT Date button label contrast in all five themes when Main slots are full and Special slots remain available.

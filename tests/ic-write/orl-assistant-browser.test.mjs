@@ -38,9 +38,11 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
         await panel.getByRole('button',{name:'Postpone OT',exact:true}).click();
         assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Change OT Date[\s\S]*Move Later \(Postpone\)[\s\S]*Main slot[\s\S]*approval/:/Move Later \(Postpone\)/);
         const query=panel.getByRole('textbox',{name:'Ask ORL Assistant'});
-        await query.fill('Request OT Date');await query.press('Enter');
-        assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Submit OT Date Request[\s\S]*no reserved slot/:/Assign OT Slot[\s\S]*another suitable date/);
+        await query.fill('Request Slot In');await query.press('Enter');
+        assert.match(await panel.locator('.assistant-answer').innerText(),role==='STAFF'?/Submit Slot In Request[\s\S]*no reserved slot/:/Assign OT Slot[\s\S]*another suitable date/);
         assert.equal(await panel.getByRole('button',{name:role==='STAFF'?'Open OT Schedule':'Open Request Management'}).isVisible(),true);
+        await query.fill('Request OT Date');await query.press('Enter');
+        assert.equal(await panel.locator('.assistant-answer h3').innerText(),'Request Slot In');
         if(role==='STAFF'){
           for(const [question,direction] of [['reschedule OT',/Move Later \(Postpone\)[\s\S]*Move Earlier \(Fast Track\)/],['fast track OT',/Move Earlier \(Fast Track\)/]]){
             await query.fill(question);await query.press('Enter');
@@ -62,8 +64,8 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
           assert.equal(await panel.getByRole('button',{name:'Open My Requests'}).isVisible(),true);
           await panel.getByRole('button',{name:'Change language'}).click();
           await panel.getByRole('button',{name:'Bahasa Melayu',exact:true}).click();
-          await panel.getByRole('button',{name:'Mohon tarikh OT (Request OT Date)',exact:true}).click();
-          assert.match(await panel.locator('.assistant-answer').innerText(),/slot Main penuh[\s\S]*Submit OT Date Request[\s\S]*belum menempah sebarang slot/);
+          await panel.getByRole('button',{name:'Mohon tarikh OT (Request Slot In)',exact:true}).click();
+          assert.match(await panel.locator('.assistant-answer').innerText(),/slot Main penuh[\s\S]*Submit Slot In Request[\s\S]*belum menempah sebarang slot/);
           await panel.getByRole('button',{name:'Lihat pintasan'}).click();
           await panel.getByRole('button',{name:'Tukar tarikh OT',exact:true}).click();
           assert.match(await panel.locator('.assistant-answer').innerText(),/staf lain[\s\S]*Change OT Date[\s\S]*slot Main[\s\S]*kelulusan/);

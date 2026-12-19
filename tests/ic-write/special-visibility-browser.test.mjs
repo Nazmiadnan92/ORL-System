@@ -80,9 +80,9 @@ test('Staff views Special slots, patients and availability without Special reque
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.collapsed-slot.special-slot').count(),6);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  assert.equal(await page.getByRole('button',{name:'Request OT Date',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Request Slot In',exact:true}).count(),0);
   await page.evaluate(()=>{day.slots[0].status='CLOSED'});await draw();
-  const dateRequest=page.getByRole('button',{name:'Request OT Date',exact:true});
+  const dateRequest=page.getByRole('button',{name:'Request Slot In',exact:true});
   assert.equal(await dateRequest.isVisible(),true);
   for(const theme of ['OCEAN','TAUPE','RUBY','ROSE','PURPLE']){
    await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
@@ -91,7 +91,7 @@ test('Staff views Special slots, patients and availability without Special reque
     const style=getComputedStyle(button),text=luminance(style.color),background=luminance(style.backgroundColor);
     return (Math.max(text,background)+.05)/(Math.min(text,background)+.05);
    });
-   assert.ok(contrast>=4.5,`Request OT Date label contrast for ${theme}: ${contrast}`);
+   assert.ok(contrast>=4.5,`Request Slot In label contrast for ${theme}: ${contrast}`);
   }
   await page.evaluate(()=>{user.role='ADMIN'});await draw();
   assert.equal(await dateRequest.count(),0);

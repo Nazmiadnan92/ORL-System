@@ -136,7 +136,7 @@ async function showPendingCreation(form){
           if(latest.requested_ot_date){
             await client.creation.acknowledge(latest.request_id);
             if(token!==owner)return;
-            pendingRequest=null;closeModal();go('requests');toast('Opened the saved OT date request.');
+            pendingRequest=null;closeModal();go('requests');toast('Opened the saved Slot In request.');
             return;
           }
           if(latest.status==='DRAFT'){
@@ -1087,14 +1087,14 @@ function bindRequestForm(form,target=null){
       Object.keys(data).forEach(key=>{if(typeof data[key]==='string')data[key]=data[key].trim()});normalizeClinicalFields(data);
       if(protectedIcEnabled()&&token!==formOwner)throw Error('Please sign in again and reopen the request form.');
       if(target?.dateOnly){
-        if(!protectedIcEnabled()||user?.role!=='STAFF')throw Error('The OT date request is no longer available.');
+        if(!protectedIcEnabled()||user?.role!=='STAFF')throw Error('The Slot In request is no longer available.');
         if(isPastOtDate(target.date))throw Error('Past OT dates are closed to new bookings.');
         data.requested_ot_date=target.date;
         $('#formMsg').textContent='Saving…';
         createdId=await rpc('orl_create_request',{p_session_token:formOwner,p_data:data});
         await (await protectedIcClient()).creation.acknowledge(createdId);
         if(token!==formOwner)return;
-        pendingRequest=null;closeModal();go('requests');toast('OT date requested. Awaiting slot assignment.');
+        pendingRequest=null;closeModal();go('requests');toast('Slot In requested. Awaiting slot assignment.');
         return;
       }
       if(target&&isPastOtDate(target.date))throw Error('Past OT dates are closed to new bookings.');$('#formMsg').textContent='Saving…';createdId=await rpc('orl_create_request',{p_session_token:formOwner,p_data:data});
@@ -1136,8 +1136,8 @@ function canRequestOtDate(day){
 }
 function requestOtDate(id){
   const day=(window._schedule||[]).find(item=>item.session_id===id);
-  if(!day||!canRequestOtDate(day)){toast('This OT date is no longer available for a date-only request.');return}
-  modal(`<h2>Request OT Date</h2><div class="selected-slot-context"><span>Requested date</span><strong>${esc(day.day_name)}, ${formatSystemDate(day.ot_date)}</strong><small>Admin or Webmaster will assign an available slot. This request does not reserve a slot.</small></div>${window.orlDayNotes?.render(day)||''}${requestFormMarkup('Submit OT Date Request','request-slot-form',true)}`);
+  if(!day||!canRequestOtDate(day)){toast('This OT date is no longer available for a Slot In request.');return}
+  modal(`<h2>Request Slot In</h2><div class="selected-slot-context"><span>Requested date</span><strong>${esc(day.day_name)}, ${formatSystemDate(day.ot_date)}</strong><small>Admin or Webmaster will assign an available slot. This request does not reserve a slot.</small></div>${window.orlDayNotes?.render(day)||''}${requestFormMarkup('Submit Slot In Request','request-slot-form',true)}`);
   bindRequestForm($('#requestForm'),{date:day.ot_date,dateOnly:true});
 }
 function requestSlot(slotId){
@@ -1257,7 +1257,7 @@ function collapsedSlot(sl,s){
 }
 function scheduleCard(s,hs){
   const available=s.slots.filter(x=>x.status==='AVAILABLE').length,reserved=s.slots.filter(x=>x.status==='RESERVED').length,confirmed=s.slots.filter(x=>x.status==='CONFIRMED').length,admin=user.role!=='STAFF';
-  return `<article class="session-card ${isPastOtDate(s.ot_date)?'past':''} ${s.status.toLowerCase()} ${s.special_title&&s.status==='ACTIVE'&&!s.holiday_name?'special-day':''}" id="d-${s.ot_date}"><div class="session-head"><div><div class="session-date">${esc(s.day_name)}, ${formatSystemDate(s.ot_date)} ${isPastOtDate(s.ot_date)?status('PAST')+(s.status==='ACTIVE'?'':status(s.status)):status(s.status)} ${s.special_title?`<span class="badge">🏷️ ${esc(s.special_title)}</span>`:''} ${s.holiday_name?`<em>${esc(s.holiday_name)}</em>`:''}</div><div class="admit">Admission: ${formatSystemDate(admissionDate(s.ot_date,hs))}</div>${window.orlDayNotes?.render(s)||''}<div class="session-summary">${sessionAvailability(s)}<span>${confirmed} Confirmed</span>${reserved?`<span>${reserved} Pending Approval</span>`:''}</div></div><div class="session-controls">${window.orlDayNotes?.control(s)||''}${window.orlOtListPilot?.control(s)||''}${canRequestOtDate(s)?`<button type="button" class="primary mini" onclick="requestOtDate('${esc(s.session_id)}')">Request OT Date</button>`:''}${admin?`<button class="mini" onclick="setTitle('${s.session_id}')">🏷️ Title</button>${isPastOtDate(s.ot_date)?'':s.status==='ACTIVE'?`<button class="danger mini" onclick="setSession('${s.session_id}','CANCELLED')">Cancel OT</button>`:`<button class="mini" onclick="setSession('${s.session_id}','ACTIVE')">Activate (Override)</button>`}`:''}<button class="session-toggle" onclick="toggleOT('${s.ot_date}',this)">View OT ▾</button></div></div><div class="collapsed-slots">${s.slots.map(sl=>collapsedSlot(sl,s)).join('')}</div><div class="slot-grid"><div class="slot-list-head"><span>Slot / Status</span><span>Patient / MRN / IC</span><span>Age</span><span>Phone</span><span>Diagnosis</span><span>Surgery / Procedure</span><span>Doctor / Specialist</span><span>Sub-specialty / Remark</span><span>Actions</span></div>${s.slots.map(sl=>slotCard(sl,s,admin)).join('')}</div></article>`;
+  return `<article class="session-card ${isPastOtDate(s.ot_date)?'past':''} ${s.status.toLowerCase()} ${s.special_title&&s.status==='ACTIVE'&&!s.holiday_name?'special-day':''}" id="d-${s.ot_date}"><div class="session-head"><div><div class="session-date">${esc(s.day_name)}, ${formatSystemDate(s.ot_date)} ${isPastOtDate(s.ot_date)?status('PAST')+(s.status==='ACTIVE'?'':status(s.status)):status(s.status)} ${s.special_title?`<span class="badge">🏷️ ${esc(s.special_title)}</span>`:''} ${s.holiday_name?`<em>${esc(s.holiday_name)}</em>`:''}</div><div class="admit">Admission: ${formatSystemDate(admissionDate(s.ot_date,hs))}</div>${window.orlDayNotes?.render(s)||''}<div class="session-summary">${sessionAvailability(s)}<span>${confirmed} Confirmed</span>${reserved?`<span>${reserved} Pending Approval</span>`:''}</div></div><div class="session-controls">${window.orlDayNotes?.control(s)||''}${window.orlOtListPilot?.control(s)||''}${canRequestOtDate(s)?`<button type="button" class="primary mini" onclick="requestOtDate('${esc(s.session_id)}')">Request Slot In</button>`:''}${admin?`<button class="mini" onclick="setTitle('${s.session_id}')">🏷️ Title</button>${isPastOtDate(s.ot_date)?'':s.status==='ACTIVE'?`<button class="danger mini" onclick="setSession('${s.session_id}','CANCELLED')">Cancel OT</button>`:`<button class="mini" onclick="setSession('${s.session_id}','ACTIVE')">Activate (Override)</button>`}`:''}<button class="session-toggle" onclick="toggleOT('${s.ot_date}',this)">View OT ▾</button></div></div><div class="collapsed-slots">${s.slots.map(sl=>collapsedSlot(sl,s)).join('')}</div><div class="slot-grid"><div class="slot-list-head"><span>Slot / Status</span><span>Patient / MRN / IC</span><span>Age</span><span>Phone</span><span>Diagnosis</span><span>Surgery / Procedure</span><span>Doctor / Specialist</span><span>Sub-specialty / Remark</span><span>Actions</span></div>${s.slots.map(sl=>slotCard(sl,s,admin)).join('')}</div></article>`;
 }
 function captureScheduleState(){
   const open=$$('.session-card.open').map(card=>card.id.replace(/^d-/,'')),horizontal={};
