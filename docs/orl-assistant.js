@@ -23,9 +23,9 @@
   root.hidden = true;
   root.innerHTML = `<button type="button" class="assistant-launch" aria-expanded="false" aria-controls="assistantPanel"><span aria-hidden="true">✦</span> ORL Assistant</button>
     <section id="assistantPanel" hidden aria-label="ORL Assistant">
-      <div class="assistant-heading"><div><strong>ORL Assistant</strong><small>Webmaster · System guide</small></div><button type="button" class="assistant-close" aria-label="Close assistant">×</button></div>
-      <div class="assistant-body"><div class="assistant-answer" role="status" aria-live="polite"></div><p class="assistant-intro">Ask about ORL OMS in English or Bahasa Melayu, or choose a shortcut.</p><div class="assistant-shortcuts"></div><button type="button" class="assistant-more" hidden>Show shortcuts</button></div>
-      <form class="assistant-form"><input aria-label="Ask ORL Assistant" placeholder="How to book OT?" autocomplete="off" maxlength="240" required><button type="button" class="assistant-ask">Ask</button></form>
+      <div class="assistant-heading"><div><strong>ORL Assistant</strong><small class="assistant-subtitle">Webmaster · System guide</small></div><button type="button" class="assistant-language" hidden aria-label="Change language">BM / EN</button><button type="button" class="assistant-close" aria-label="Close assistant">×</button></div>
+      <div class="assistant-body"><div class="assistant-language-picker"><p>Select your language / Pilih bahasa anda</p><button type="button" data-language="ms" lang="ms">Bahasa Melayu</button><button type="button" data-language="en" lang="en">English</button></div><div class="assistant-answer" role="status" aria-live="polite"></div><p class="assistant-intro" hidden></p><div class="assistant-shortcuts" hidden></div><button type="button" class="assistant-more" hidden></button></div>
+      <form class="assistant-form" hidden><input aria-label="Ask ORL Assistant" placeholder="How to book OT?" autocomplete="off" maxlength="240" required><button type="button" class="assistant-ask">Ask</button></form>
     </section>`;
   app.append(root);
   const launcher = root.querySelector('.assistant-launch');
@@ -37,10 +37,43 @@
   const shortcuts = root.querySelector('.assistant-shortcuts');
   const intro = root.querySelector('.assistant-intro');
   const more = root.querySelector('.assistant-more');
+  const picker = root.querySelector('.assistant-language-picker');
+  const languageButton = root.querySelector('.assistant-language');
+  const askButton = root.querySelector('.assistant-ask');
+  const subtitle = root.querySelector('.assistant-subtitle');
+  let language = null;
+  const shortcutNames = {
+    'Book OT': 'Tempah OT', 'Find patient': 'Cari pesakit', 'Find available slot': 'Cari slot kosong', 'Print OT List': 'Cetak OT List',
+    'Reschedule OT': 'Tukar tarikh OT', 'Postpone OT': 'Tangguh OT', 'Fast Track OT': 'Percepat OT', 'Reassign Slot': 'Susun slot OT',
+    'Postponed Management': 'Sejarah penangguhan', 'Manage requests': 'Urus permintaan'
+  };
   function showShortcuts(show) {
-    shortcuts.hidden = !show;
-    intro.hidden = !show;
-    more.hidden = show;
+    shortcuts.hidden = !language || !show;
+    intro.hidden = !language || !show;
+    more.hidden = !language || show;
+  }
+  function selectLanguage(value) {
+    language = value;
+    const malay = value === 'ms';
+    picker.hidden = !!value;
+    languageButton.hidden = !value;
+    languageButton.textContent = malay ? 'BM' : 'EN';
+    languageButton.setAttribute('aria-label', malay ? 'Tukar bahasa' : 'Change language');
+    subtitle.textContent = malay ? 'Webmaster · Panduan sistem' : 'Webmaster · System guide';
+    panel.lang = value || 'en';
+    form.hidden = !value;
+    input.placeholder = malay ? 'Macam mana nak booking OT?' : 'How to book OT?';
+    input.setAttribute('aria-label', malay ? 'Tanya ORL Assistant' : 'Ask ORL Assistant');
+    askButton.textContent = malay ? 'Tanya' : 'Ask';
+    intro.textContent = malay ? 'Tanya tentang ORL OMS atau pilih pintasan.' : 'Ask about ORL OMS or choose a shortcut.';
+    more.textContent = malay ? 'Lihat pintasan' : 'Show shortcuts';
+    for (const button of shortcuts.querySelectorAll('button')) {
+      button.textContent = malay ? shortcutNames[button.dataset.topic] : button.dataset.topic;
+    }
+    answer.textContent = '';
+    input.value = '';
+    showShortcuts(true);
+    body.scrollTop = 0;
   }
   more.onclick = () => showShortcuts(true);
   let session = null;
@@ -61,23 +94,25 @@
   }
   function sync() {
     const active = allowed();
-    if (!active || session !== token) reset();
+    if (!active || session !== token) { reset(); selectLanguage(null); }
     session = active ? token : null;
     root.hidden = !active || !document.getElementById('modal').hidden;
     if (root.hidden) close();
   }
-  function respond(topic, malay) {
+  function respond(topic) {
     if (!allowed()) return sync();
+    if (!language) return;
+    const malay = language === 'ms';
     answer.textContent = '';
     const message = document.createElement('p');
-    message.textContent = topic ? topic[malay ? 'ms' : 'en'] : malay ? 'Saya boleh bantu dengan fungsi ORL OMS. Cuba tanya tentang booking, carian pesakit, slot kosong atau OT List, atau tekan Show shortcuts.' : 'I can help with ORL OMS features. Ask about booking, patient search, available slots or OT List, or select Show shortcuts.';
+    message.textContent = topic ? topic[language] : malay ? 'Saya boleh bantu dengan fungsi ORL OMS. Cuba tanya tentang booking, carian pesakit, slot kosong atau OT List, atau tekan Lihat pintasan.' : 'I can help with ORL OMS features. Ask about booking, patient search, available slots or OT List, or select Show shortcuts.';
     answer.append(message);
     showShortcuts(false);
     body.scrollTop = 0;
     if (!topic) return;
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = topic.action + ' →';
+    button.textContent = (malay ? topic.action.replace(/^Open /, 'Buka ').replace(/^Find nearest slot$/, 'Cari slot terdekat') : topic.action) + ' →';
     button.addEventListener('click', () => {
       if (!allowed() || !document.getElementById('modal').hidden) return sync();
       reset();
@@ -91,10 +126,15 @@
     const topic = topics.find(item => item.label === label);
     const button = document.createElement('button');
     button.type = 'button';
+    button.dataset.topic = topic.label;
     button.textContent = topic.label;
-    button.onclick = () => respond(topic, false);
+    button.onclick = () => respond(topic);
     root.querySelector('.assistant-shortcuts').append(button);
   }
+  picker.querySelectorAll('[data-language]').forEach(button => {
+    button.onclick = () => { if (allowed()) selectLanguage(button.dataset.language); };
+  });
+  languageButton.onclick = () => { if (allowed()) selectLanguage(null); };
   launcher.onclick = () => {
     if (!allowed()) return sync();
     panel.hidden = !panel.hidden;
@@ -108,9 +148,8 @@
     if (!allowed()) return sync();
     const question = input.value.trim();
     if (!question) return;
-    const malay = /\b(cara|macam|mcm|mana|nak|nk|boleh|bagaimana|cari|pesakit|slot kosong|tarikh|tukar|batal|cetak|semak|kenapa|buat)\b/i.test(question);
     input.blur();
-    respond(topics.find(topic => topic.match.test(question)), malay);
+    respond(topics.find(topic => topic.match.test(question)));
     input.value = '';
   }
   form.onsubmit = ask;

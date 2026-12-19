@@ -33,20 +33,27 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     assert.equal(await panel.isVisible(),true);
     const bounds=await panel.boundingBox();
     assert.ok(bounds.x>=0&&bounds.x+bounds.width<=320&&bounds.y>=0&&bounds.y+bounds.height<=700);
-    const ask=page.getByRole('textbox',{name:'Ask ORL Assistant'});
-    await ask.fill('Macam mana nak booking OT?');
-    await panel.getByRole('button',{name:'Ask',exact:true}).click();
+    assert.equal(await panel.locator('.assistant-form').isHidden(),true);
+    await panel.getByRole('button',{name:'Bahasa Melayu',exact:true}).click();
+    await panel.getByRole('button',{name:'Tempah OT',exact:true}).click();
+    assert.match(await panel.locator('.assistant-answer').innerText(),/Buka Submit Request/);
+    const malayAsk=page.getByRole('textbox',{name:'Tanya ORL Assistant'});
+    await malayAsk.fill('How to book OT?');
+    await panel.getByRole('button',{name:'Tanya',exact:true}).click();
     assert.match(await panel.locator('.assistant-answer').innerText(),/Buka Submit Request/);
     await page.setViewportSize({width:320,height:390});
-    await ask.fill('Macam mana nak booking OT?');
-    await ask.press('Enter');
+    await malayAsk.fill('Macam mana nak booking OT?');
+    await malayAsk.press('Enter');
     const visibleReply=await panel.locator('.assistant-answer p').evaluate(el=>{
       const reply=el.getBoundingClientRect(),body=el.closest('.assistant-body').getBoundingClientRect();
       return reply.top>=body.top&&reply.bottom<=body.bottom+1&&reply.bottom<=innerHeight;
     });
     assert.equal(visibleReply,true,'Answer should be visible immediately on a short mobile screen');
-    assert.equal(await panel.getByRole('button',{name:'Show shortcuts'}).isVisible(),true);
+    assert.equal(await panel.getByRole('button',{name:'Lihat pintasan'}).isVisible(),true);
     await page.setViewportSize({width:320,height:700});
+    await panel.getByRole('button',{name:'Tukar bahasa'}).click();
+    await panel.getByRole('button',{name:'English',exact:true}).click();
+    const ask=page.getByRole('textbox',{name:'Ask ORL Assistant'});
     for (const [question, expected] of [
       ['rescheduled OT slot', /Move Later \(Postpone\).*Move Earlier \(Fast Track\)/],
       ['Macam mana nak postpone OT?', /Move Later \(Postpone\)/],
@@ -63,6 +70,7 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
       await panel.getByRole('button',{name:label,exact:true}).waitFor();
     }
     await panel.getByRole('button',{name:'Book OT',exact:true}).click();
+    assert.match(await panel.locator('.assistant-answer').innerText(),/Open Submit Request/);
     await panel.getByRole('button',{name:'Open Submit Request'}).click();
     assert.equal(await page.locator('#requestForm').isVisible(),true);
     await launcher.click();

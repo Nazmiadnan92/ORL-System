@@ -5,9 +5,13 @@
 #assistantPanel { position: absolute; bottom: 56px; right: 0; width: 350px; max-width: calc(100vw - 28px); max-height: calc(100vh - 100px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px #0003; overflow: hidden; }
 #assistantPanel .assistant-heading { padding: 14px; display: flex; align-items: center; justify-content: space-between; background: var(--navy); color: #fff; }
 #assistantPanel .assistant-heading small { display: block; font-size: 12px; }
+#assistantPanel .assistant-heading .assistant-language { margin-left: auto; margin-right: 8px; background: transparent; color: inherit; border: 1px solid #ffffff75; border-radius: 7px; padding: 6px 9px; font-weight: 700; }
 #assistantPanel .assistant-close { border: 1px solid #ffffff75; border-radius: 7px; background: transparent; color: inherit; font-size: 22px; line-height: 1; padding: 5px 10px; }
 #assistantPanel .assistant-body { padding: 14px; overflow-y: auto; min-height: 0; }
 #assistantPanel p { margin: 0 0 12px; line-height: 1.5; }
+#assistantPanel .assistant-language-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#assistantPanel .assistant-language-picker p { grid-column: 1 / -1; margin: 0 0 4px; }
+#assistantPanel .assistant-language-picker button { background: var(--pale); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 11px 6px; font-weight: 700; }
 #assistantPanel .assistant-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
 #assistantPanel .assistant-shortcuts button, #assistantPanel .assistant-answer button { background: var(--pale); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 7px 9px; text-align: left; }
 #assistantPanel .assistant-answer:not(:empty) { margin-bottom: 12px; padding: 12px; background: var(--pale); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: break-word; }
