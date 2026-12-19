@@ -55,6 +55,8 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
           assert.equal(await panel.getByRole('button',{name:'Open Quick Patient Search'}).isVisible(),true);
           await query.fill('my requests');await query.press('Enter');
           assert.match(await panel.locator('.assistant-answer').innerText(),/bookings you created/);
+          assert.match(await panel.locator('.assistant-answer').innerText(),/OT Schedule → View OT/);
+          assert.equal(await panel.getByRole('button',{name:'Open My Requests'}).isVisible(),true);
           await panel.getByRole('button',{name:'Change language'}).click();
           await panel.getByRole('button',{name:'Bahasa Melayu',exact:true}).click();
           await panel.getByRole('button',{name:'Tukar tarikh OT',exact:true}).click();
@@ -64,6 +66,12 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
           await launcher.click();
           await panel.getByRole('button',{name:'Tukar bahasa'}).click();
           await panel.getByRole('button',{name:'English',exact:true}).click();
+        }
+        if(role==='ADMIN'){
+          await query.fill('cancel OT case');await query.press('Enter');
+          assert.equal(await panel.getByRole('button',{name:'Open OT Schedule'}).isVisible(),true);
+          await query.fill('cancellation history');await query.press('Enter');
+          assert.equal(await panel.getByRole('button',{name:'Open Cancel Management'}).isVisible(),true);
         }
         for(const question of ['database','undo done','clear management',...(role==='STAFF'?['request management','print OT list','reassign slot','user management']:[])]){
           await query.fill(question);await query.press('Enter');

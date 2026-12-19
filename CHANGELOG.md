@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Clarified My Requests guidance as personal booking record viewing and separated cancellation actions in OT Schedule from cancellation history in Cancel Management.
+
 - Prioritized actual Staff patient actions over My Requests keyword matches and added direct OT Schedule booking, edit and patient status guidance. My Requests is reserved for tracking personal bookings.
 
 - Corrected Staff Assistant guidance for reschedule, postpone, Fast Track and cancellation to use OT Schedule, including cases booked by other Staff and the required approval process.
