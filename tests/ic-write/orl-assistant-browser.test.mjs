@@ -47,6 +47,22 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     assert.equal(visibleReply,true,'Answer should be visible immediately on a short mobile screen');
     assert.equal(await panel.getByRole('button',{name:'Show shortcuts'}).isVisible(),true);
     await page.setViewportSize({width:320,height:700});
+    for (const [question, expected] of [
+      ['rescheduled OT slot', /Move Later \(Postpone\).*Move Earlier \(Fast Track\)/],
+      ['Macam mana nak postpone OT?', /Move Later \(Postpone\)/],
+      ['Fast track patient', /Move Earlier \(Fast Track\)/],
+      ['Reassign OT slot', /same day/],
+      ['Postponed Management', /Postpone History/]
+    ]) {
+      await ask.fill(question);
+      await panel.getByRole('button',{name:'Ask',exact:true}).click();
+      assert.match(await panel.locator('.assistant-answer').innerText(),expected);
+    }
+    await panel.getByRole('button',{name:'Show shortcuts'}).click();
+    for (const label of ['Reschedule OT','Postpone OT','Fast Track OT','Reassign Slot','Postponed Management']) {
+      await panel.getByRole('button',{name:label,exact:true}).waitFor();
+    }
+    await panel.getByRole('button',{name:'Book OT',exact:true}).click();
     await panel.getByRole('button',{name:'Open Submit Request'}).click();
     assert.equal(await page.locator('#requestForm').isVisible(),true);
     await launcher.click();
