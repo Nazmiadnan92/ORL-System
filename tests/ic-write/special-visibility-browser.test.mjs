@@ -80,6 +80,22 @@ test('Staff views Special slots, patients and availability without Special reque
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.collapsed-slot.special-slot').count(),6);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.equal(await page.getByRole('button',{name:'Request OT Date',exact:true}).count(),0);
+  await page.evaluate(()=>{day.slots[0].status='CLOSED'});await draw();
+  const dateRequest=page.getByRole('button',{name:'Request OT Date',exact:true});
+  assert.equal(await dateRequest.isVisible(),true);
+  for(const theme of ['OCEAN','TAUPE','RUBY','ROSE','PURPLE']){
+   await page.evaluate(theme=>document.body.dataset.theme=theme,theme);
+   const contrast=await dateRequest.evaluate(button=>{
+    const luminance=color=>color.match(/\d+/g).slice(0,3).map(Number).map(value=>value/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4).reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0);
+    const style=getComputedStyle(button),text=luminance(style.color),background=luminance(style.backgroundColor);
+    return (Math.max(text,background)+.05)/(Math.min(text,background)+.05);
+   });
+   assert.ok(contrast>=4.5,`Request OT Date label contrast for ${theme}: ${contrast}`);
+  }
+  await page.evaluate(()=>{user.role='ADMIN'});await draw();
+  assert.equal(await dateRequest.count(),0);
+  await page.evaluate(()=>{user.role='STAFF'});
   await page.evaluate(()=>{
    const patient=day.slots.find(slot=>slot.request_id);
    day.slots=Array.from({length:12},(_,index)=>({...patient,id:'preview-'+index,type:index<10?'MAIN':'SPECIAL',number:index<10?index+1:index-9,status:'CONFIRMED',request_status:'SCHEDULED',diagnosis:'SYNTHETIC '+ 'LONGWORD'.repeat(30)}));

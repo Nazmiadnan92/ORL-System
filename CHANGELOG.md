@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Fixed the Staff Request OT Date button label contrast in all five themes when Main slots are full and Special slots remain available.
+
 - Clarified My Requests guidance as personal booking record viewing and separated cancellation actions in OT Schedule from cancellation history in Cancel Management.
 
 - Prioritized actual Staff patient actions over My Requests keyword matches and added direct OT Schedule booking, edit and patient status guidance. My Requests is reserved for tracking personal bookings.
