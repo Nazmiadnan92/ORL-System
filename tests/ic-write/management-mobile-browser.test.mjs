@@ -51,6 +51,16 @@ test('Management lists render readable mobile cards with reachable actions and r
           return rect.left>=-1&&rect.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1?[]:[{tag:node.tagName,label:node.dataset.label||node.className,left:rect.left,right:rect.right,scroll:node.scrollWidth,client:node.clientWidth}];
         }));
         assert.deepEqual(overflow,[],`${label} at ${width}px`);
+        const misplacedDetails=await page.locator(root).evaluate(el=>[...el.querySelectorAll('.mobile-records tbody tr')].flatMap(row=>{
+          const footer=row.querySelector('.mobile-card-toggle');
+          if(!footer?.getClientRects().length)return [];
+          const rect=footer.getBoundingClientRect(),card=row.getBoundingClientRect();
+          const cells=[...row.cells].filter(cell=>cell!==footer&&cell.getClientRects().length);
+          const below=cells.every(cell=>cell.getBoundingClientRect().bottom<=rect.top+1);
+          const fullWidth=rect.width>=card.width-30;
+          return below&&fullWidth?[]:[{label:row.innerText.slice(0,60),below,fullWidth}];
+        }));
+        assert.deepEqual(misplacedDetails,[],`${label} details footer at ${width}px`);
         if(width>=360){
           const misaligned=await page.locator(root).evaluate(el=>[...el.querySelectorAll('.mobile-records tbody tr')].flatMap(row=>{
             const actions=row.querySelector('td[data-label="Actions"],td[data-label=""]:has(button ~ button)');
@@ -75,6 +85,12 @@ test('Management lists render readable mobile cards with reachable actions and r
     await page.evaluate(()=>go('management'));
     await page.getByRole('button',{name:'Confirm',exact:true}).waitFor();
     await assertCards('Request Management');
+    await page.setViewportSize({width:390,height:844});
+    const requestCard=page.locator('#requestRows tbody tr').first();
+    await requestCard.getByRole('button',{name:'View Details'}).click();
+    assert.equal(await requestCard.getByRole('button',{name:'Hide Details'}).getAttribute('aria-expanded'),'true');
+    await assertCards('Expanded Request Management');
+    await requestCard.getByRole('button',{name:'Hide Details'}).click();
     await page.setViewportSize({width:1280,height:900});
     assert.equal(await page.locator('#requestRows thead').isVisible(),true);
     assert.equal(await page.locator('#requestRows tbody tr').first().evaluate(el=>getComputedStyle(el).display),'table-row');
