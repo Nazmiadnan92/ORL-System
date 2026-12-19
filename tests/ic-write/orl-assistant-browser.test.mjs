@@ -37,6 +37,16 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     await ask.fill('Macam mana nak booking OT?');
     await panel.getByRole('button',{name:'Ask',exact:true}).click();
     assert.match(await panel.locator('.assistant-answer').innerText(),/Buka Submit Request/);
+    await page.setViewportSize({width:320,height:390});
+    await ask.fill('Macam mana nak booking OT?');
+    await ask.press('Enter');
+    const visibleReply=await panel.locator('.assistant-answer p').evaluate(el=>{
+      const reply=el.getBoundingClientRect(),body=el.closest('.assistant-body').getBoundingClientRect();
+      return reply.top>=body.top&&reply.bottom<=body.bottom+1&&reply.bottom<=innerHeight;
+    });
+    assert.equal(visibleReply,true,'Answer should be visible immediately on a short mobile screen');
+    assert.equal(await panel.getByRole('button',{name:'Show shortcuts'}).isVisible(),true);
+    await page.setViewportSize({width:320,height:700});
     await panel.getByRole('button',{name:'Open Submit Request'}).click();
     assert.equal(await page.locator('#requestForm').isVisible(),true);
     await launcher.click();

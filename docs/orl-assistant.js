@@ -20,8 +20,8 @@
   root.innerHTML = `<button type="button" class="assistant-launch" aria-expanded="false" aria-controls="assistantPanel"><span aria-hidden="true">✦</span> ORL Assistant</button>
     <section id="assistantPanel" hidden aria-label="ORL Assistant">
       <div class="assistant-heading"><div><strong>ORL Assistant</strong><small>Webmaster · System guide</small></div><button type="button" class="assistant-close" aria-label="Close assistant">×</button></div>
-      <div class="assistant-body"><p class="assistant-intro">Ask about ORL OMS in English or Bahasa Melayu, or choose a shortcut.</p><div class="assistant-shortcuts"></div><div class="assistant-answer" aria-live="polite"></div></div>
-      <form class="assistant-form"><input aria-label="Ask ORL Assistant" placeholder="How to book OT?" autocomplete="off" maxlength="240" required><button type="submit">Ask</button></form>
+      <div class="assistant-body"><div class="assistant-answer" role="status" aria-live="polite"></div><p class="assistant-intro">Ask about ORL OMS in English or Bahasa Melayu, or choose a shortcut.</p><div class="assistant-shortcuts"></div><button type="button" class="assistant-more" hidden>Show shortcuts</button></div>
+      <form class="assistant-form"><input aria-label="Ask ORL Assistant" placeholder="How to book OT?" autocomplete="off" maxlength="240" required><button type="button" class="assistant-ask">Ask</button></form>
     </section>`;
   app.append(root);
   const launcher = root.querySelector('.assistant-launch');
@@ -29,6 +29,16 @@
   const answer = root.querySelector('.assistant-answer');
   const form = root.querySelector('form');
   const input = form.querySelector('input');
+  const body = root.querySelector('.assistant-body');
+  const shortcuts = root.querySelector('.assistant-shortcuts');
+  const intro = root.querySelector('.assistant-intro');
+  const more = root.querySelector('.assistant-more');
+  function showShortcuts(show) {
+    shortcuts.hidden = !show;
+    intro.hidden = !show;
+    more.hidden = show;
+  }
+  more.onclick = () => showShortcuts(true);
   let session = null;
   let signingOut = false;
 
@@ -42,7 +52,8 @@
   function reset() {
     close();
     input.value = '';
-    answer.replaceChildren();
+    answer.textContent = '';
+    showShortcuts(true);
   }
   function sync() {
     const active = allowed();
@@ -53,10 +64,12 @@
   }
   function respond(topic, malay) {
     if (!allowed()) return sync();
-    answer.replaceChildren();
+    answer.textContent = '';
     const message = document.createElement('p');
-    message.textContent = topic ? topic[malay ? 'ms' : 'en'] : malay ? 'Saya boleh bantu dengan fungsi ORL OMS. Cuba pilih salah satu pintasan di atas atau tanya tentang booking, carian pesakit, slot kosong atau OT List.' : 'I can help with ORL OMS features. Try a shortcut above, or ask about booking, patient search, available slots or OT List.';
+    message.textContent = topic ? topic[malay ? 'ms' : 'en'] : malay ? 'Saya boleh bantu dengan fungsi ORL OMS. Cuba tanya tentang booking, carian pesakit, slot kosong atau OT List, atau tekan Show shortcuts.' : 'I can help with ORL OMS features. Ask about booking, patient search, available slots or OT List, or select Show shortcuts.';
     answer.append(message);
+    showShortcuts(false);
+    body.scrollTop = 0;
     if (!topic) return;
     const button = document.createElement('button');
     button.type = 'button';
@@ -80,20 +93,24 @@
     if (!allowed()) return sync();
     panel.hidden = !panel.hidden;
     launcher.setAttribute('aria-expanded', String(!panel.hidden));
-    if (!panel.hidden) input.focus();
+    if (!panel.hidden) body.scrollTop = 0;
   };
   root.querySelector('.assistant-close').onclick = () => { close(); launcher.focus(); };
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') { close(); launcher.focus(); } });
-  form.onsubmit = event => {
+  function ask(event) {
     event.preventDefault();
     if (!allowed()) return sync();
     const question = input.value.trim();
     if (!question) return;
     const malay = /\b(cara|macam|mcm|mana|nak|nk|boleh|bagaimana|cari|pesakit|slot kosong|tarikh|tukar|batal|cetak|semak|kenapa|buat)\b/i.test(question);
-    input.value = '';
+    input.blur();
     const priority = [topics[3], topics[4], topics[5], topics[6], topics[7], topics[8], topics[9], topics[2], topics[0], topics[1], topics[10]];
     respond(priority.find(topic => topic.match.test(question)), malay);
-  };
+    input.value = '';
+  }
+  form.onsubmit = ask;
+  root.querySelector('.assistant-ask').onclick = ask;
+  input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) ask(event); });
   const observer = new MutationObserver(sync);
   observer.observe(app, { attributes: true, attributeFilter: ['hidden'] });
   observer.observe(document.getElementById('role'), { childList: true, subtree: true });

@@ -10,10 +10,11 @@
 #assistantPanel p { margin: 0 0 12px; line-height: 1.5; }
 #assistantPanel .assistant-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
 #assistantPanel .assistant-shortcuts button, #assistantPanel .assistant-answer button { background: var(--pale); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 7px 9px; text-align: left; }
-#assistantPanel .assistant-answer:not(:empty) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#assistantPanel .assistant-answer:not(:empty) { margin-bottom: 12px; padding: 12px; background: var(--pale); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: break-word; }
+#assistantPanel .assistant-more { background: transparent; border: 0; color: var(--ink); text-decoration: underline; padding: 5px 0; }
 #assistantPanel .assistant-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 #assistantPanel input { min-width: 0; flex: 1; width: 100%; font-size: 16px; }
 #assistantPanel .assistant-form button { background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; }
 body.menu-open #orlAssistant { display: none; }
-@media (max-width: 600px) { #orlAssistant { right: 12px; bottom: 14px; } #assistantPanel { max-height: calc(100vh - 100px); } }
+@media (max-width: 600px) { #orlAssistant { right: 12px; bottom: 14px; } #assistantPanel { max-height: calc(100vh - 84px); max-height: calc(100dvh - 84px); } }
 @media print { #orlAssistant { display: none !important; } }

@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-19
 
+- Improved Assistant reply visibility, including short mobile screens, and made Ask and Enter submit directly.
+
 - Added a lightweight Webmaster-only ORL Assistant with English and Malay system guidance, menu shortcuts, and access to existing patient and nearest-slot search. It runs in the browser without a model or external AI service.
 
 ## 2026-12-18
