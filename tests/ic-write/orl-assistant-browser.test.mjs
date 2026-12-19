@@ -37,6 +37,8 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     await panel.getByRole('button',{name:'Bahasa Melayu',exact:true}).click();
     await panel.getByRole('button',{name:'Tempah OT',exact:true}).click();
     assert.match(await panel.locator('.assistant-answer').innerText(),/Buka Submit Request/);
+    assert.equal(await panel.locator('.assistant-steps li').count(),5);
+    assert.equal(await panel.locator('.assistant-steps li strong').first().innerText(),'Submit Request');
     const malayAsk=page.getByRole('textbox',{name:'Tanya ORL Assistant'});
     await malayAsk.fill('How to book OT?');
     await panel.getByRole('button',{name:'Tanya',exact:true}).click();
@@ -44,7 +46,7 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     await page.setViewportSize({width:320,height:390});
     await malayAsk.fill('Macam mana nak booking OT?');
     await malayAsk.press('Enter');
-    const visibleReply=await panel.locator('.assistant-answer p').evaluate(el=>{
+    const visibleReply=await panel.locator('.assistant-steps li').first().evaluate(el=>{
       const reply=el.getBoundingClientRect(),body=el.closest('.assistant-body').getBoundingClientRect();
       return reply.top>=body.top&&reply.bottom<=body.bottom+1&&reply.bottom<=innerHeight;
     });
@@ -55,7 +57,7 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
     await panel.getByRole('button',{name:'English',exact:true}).click();
     const ask=page.getByRole('textbox',{name:'Ask ORL Assistant'});
     for (const [question, expected] of [
-      ['rescheduled OT slot', /Move Later \(Postpone\).*Move Earlier \(Fast Track\)/],
+      ['rescheduled OT slot', /Move Later \(Postpone\)[\s\S]*Move Earlier \(Fast Track\)/],
       ['Macam mana nak postpone OT?', /Move Later \(Postpone\)/],
       ['Fast track patient', /Move Earlier \(Fast Track\)/],
       ['Reassign OT slot', /same day/],
@@ -64,6 +66,7 @@ test('Webmaster assistant provides local guidance and existing search shortcuts'
       await ask.fill(question);
       await panel.getByRole('button',{name:'Ask',exact:true}).click();
       assert.match(await panel.locator('.assistant-answer').innerText(),expected);
+      assert.ok(await panel.locator('.assistant-steps li').count()>=3);
     }
     await panel.getByRole('button',{name:'Show shortcuts'}).click();
     for (const label of ['Reschedule OT','Postpone OT','Fast Track OT','Reassign Slot','Postponed Management']) {

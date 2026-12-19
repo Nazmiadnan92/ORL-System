@@ -15,6 +15,12 @@
 #assistantPanel .assistant-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
 #assistantPanel .assistant-shortcuts button, #assistantPanel .assistant-answer button { background: var(--pale); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 7px 9px; text-align: left; }
 #assistantPanel .assistant-answer:not(:empty) { margin-bottom: 12px; padding: 12px; background: var(--pale); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: break-word; }
+#assistantPanel .assistant-answer h3 { font-size: 16px; line-height: 1.35; margin: 0 0 12px; }
+#assistantPanel .assistant-steps { list-style: none; padding: 0; margin: 0 0 12px; counter-reset: assistant-step; }
+#assistantPanel .assistant-steps li { position: relative; padding: 0 0 13px 32px; min-height: 30px; line-height: 1.45; white-space: pre-line; counter-increment: assistant-step; }
+#assistantPanel .assistant-steps li::before { content: counter(assistant-step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 23px; height: 23px; background: var(--navy); color: #fff; border-radius: 50%; font-size: 12px; font-weight: 700; }
+#assistantPanel .assistant-steps li:not(:last-child)::after { content: '↓'; position: absolute; left: 7px; top: 24px; color: var(--ink); opacity: .65; font-size: 11px; }
+#assistantPanel .assistant-steps li:last-child { padding-bottom: 0; }
 #assistantPanel .assistant-more { background: transparent; border: 0; color: var(--ink); text-decoration: underline; padding: 5px 0; }
 #assistantPanel .assistant-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 #assistantPanel input { min-width: 0; flex: 1; width: 100%; font-size: 16px; }

@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-19
 
+- Converted all Assistant guides to bilingual numbered flows with highlighted control names and direct navigation buttons.
+
 - Added a first-open language selection and a language switch for the Assistant. Shortcut labels, typed answers and interface controls follow the selected language.
 
 - Added explicit Assistant shortcuts and English/Malay guidance for rescheduling, postponement, Fast Track, slot reassignment and Postponed Management.
