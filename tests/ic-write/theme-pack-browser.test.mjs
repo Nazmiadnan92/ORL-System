@@ -58,7 +58,9 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       const colours=await page.evaluate(()=>{
         const swatch=document.createElement('span');document.body.append(swatch);
         const colour=variable=>{swatch.style.color=`var(${variable})`;return getComputedStyle(swatch).color};
-        const result={ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:colour('--theme-accent')};swatch.remove();return result;
+        const header=getComputedStyle(document.querySelector('#app header'));
+        const action=getComputedStyle(document.querySelector('#passwordForm button.primary'));
+        const result={ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:colour('--theme-accent'),header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
       });
       const contrast=(a,b)=>{const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
       assert.ok(contrast(colours.ink,colours.bg)>=4.5,`${id} body contrast`);
@@ -66,6 +68,9 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       assert.ok(contrast('rgb(255,255,255)',colours.navy)>=4.5,`${id} primary contrast`);
       assert.ok(contrast('rgb(255,255,255)',colours.start)>=4.5,`${id} sidebar contrast`);
       assert.ok(contrast('rgb(255,255,255)',colours.blue)>=4.5,`${id} link contrast`);
+      assert.ok(contrast(colours.headerText,colours.header)>=4.5,`${id} header contrast`);
+      assert.ok(contrast(colours.actionText,colours.action)>=4.5,`${id} action contrast`);
+      assert.equal(new Set([colours.end,colours.header,colours.action,colours.bg,colours.accent]).size,5,`${id} five distinct visible colours`);
       accents.add(colours.accent);
       assert.equal(await page.evaluate(()=>localStorage.getItem('orl_theme_synthetic')),id);
     }
