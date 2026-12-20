@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {dirname,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const read=file=>readFile(new URL('../../'+file,import.meta.url),'utf8');
+const ids=['TAUPE','RUBY','ROSE','PURPLE','OCEAN','CYBERPUNK','GTA6','BARBIE','LOTR','DUNE','TRON','MATRIX','INTERSTELLAR','HARRY_POTTER','MINECRAFT','GHOST_TSUSHIMA','GOD_OF_WAR','OPPENHEIMER','AVATAR'];
+
+test('theme picker saves named personal themes and fits narrow screens',async()=>{
+  const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
+  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:320,height:844}}),origin='https://theme-ui.invalid';
+    await page.route('**/*',async route=>{
+      const url=new URL(route.request().url()),name=url.pathname.slice(1)||'index.html';
+      if(url.origin!==origin)return route.abort();
+      if(name==='config.js')return route.fulfill({contentType:'text/javascript',body:'window.ORL_CONFIG={supabaseUrl:location.origin,supabaseAnonKey:"synthetic"}'});
+      if(name==='rest/v1/rpc/orl_maintenance_status')return route.fulfill({json:{enabled:false,message:'',revision:1,expected_end:null}});
+      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.png)$/.test(name))return route.abort();
+      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png'}[name.split('.').at(-1)];
+      return route.fulfill({contentType:type,body:await readFile(new URL('../../docs/'+name,import.meta.url))});
+    });
+    await page.goto(origin+'/');await page.waitForFunction(()=>window.orlMaintenance?.state()?.enabled===false);
+    await page.evaluate(()=>{
+      token='synthetic';user={role:'WEBMASTER',username:'synthetic',display_name:'Synthetic user'};
+      $('#login').hidden=true;$('#app').hidden=false;$('#role').textContent=user.role;
+      window.savedTheme='OCEAN';window.themeWrites=[];
+      window.rpc=async(name,args)=>{
+        if(name==='orl_get_account_settings')return [{...user,theme:savedTheme}];
+        if(name==='orl_update_theme'){savedTheme=args.p_theme;themeWrites.push(savedTheme);return savedTheme;}
+        throw Error('Unexpected test call: '+name);
+      };
+      return go('account');
+    });
+    const choices=page.locator('.theme-options .theme-option');
+    assert.equal(await choices.count(),ids.length);
+    assert.equal(await page.locator('.theme-colours,.theme-option small,.theme-option strong').count(),0);
+    const texts=await choices.allTextContents();assert.equal(texts.some(text=>/#(?:[0-9a-f]{6})|Choose Theme|Selected/i.test(text)),false);
+    for(const width of [320,390,740,1280]){
+      await page.setViewportSize({width,height:844});
+      const overflow=await choices.evaluateAll(buttons=>buttons.some(b=>{const rect=b.getBoundingClientRect();return rect.left<0||rect.right>innerWidth+1||b.scrollWidth>b.clientWidth+1||rect.height<44}));
+      assert.equal(overflow,false,`Theme picker at ${width}px`);
+      assert.equal(await page.locator('.theme-options').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<=800?2:3);
+    }
+    for(const [index,id] of ids.entries()){
+      await choices.nth(index).click();
+      await page.waitForFunction(id=>document.body.dataset.theme===id&&document.querySelector('.theme-option[aria-pressed="true"]')?.getAttribute('onclick')===`saveTheme('${id}')`,id);
+      const colours=await page.evaluate(()=>{
+        const swatch=document.createElement('span');document.body.append(swatch);
+        const colour=variable=>{swatch.style.color=`var(${variable})`;return getComputedStyle(swatch).color};
+        const result={ink:colour('--ink'),bg:colour('--bg'),end:colour('--nav-end'),pale:colour('--pale')};swatch.remove();return result;
+      });
+      const contrast=(a,b)=>{const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+      assert.ok(contrast(colours.ink,colours.bg)>=4.5,`${id} body contrast`);
+      assert.ok(contrast('rgb(255,255,255)',colours.end)>=4.5,`${id} button contrast`);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('orl_theme_synthetic')),id);
+    }
+    assert.deepEqual(await page.evaluate(()=>themeWrites),ids);
+    await page.evaluate(()=>{user.role='STAFF';return go('account')});
+    assert.equal(await page.locator('.theme-option[aria-pressed="true"]').innerText(),'Avatar');
+    assert.equal(await choices.count(),19);
+  }finally{await browser.close()}
+});
+
+test('database theme allowlist matches all available UI themes',async()=>{
+ const sql=await read('supabase/085_game_and_film_themes.sql');
+ for(const list of [sql.match(/check \(theme in \(([^)]+)\)/)[1],sql.match(/chosen not in \(([^)]+)\)/)[1]]){
+  assert.deepEqual([...list.matchAll(/'([^']+)'/g)].map(m=>m[1]),ids);
+ }
+ assert.match(sql,/u:=public\.orl_require_session\(p_session_token\)/);
+ assert.match(sql,/where id=u\.id/);
+});

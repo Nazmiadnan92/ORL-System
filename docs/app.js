@@ -1,7 +1,7 @@
 const cfg=window.ORL_CONFIG||{},$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let token=sessionStorage.getItem('orl_session_token')||'',user=null,pendingRequest=null,currentPage='dashboard',holidayViewYear=new Date().getFullYear();
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const themes=[{id:'TAUPE',name:'Warm Taupe',primary:'#815854',secondary:'#F9EBDE'},{id:'RUBY',name:'Ruby Gold',primary:'#A4193D',secondary:'#FFDFB9'},{id:'ROSE',name:'Rose Slate',primary:'#6A7BA2',secondary:'#FFDFDE'},{id:'PURPLE',name:'Emerald Ivory',primary:'#157246',secondary:'#F5EFE6'},{id:'OCEAN',name:'Ocean Blue',primary:'#0063B2',secondary:'#9CC3D5'}];
+const themes=[{"id":"TAUPE","name":"Warm Taupe"},{"id":"RUBY","name":"Ruby Gold"},{"id":"ROSE","name":"Rose Slate"},{"id":"PURPLE","name":"Emerald Ivory"},{"id":"OCEAN","name":"Ocean Blue"},{"id":"CYBERPUNK","name":"Cyberpunk"},{"id":"GTA6","name":"GTA VI"},{"id":"BARBIE","name":"Barbie"},{"id":"LOTR","name":"Lord of the Rings"},{"id":"DUNE","name":"Dune"},{"id":"TRON","name":"TRON"},{"id":"MATRIX","name":"The Matrix"},{"id":"INTERSTELLAR","name":"Interstellar"},{"id":"HARRY_POTTER","name":"Harry Potter"},{"id":"MINECRAFT","name":"Minecraft"},{"id":"GHOST_TSUSHIMA","name":"Ghost of Tsushima"},{"id":"GOD_OF_WAR","name":"God of War"},{"id":"OPPENHEIMER","name":"Oppenheimer"},{"id":"AVATAR","name":"Avatar"}];
 const passwordRuleText='Use 8–14 characters with at least one uppercase letter, one lowercase letter and one number.';
 function passwordPolicy(value){return {length:value.length>=8&&value.length<=14,upper:/[A-Z]/.test(value),lower:/[a-z]/.test(value),number:/[0-9]/.test(value)}}
 function passwordPolicyValid(value){return Object.values(passwordPolicy(value)).every(Boolean)}
@@ -704,7 +704,7 @@ async function account(){
     const form=$('#passwordForm');if(user.role==='STAFF')configureStaffPinAccount(form);else{form.onsubmit=changeOwnPassword;bindPasswordRequirements(form)}
   }catch(e){c.innerHTML=head('Account Settings')+`<div class="card empty">${esc(e.message)}<br>Account Settings package 044 must be installed first.</div>`}
 }
-function themeOption(t,selected){return `<button class="theme-option ${t.id===selected?'selected':''}" style="--theme-primary:${t.primary};--theme-secondary:${t.secondary}" onclick="saveTheme('${t.id}')"><span class="theme-colours"><i></i><i></i></span><b>${t.name}</b><small>${t.primary} · ${t.secondary}</small><strong>${t.id===selected?'Selected':'Choose Theme'}</strong></button>`}
+function themeOption(t,selected){return `<button type="button" class="theme-option ${t.id===selected?'selected':''}" aria-pressed="${t.id===selected}" onclick="saveTheme('${t.id}')">${esc(t.name)}</button>`}
 function applyTheme(theme){const chosen=themes.some(t=>t.id===theme)?theme:'OCEAN';document.body.dataset.theme=chosen;if(user?.username)localStorage.setItem('orl_theme_'+user.username.toLowerCase(),chosen)}
 async function loadAccountTheme(){const cached=localStorage.getItem('orl_theme_'+user.username.toLowerCase());applyTheme(cached||'OCEAN');try{const rows=await rpc('orl_get_account_settings',{p_session_token:token});if(rows[0]){user.theme=rows[0].theme||'OCEAN';applyTheme(user.theme)}}catch{}}
 async function saveTheme(theme){try{const saved=await rpc('orl_update_theme',{p_session_token:token,p_theme:theme});user.theme=saved;applyTheme(saved);toast('Colour theme saved.');account()}catch(e){toast(e.message)}}

@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-20
 
+- Added 14 game- and film-inspired personal colour themes (19 total), with a compact name-only theme picker. Applied database migration 085 to support saved choices across devices.
+
 - Renamed the Staff date-only booking action to Request Slot In in the schedule, form, feedback and bilingual Assistant, preserving the booking and approval workflow.
 
 - Added a dedicated bilingual Request OT Date Assistant guide covering Staff date-only requests and Admin/Webmaster slot assignment.
