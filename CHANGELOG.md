@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-21
 
+- Applied migration 086 and enabled server-enforced idle logout after 2 hours for Staff, 15 minutes for Admin and 5 minutes for Webmaster. The browser warns 60 seconds before expiry, supports Stay Signed In and keeps unfinished form fields when a session is renewed. Background reads and refreshes do not renew the timer.
+
 - Applied five signature colours to each game and film theme across sidebar, header, primary actions, background and navigation accents, with contrast-tested text and clinical status colours preserved.
 
 - Revised all 14 game and film colour palettes with stronger signature colours and distinct active-navigation accents. Verified content, primary control, navigation and link contrast.
