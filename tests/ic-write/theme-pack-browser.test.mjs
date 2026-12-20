@@ -5,7 +5,8 @@ import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const read=file=>readFile(new URL('../../'+file,import.meta.url),'utf8');
-const ids=['TAUPE','RUBY','ROSE','PURPLE','OCEAN','CYBERPUNK','GTA6','BARBIE','LOTR','DUNE','TRON','MATRIX','INTERSTELLAR','HARRY_POTTER','MINECRAFT','GHOST_TSUSHIMA','GOD_OF_WAR','OPPENHEIMER','AVATAR'];
+const legacyIds=['TAUPE','RUBY','ROSE','PURPLE','OCEAN'];
+const ids=['CYBERPUNK','GTA6','BARBIE','LOTR','DUNE','TRON','MATRIX','INTERSTELLAR','HARRY_POTTER','MINECRAFT','GHOST_TSUSHIMA','GOD_OF_WAR','OPPENHEIMER','AVATAR'];
 
 test('theme picker saves named personal themes and fits narrow screens',async()=>{
   const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
@@ -35,6 +36,13 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
     });
     const choices=page.locator('.theme-options .theme-option');
     assert.equal(await choices.count(),ids.length);
+    assert.equal(await page.locator('.theme-option[aria-pressed="true"]').innerText(),'TRON');
+    for(const [legacy,expected] of [['TAUPE','DUNE'],['RUBY','HARRY_POTTER'],['ROSE','INTERSTELLAR'],['PURPLE','LOTR'],['OCEAN','TRON']]){
+      await page.evaluate(legacy=>{savedTheme=legacy;return go('account')},legacy);
+      assert.equal(await page.locator('body').getAttribute('data-theme'),expected);
+      assert.equal(await page.locator('.theme-option[aria-pressed="true"]').getAttribute('onclick'),`saveTheme('${expected}')`);
+    }
+    assert.deepEqual(await page.evaluate(()=>themeWrites),[],'Legacy preferences are not overwritten automatically');
     assert.equal(await page.locator('.theme-colours,.theme-option small,.theme-option strong').count(),0);
     const texts=await choices.allTextContents();assert.equal(texts.some(text=>/#(?:[0-9a-f]{6})|Choose Theme|Selected/i.test(text)),false);
     for(const width of [320,390,740,1280]){
@@ -59,14 +67,14 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
     assert.deepEqual(await page.evaluate(()=>themeWrites),ids);
     await page.evaluate(()=>{user.role='STAFF';return go('account')});
     assert.equal(await page.locator('.theme-option[aria-pressed="true"]').innerText(),'Avatar');
-    assert.equal(await choices.count(),19);
+    assert.equal(await choices.count(),14);
   }finally{await browser.close()}
 });
 
-test('database theme allowlist matches all available UI themes',async()=>{
+test('database theme allowlist supports available and legacy saved themes',async()=>{
  const sql=await read('supabase/085_game_and_film_themes.sql');
  for(const list of [sql.match(/check \(theme in \(([^)]+)\)/)[1],sql.match(/chosen not in \(([^)]+)\)/)[1]]){
-  assert.deepEqual([...list.matchAll(/'([^']+)'/g)].map(m=>m[1]),ids);
+  assert.deepEqual([...list.matchAll(/'([^']+)'/g)].map(m=>m[1]),[...legacyIds,...ids]);
  }
  assert.match(sql,/u:=public\.orl_require_session\(p_session_token\)/);
  assert.match(sql,/where id=u\.id/);

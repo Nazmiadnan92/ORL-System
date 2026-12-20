@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-21
+
+- Limited Account Settings to 14 game and film themes. Legacy account preferences display the closest new palette without rewriting the saved preference; TRON is the default.
+
 ## 2026-12-20
 
 - Added 14 game- and film-inspired personal colour themes (19 total), with a compact name-only theme picker. Applied database migration 085 to support saved choices across devices.
