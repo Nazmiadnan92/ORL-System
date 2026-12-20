@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-21
 
+- Revised all 14 game and film colour palettes with stronger signature colours and distinct active-navigation accents. Verified content, primary control, navigation and link contrast.
+
 - Limited Account Settings to 14 game and film themes. Legacy account preferences display the closest new palette without rewriting the saved preference; TRON is the default.
 
 ## 2026-12-20

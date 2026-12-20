@@ -51,20 +51,26 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       assert.equal(overflow,false,`Theme picker at ${width}px`);
       assert.equal(await page.locator('.theme-options').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<=800?2:3);
     }
+    const accents=new Set();
     for(const [index,id] of ids.entries()){
       await choices.nth(index).click();
       await page.waitForFunction(id=>document.body.dataset.theme===id&&document.querySelector('.theme-option[aria-pressed="true"]')?.getAttribute('onclick')===`saveTheme('${id}')`,id);
       const colours=await page.evaluate(()=>{
         const swatch=document.createElement('span');document.body.append(swatch);
         const colour=variable=>{swatch.style.color=`var(${variable})`;return getComputedStyle(swatch).color};
-        const result={ink:colour('--ink'),bg:colour('--bg'),end:colour('--nav-end'),pale:colour('--pale')};swatch.remove();return result;
+        const result={ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:colour('--theme-accent')};swatch.remove();return result;
       });
       const contrast=(a,b)=>{const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
       assert.ok(contrast(colours.ink,colours.bg)>=4.5,`${id} body contrast`);
       assert.ok(contrast('rgb(255,255,255)',colours.end)>=4.5,`${id} button contrast`);
+      assert.ok(contrast('rgb(255,255,255)',colours.navy)>=4.5,`${id} primary contrast`);
+      assert.ok(contrast('rgb(255,255,255)',colours.start)>=4.5,`${id} sidebar contrast`);
+      assert.ok(contrast('rgb(255,255,255)',colours.blue)>=4.5,`${id} link contrast`);
+      accents.add(colours.accent);
       assert.equal(await page.evaluate(()=>localStorage.getItem('orl_theme_synthetic')),id);
     }
     assert.deepEqual(await page.evaluate(()=>themeWrites),ids);
+    assert.equal(accents.size,ids.length,'Each theme has a distinct navigation accent');
     await page.evaluate(()=>{user.role='STAFF';return go('account')});
     assert.equal(await page.locator('.theme-option[aria-pressed="true"]').innerText(),'Avatar');
     assert.equal(await choices.count(),14);
