@@ -19,7 +19,7 @@ test('Duplicate UI: Webmaster only, masked full-identity groups, safe errors and
    window.rpc=async(name,args)=>{calls.push({name,args});if(window.delay)return new Promise(resolve=>deferred.push(resolve));if(window.failure)throw Error('Protected identity data needs review.');return fixture;};
   });
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-  await page.addScriptTag({content:'const status=v=>esc(v);\n'+app.slice(app.indexOf('function maskPatientIc('),app.indexOf('function formatOtDocumentDate('))+
+  await page.addScriptTag({content:'const status=v=>esc(v);const clinicalUpper=v=>String(v||"").trim().toUpperCase();\n'+app.slice(app.indexOf('function patientMrnText('),app.indexOf('function requestFormMarkup('))+'\n'+app.slice(app.indexOf('function maskPatientIc('),app.indexOf('function formatOtDocumentDate('))+
    app.slice(app.indexOf('function dbPatientTable('),app.indexOf('function dbRemovalContext('))+
    app.slice(app.indexOf('let dbDuplicateSequence='),app.indexOf('async function dbHealth('))});
   await page.evaluate(()=>dbDuplicates());

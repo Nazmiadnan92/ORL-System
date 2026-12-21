@@ -111,7 +111,7 @@ test('063: actual Staff Postpone form/router/gateway moves any creator to Main w
    loadPostponeSlots:()=>{},closeModal:()=>{},reloadSchedule:async()=>{},showPostponedPatient:async()=>true,toast:message=>messages.push(message),rpc:router,Event,
    FormData:class{constructor(f){this.rows=Object.entries(f.elements).filter(([,el])=>!el.disabled).map(([name,el])=>[name,String(el.value)])}[Symbol.iterator](){return this.rows[Symbol.iterator]()}}
   });
-  vm.runInContext(protectedHelpers+'\n'+active('postponeSlot')+'\n'+active('allowedMoveDate')+'\n'+active('completePostpone'),ctx);
+  vm.runInContext(protectedHelpers+'\n'+active('patientSourceFields')+'\n'+active('bindPatientSource')+'\n'+active('postponeSlot')+'\n'+active('allowedMoveDate')+'\n'+active('completePostpone'),ctx);
   return {ctx,messages,get form(){return form}};
  };
  for(const f of fixtures){

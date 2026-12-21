@@ -55,7 +55,7 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
    window.maskPatientIc=()=> '900101-**-****';window.patientNameCase=x=>x||'';window.clinicalUpper=x=>x||'';window.admissionDate=x=>x;window.isPastOtDate=()=>false;
    Object.defineProperty(window,'status',{value:x=>esc(x),configurable:true,writable:true});window.bookingRequestActions=()=>'<button>Request Move</button>';
   });
-  for(const name of ['canCancelScheduledCase','slotCard','collapsedSlot','slotPreview','requestManagementActions','editSlot'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['patientSourceFields','bindPatientSource','patientMrnText','externalPatientBadge','canCancelScheduledCase','slotCard','collapsedSlot','slotPreview','requestManagementActions','editSlot'])await page.addScriptTag({content:extract(name)});
   const draw=()=>page.evaluate(()=>{$('#actions').innerHTML=otLifecycleActions(row,_schedule[0],['ADMIN','WEBMASTER'].includes(user.role))});
   for(const role of ['ADMIN','WEBMASTER']){
    await page.evaluate(role=>{fixture();user.role=role},role);await draw();
@@ -181,14 +181,14 @@ test('Management starts Pending, duplicate lookup sits under MRN, and Postpone c
   const extract=name=>{let start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0,name);if(app.slice(start-6,start)==='async ')start-=6;const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
   await page.evaluate(()=>{
    window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.esc=x=>String(x??'');window.head=(title,text)=>`<h1>${title}</h1><p>${text}</p>`;
-   window.user={role:'ADMIN'};window.token='synthetic';window.drawRequests=async()=>{window.seenFilter=$('#rf').value};window.loadBookingMoves=async()=>{};
+   window.user={role:'ADMIN'};window.token='synthetic';window.protectedIcEnabled=()=>true;window.drawRequests=async()=>{window.seenFilter=$('#rf').value};window.loadBookingMoves=async()=>{};
    window.ageFields=()=>'<div class="field"><label>Age<input name="age"></label></div>';window.subspecialtyOptions=()=>['Gen ORL'];window.isPastOtDate=()=>false;
    window.formatSystemDate=x=>x;window.admissionDate=()=> '2026-10-19';window._holidays=[];
    Object.defineProperty(window,'status',{value:x=>String(x),configurable:true,writable:true});
    window.rpc=async()=>[{ot_date:'2026-10-20',status:'ACTIVE',day_name:'Tuesday',slots:[{id:'synthetic-slot',type:'MAIN',number:1,status:'AVAILABLE'}]}];
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')});
-  for(const name of ['field','requestList','requestFormMarkup','renderDuplicateWarning','allowedMoveDate','loadPostponeSlots'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['patientSourceFields','bindPatientSource','patientMrnText','externalPatientBadge','field','requestList','requestFormMarkup','renderDuplicateWarning','allowedMoveDate','loadPostponeSlots'])await page.addScriptTag({content:extract(name)});
   await page.evaluate(()=>requestList(true));assert.equal(await page.locator('#rf').inputValue(),'PENDING');assert.equal(await page.evaluate(()=>seenFilter),'PENDING');
   await page.evaluate(()=>requestList(false));assert.equal(await page.locator('#rf').inputValue(),'');
   await page.evaluate(()=>{$('#content').innerHTML=requestFormMarkup()});

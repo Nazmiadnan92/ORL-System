@@ -27,7 +27,7 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8')});
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-list-pilot.js',import.meta.url),'utf8')});
   const extract=name=>{const start=app.lastIndexOf('function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);assert.ok(start>=0);return end<0?rest:rest.slice(0,end)};
-  for(const name of ['malaysiaToday','status','canPickSlot','directRequestAllowed','canRequestOtDate','requestOtDate','bindRequestForm','sessionAvailability','specialDayAvailability','renderSpecialDays','collapsedSlot','canCancelScheduledCase','slotCard','scheduleCard','toggleOT','changeOtDate','allowedMoveDate'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['patientSourceFields','bindPatientSource','malaysiaToday','status','canPickSlot','directRequestAllowed','canRequestOtDate','requestOtDate','bindRequestForm','sessionAvailability','specialDayAvailability','renderSpecialDays','collapsedSlot','canCancelScheduledCase','slotCard','scheduleCard','toggleOT','changeOtDate','allowedMoveDate'])await page.addScriptTag({content:extract(name)});
   const originalSpecials=await page.evaluate(()=>JSON.stringify(_specialOtDays));
   const draw=()=>page.evaluate(()=>{$('#scheduleList').innerHTML=_schedule.map(s=>scheduleCard(s,[])).join('');$('#specialDays').innerHTML=renderSpecialDays(_specialOtDays)});
   await draw();

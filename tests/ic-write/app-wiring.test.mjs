@@ -8,7 +8,7 @@ const app = readFileSync(new URL('../../docs/app.js', import.meta.url), 'utf8');
 const dateHelpers=readFileSync(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8').split('function refreshPastOtCards')[0];
 const helpers = app.slice(app.indexOf('let protectedIcClientPromise;'), app.indexOf('function toast('));
 const active = name => {
-  if(['completePostpone','editSlot','allowedMoveDate'].includes(name)){
+  if(['completePostpone','editSlot','allowedMoveDate','patientSourceFields','bindPatientSource'].includes(name)){
     const start=app.lastIndexOf((name==='completePostpone'?'async ':'')+'function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
     return end<0?rest:rest.slice(0,end);
   }
@@ -269,7 +269,7 @@ function assignmentHarness(enabled=true){
   const bind=app.slice(app.indexOf('function bindRequestForm('),app.indexOf('\nfunction submit(){',app.indexOf('function bindRequestForm(')));
   const direct=app.slice(app.indexOf('function directRequestAllowed('),app.indexOf('function slotPreview(',app.indexOf('function directRequestAllowed(')));
   const assign=app.slice(app.indexOf('let assignSlotBusy='),app.indexOf('\nfunction ',app.indexOf('let assignSlotBusy=')));
-  vm.runInContext(dateHelpers+'\n'+bind+'\n'+direct+'\n'+assign,ctx);
+  vm.runInContext(dateHelpers+'\n'+['patientSourceFields','bindPatientSource'].map(active).join('\n')+'\n'+bind+'\n'+direct+'\n'+assign,ctx);
   return {ctx,calls,form,slot,message,fail:()=>{failAssign=true},submit:()=>form.onsubmit({preventDefault(){},submitter:button})};
 }
 
@@ -355,7 +355,7 @@ function harness({ enabled = true, role = 'ADMIN' } = {}) {
     },
     esc: x => String(x), dashStat: () => '', decodeBackup: async () => ({ format: 'ORLOMS_BACKUP', version: 1 }),
   });
-  vm.runInContext(dateHelpers+'\n'+helpers + '\n' + ['editSlot', 'postponeSlot', 'allowedMoveDate', 'completePostpone', 'previewBackup', 'dbRemove'].map(active).join('\n'), ctx);
+  vm.runInContext(dateHelpers+'\n'+helpers + '\n' + ['patientSourceFields','bindPatientSource','editSlot', 'postponeSlot', 'allowedMoveDate', 'completePostpone', 'previewBackup', 'dbRemove'].map(active).join('\n'), ctx);
   vm.runInContext(app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('let assignSlotBusy=')),ctx);
   ctx.testClient = api;
   vm.runInContext('protectedIcClientPromise=Promise.resolve(testClient);', ctx);
