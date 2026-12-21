@@ -5,7 +5,7 @@ const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 const timestamp=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value));
 const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 const exact=(value,keys)=>object(value)&&Object.keys(value).sort().join(',')===[...keys].sort().join(',');
-const clinical=['patient_name','mrn','age','age_months','diagnosis','surgery','doctor','specialist','sub_specialty','phone','remark','patient_ic'];
+const clinical=['patient_source','referring_hospital','external_mrn','patient_name','mrn','age','age_months','diagnosis','surgery','doctor','specialist','sub_specialty','phone','remark','patient_ic'];
 const states=['DRAFT','CONFIRMED','PENDING REVIEW','APPROVED','REJECTED','SCHEDULED','CANCELLED','COMPLETED'];
 const validData=value=>object(value)&&JSON.stringify(value).length<=16384&&Object.entries(value).every(([key,field])=>
  key==='is_cancer'?typeof field==='boolean':clinical.includes(key)&&typeof field==='string');
@@ -22,7 +22,7 @@ function safeView(value,slotId){
     ||!['AVAILABLE','CLOSED'].includes(value.slot_status)||value.ot_hold||value.postpone_count!==0)throw Error('Invalid empty slot');
  }else{
   if(!uuid(value.request_id)||!timestamp(value.expected_version)||!states.includes(value.request_status)||!object(value.patient))throw Error('Invalid patient view');
-  for(const key of clinical){const field=value.patient[key];if(key==='age'||key==='age_months'){
+  for(const key of clinical){if(['patient_source','referring_hospital','external_mrn'].includes(key)&&!Object.hasOwn(value.patient,key))continue;const field=value.patient[key];if(key==='age'||key==='age_months'){
    if(field!==null&&(!Number.isInteger(field)||field<0||field>(key==='age'?130:11)))throw Error('Invalid age');
   }else if(typeof field!=='string')throw Error('Invalid patient field')}
   if(Object.hasOwn(value.patient,'is_cancer')&&typeof value.patient.is_cancer!=='boolean')throw Error('Invalid case flag');
@@ -30,7 +30,7 @@ function safeView(value,slotId){
  }
  // Release display fields only, never extra database/envelope fields.
  return Object.fromEntries(['mode','slot_id','session_id','ot_date','slot_type','slot_number','slot_status','session_status','request_id','request_status','ot_hold','postpone_count','generation','expected_version','snapshot'].map(key=>[key,value[key]]).concat([
-  ['patient',value.patient===null?null:{...Object.fromEntries(clinical.map(key=>[key,value.patient[key]])),
+  ['patient',value.patient===null?null:{...Object.fromEntries(clinical.filter(key=>Object.hasOwn(value.patient,key)).map(key=>[key,value.patient[key]])),
     ...(Object.hasOwn(value.patient,'is_cancer')?{is_cancer:value.patient.is_cancer}:{})}]
  ]));
 }

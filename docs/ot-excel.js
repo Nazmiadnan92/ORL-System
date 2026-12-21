@@ -41,7 +41,7 @@ function otExportIdentity(value){
 }
 function otPatientBlocks(patient,index,date,fullIc){
  const values=[patientNameCase(patient.patient_name),fullIc?otExportIdentity(patient.patient_ic):maskPatientIc(patient.patient_ic),
-  clinicalUpper(patient.mrn),patientAgeText(patient,date,true),clinicalUpper(patient.diagnosis),clinicalUpper(patient.surgery),patient.sub_specialty];
+  clinicalUpper(patient.mrn||(patient.patient_source==='EXTERNAL'?[patient.referring_hospital,patient.external_mrn].filter(Boolean).join(' / '):'')),patientAgeText(patient,date,true),clinicalUpper(patient.diagnosis),clinicalUpper(patient.surgery),patient.sub_specialty];
  // One patient, one box. Add 20pt rows inside that box, never duplicate
  // identifiers or split the clinical text into separate patient entries.
  const widths=[172,172,172,53,200,193,74];

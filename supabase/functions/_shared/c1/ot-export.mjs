@@ -21,7 +21,7 @@ export async function verifyOtExport(view,config,sessionId,generation){
         ||maskIdentityDisplay(raw)!==item.patient_ic)return fail();
     }else if(item.patient_ic!==''||item.search!==null)return fail();
     const result={request_id:item.request_id,patient_ic:raw};
-    for(const field of ['patient_name','mrn','age','age_months','diagnosis','surgery','sub_specialty'])result[field]=item[field];
+    for(const field of ['patient_source','referring_hospital','external_mrn','patient_name','mrn','age','age_months','diagnosis','surgery','sub_specialty'])if(Object.hasOwn(item,field))result[field]=item[field];
     patients.push(result);
   }
   return {lease_id:view.lease_id,generation,session:{session_id:sessionId,ot_date:view.snapshot.session.ot_date},patients};

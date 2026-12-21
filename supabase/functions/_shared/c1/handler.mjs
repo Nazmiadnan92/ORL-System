@@ -3,7 +3,7 @@ import { createIdentityCrypto, normalizeIdentity } from '../ic-crypto.mjs';
 import { C1_BODY_TIMEOUT_MS } from './runtime-policy.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fields = new Set(['patient_ic', 'age', 'age_months', 'mrn', 'patient_name', 'surgery',
+const fields = new Set(['patient_source', 'referring_hospital', 'external_mrn', 'patient_ic', 'age', 'age_months', 'mrn', 'patient_name', 'surgery',
   'diagnosis', 'doctor', 'specialist', 'sub_specialty', 'phone', 'remark', 'allow_duplicate', 'duplicate_reason', 'requested_ot_date']);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 

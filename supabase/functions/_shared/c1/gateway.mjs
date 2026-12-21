@@ -12,7 +12,7 @@ import { C1_BACKUP_BODY_BYTES, C1_RATE_MAX_REQUESTS, C1_RATE_WINDOW_SECONDS, C1_
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const timestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
-const fields = new Set(['patient_ic', 'age', 'age_months', 'mrn', 'patient_name', 'surgery', 'diagnosis',
+const fields = new Set(['patient_source', 'referring_hospital', 'external_mrn', 'patient_ic', 'age', 'age_months', 'mrn', 'patient_name', 'surgery', 'diagnosis',
   'doctor', 'specialist', 'sub_specialty', 'phone', 'remark', 'cancel_reason', 'postpone_count']);
 const exact = (body, keys) => Object.keys(body).sort().join(',') === [...keys].sort().join(',');
 const validData = data => object(data) && JSON.stringify(data).length <= 16384

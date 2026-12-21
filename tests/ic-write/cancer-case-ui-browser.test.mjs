@@ -56,6 +56,19 @@ test('real ORL pages: reversible case flag on both entry paths and permitted edi
     await page.evaluate(()=>submit());
     assert.equal(await checkbox.isChecked(),false);
     await checkbox.check();await sendRequest();assert.equal((await requestWrite()).is_cancer,true);
+    await page.evaluate(()=>submit());
+    await page.locator('[name="patient_source"]').selectOption('EXTERNAL');
+    assert.equal(await page.locator('[name="mrn"]').getAttribute('required'),null);
+    await page.locator('[name="referring_hospital"]').fill('Hospital Synthetic');
+    await page.locator('[name="external_mrn"]').fill('EXT-001');
+    await page.evaluate(async()=>{
+      const f=$('#requestForm');
+      for(const key of ['patient_name','diagnosis','surgery','doctor','specialist','sub_specialty','age','phone'])f.elements[key].value=row[key];
+      await f.onsubmit({preventDefault(){},submitter:f.querySelector('button.primary')});
+    });
+    const externalData=await requestWrite();
+    assert.equal(externalData.mrn,'');assert.equal(externalData.patient_source,'EXTERNAL');
+    assert.equal(externalData.referring_hospital,'Hospital Synthetic');assert.equal(externalData.external_mrn,'EXT-001');
     await page.evaluate(()=>{day.slots=[{id:sid,type:'MAIN',number:1,status:'AVAILABLE',_ic_generation:uid}];requestSlot(sid)});
     assert.equal(await checkbox.isChecked(),false);await sendRequest();
     assert.equal('is_cancer' in await requestWrite(),false);

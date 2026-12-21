@@ -59,7 +59,7 @@ test('Webmaster-only historical records use a fresh protected view, reviewed cli
       window.canPickSlot=()=>false;window.directRequestAllowed=()=>false;window.patientAgeFromIc=()=>36;window.patientAgeText=()=> '36 years';
       window.otLifecycleActions=()=>'';Object.defineProperty(window,'status',{value:value=>esc(value),configurable:true,writable:true});
     });
-    for(const name of ['canCancelScheduledCase','cancerCaseField','slotCard','editSlot'])await page.addScriptTag({content:extract(name)});
+    for(const name of ['patientSourceFields','bindPatientSource','patientMrnText','externalPatientBadge','canCancelScheduledCase','cancerCaseField','slotCard','editSlot'])await page.addScriptTag({content:extract(name)});
     const reset=(mode='EDIT',overrides={})=>page.evaluate(({mode,overrides})=>fixture(mode,overrides),{mode,overrides});
     const open=()=>page.evaluate(()=>openPastCase(sid));
     const submit=()=>page.evaluate(()=>$('#pastCaseForm').onsubmit({preventDefault(){}}));

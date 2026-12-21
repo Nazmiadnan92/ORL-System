@@ -20,7 +20,7 @@
     const details=data?.layout||{};
     const subspecialty=!interactive&&row.sub_specialty==='Rhinology'?'Rhino':row.sub_specialty;
     const identity=interactive?maskPatientIc(row.patient_ic):otExportIdentity(identities.get(row.request_id)?.patient_ic)||'—';
-    const patientCell=`<div class="ot-pilot-name">${esc(row.patient_name)}</div><div${interactive?'':' data-ot-print-ic'}>${esc(identity)}</div><div>${esc(row.mrn)}</div>${interactive?`<button type="button" class="mini" data-case="${esc(row.request_id)}" aria-label="Edit ${esc(row.patient_name)}">Edit</button>`:''}`;
+    const patientCell=`<div class="ot-pilot-name">${esc(row.patient_name)}</div><div${interactive?'':' data-ot-print-ic'}>${esc(identity)}</div><div>${esc(row.mrn||(row.patient_source==='EXTERNAL'?[row.referring_hospital,row.external_mrn].filter(Boolean).join(' / '):''))}</div>${interactive?`<button type="button" class="mini" data-case="${esc(row.request_id)}" aria-label="Edit ${esc(row.patient_name)}">Edit</button>`:''}`;
     const cells=keys=>keys.map(key=>`<div>${esc(details[key])}</div>`).join('');
     return `<tr><td>${i+1}</td><td class="ot-pilot-patient">${patientCell}</td><td>${esc(patientAgeText(row,session.ot_date,true))}</td><td class="ot-pilot-ward">${cells(['ward','sex','weight'])}</td><td>${esc(row.diagnosis)}</td><td>${esc(row.surgery)}</td><td class="ot-pilot-remark"><strong>${esc(data?.remark??row.remark??'')}</strong></td><td class="ot-pilot-period" aria-label="Jangka Masa (HHMMH), GA/LA dan Darah">${cells(['duration','anaesthesia','blood'])}</td><td class="ot-pilot-team-list">${team.map(name=>`<div>${esc(name)}</div>`).join('')}</td><td>${esc(subspecialty)}</td></tr>`;
   }).join('');

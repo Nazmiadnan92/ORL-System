@@ -80,7 +80,7 @@ const protectedRpcs = new Set(['orl_create_request', 'orl_edit_scheduled_request
   'orl_move_postponed_checked', 'orl_db_remove_patient', 'orl_db_export', 'orl_db_import', 'orl_ic_convert_legacy_backup']);
 const generationReads = new Set(['orl_get_schedule', 'orl_get_requests', 'orl_get_deletions', 'orl_db_find_patient', 'orl_db_cancelled', 'orl_db_duplicates']);
 const generationUuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-const pastFields=['patient_name','mrn','age','age_months','diagnosis','surgery','doctor','specialist','sub_specialty','phone','remark','patient_ic'];
+const pastFields=['patient_source','referring_hospital','external_mrn','patient_name','mrn','age','age_months','diagnosis','surgery','doctor','specialist','sub_specialty','phone','remark','patient_ic'];
 const pastStatuses=['DRAFT','CONFIRMED','PENDING REVIEW','APPROVED','REJECTED','SCHEDULED','CANCELLED','COMPLETED'];
 const pastObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const hasCancerFlag=data=>pastObject(data)&&Object.prototype.hasOwnProperty.call(data,'is_cancer');
@@ -95,7 +95,7 @@ function validPastView(view,slot){
   &&['AVAILABLE','CLOSED'].includes(view.slot_status)&&!view.ot_hold&&view.postpone_count===0;
  if(!generationUuid(view.request_id)||!pastTimestamp(view.expected_version)||!pastStatuses.includes(view.request_status)||!pastObject(view.patient))return false;
  if(hasCancerFlag(view.patient)&&typeof view.patient.is_cancer!=='boolean')return false;
- if(!pastFields.every(key=>key==='age'||key==='age_months'?view.patient[key]===null||Number.isInteger(view.patient[key])&&view.patient[key]>=0&&view.patient[key]<=(key==='age'?130:11):typeof view.patient[key]==='string'))return false;
+ if(!pastFields.filter(key=>!['patient_source','referring_hospital','external_mrn'].includes(key)||Object.hasOwn(view.patient,key)).every(key=>key==='age'||key==='age_months'?view.patient[key]===null||Number.isInteger(view.patient[key])&&view.patient[key]>=0&&view.patient[key]<=(key==='age'?130:11):typeof view.patient[key]==='string'))return false;
  return /^(?:|\d{6}-\*{2}-\*{4}|\*{6}-\*{2}-\d{4}|\*{4,8}[A-Za-z0-9]{4}|\*{4})$/.test(view.patient.patient_ic);
 }
 function tagReadGeneration(value,generation,reviewOwner){
