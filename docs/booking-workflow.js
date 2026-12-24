@@ -28,7 +28,7 @@ function refreshPastOtCards(){
 }
 document.addEventListener('DOMContentLoaded',()=>{setInterval(refreshPastOtCards,30000)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPastOtCards()});
-let bookingContext=null,bookingMoves=[],bookingMoveOwner=null;
+let bookingContext=null,bookingMoves=[],bookingMoveOwner=null,bookingMoveRead=0;
 const bookingUuid=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value||'');
 const bookingAdmin=()=>['ADMIN','WEBMASTER'].includes(user?.role);
 function bookingMovement(from,to){return to===from?'SAME_DATE':to<from?'REASSIGN':'POSTPONE'}
@@ -152,14 +152,17 @@ async function bookingCommit(c,choice){
 }
 async function loadBookingMoves(){
   const box=$('#bookingMoves'),owner=token;if(!box)return;
+  const read=++bookingMoveRead,filter=bookingAdmin()?$('#rf')?.value||'':'';
+  const current=()=>read===bookingMoveRead&&token===owner&&box.isConnected;
   bookingMoves=[];bookingMoveOwner=null;box.textContent='Loading move requests…';
   try{
-    const rows=await rpc('orl_booking_move_list',{p_session_token:owner});
-    if(token!==owner||!box.isConnected)return;
-    if(!Array.isArray(rows))throw Error('Unable to read move requests.');
+    const moves=await rpc('orl_booking_move_list',{p_session_token:owner});
+    if(!current())return;
+    if(!Array.isArray(moves))throw Error('Unable to read move requests.');
+    const rows=filter?moves.filter(move=>move.status===filter):moves;
     bookingMoves=rows;bookingMoveOwner=owner;
     box.innerHTML='<h3>Move Requests</h3><p>Existing bookings remain in place until approval. Earlier = Fast Track; later = Postpone.</p>'+rows.map(v=>`<article>${bookingPatient(v)}<b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
-  }catch(e){if(token===owner&&box.isConnected)box.textContent='Move requests unavailable: '+e.message}
+  }catch(e){if(current())box.textContent='Move requests unavailable: '+e.message}
 }
 function reviewBookingMove(id){
   if(!bookingAdmin()||bookingMoveOwner!==token)return;

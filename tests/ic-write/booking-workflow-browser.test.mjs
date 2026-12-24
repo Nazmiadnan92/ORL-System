@@ -79,6 +79,19 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   await page.waitForFunction(()=>document.querySelector('#bookingDates').textContent.includes('No slots available'));
   assert.equal(await page.locator('[data-booking-slot]').count(),0);
   await page.evaluate(()=>{closeModal();slots.forEach(x=>x._ic_generation=gen);moves=[{...view,id:mid,status:'PENDING',target_date:'2027-01-10',move_version:'2026-10-08T02:03:04.987654Z',action:'REASSIGN',reason:'Synthetic move',requested_by_name:'Synthetic Staff'}];return loadBookingMoves()});
+  await page.evaluate(()=>{
+    document.body.insertAdjacentHTML('afterbegin','<select id="rf"><option value="">All</option><option>PENDING</option><option>APPROVED</option></select>');
+    moves.push({...moves[0],status:'APPROVED',reason:'Reviewed move history'});
+  });
+  await page.locator('#rf').selectOption('APPROVED');await page.evaluate(()=>loadBookingMoves());
+  assert.equal(await page.locator('#bookingMoves article').count(),1);
+  assert.match(await page.locator('#bookingMoves article').innerText(),/Reviewed move history/);
+  assert.equal(await page.locator('#bookingMoves button').count(),0);
+  await page.locator('#rf').selectOption('');await page.evaluate(()=>loadBookingMoves());
+  assert.equal(await page.locator('#bookingMoves article').count(),2);
+  await page.locator('#rf').selectOption('PENDING');await page.evaluate(()=>loadBookingMoves());
+  assert.equal(await page.locator('#bookingMoves article').count(),1);
+  assert.doesNotMatch(await page.locator('#bookingMoves').innerText(),/Reviewed move history/);
   await page.locator('#bookingMoves button').click();await page.waitForSelector('[data-booking-slot]');
   await page.locator('[data-booking-slot]').first().click();
   write=await page.evaluate(()=>calls.find(c=>c.name==='orl_booking_move_review').args);
@@ -102,6 +115,6 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   assert.equal(await page.locator('#postSlots .slot.special').count(),5); // Closed S5 is not selectable.
   assert.match(await page.locator('#postSlots').textContent(),/Special S6/);
   const index=await readFile(new URL('../../docs/index.html',import.meta.url),'utf8');
-  assert.match(index,/booking-workflow\.js\?v=006[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=001/);
+  assert.match(index,/booking-workflow\.js\?v=\d+[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=001/);
  }finally{await browser.close()}
 });

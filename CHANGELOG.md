@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-24
 
+- Changed the Webmaster slot removal icon to **Delete** and applied the Request Management status filter to Move Requests. Reviewed moves are available under Approved, Rejected or All.
+
 - Updated Sub-specialty Statistics with colour-coded OT slot labels for cases awaiting assignment, Slot In approval, ordinary approval, cancellation and rejection. The requested Slot In date is displayed when available (migration 088).
 
 ## 2026-12-21

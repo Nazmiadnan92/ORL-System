@@ -41,7 +41,7 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
    assert.equal(await past.getByRole('button',{name:'Open OT List'}).count(),role==='STAFF'?0:1);
    assert.equal(await past.locator('[onclick^="generateOtList"]').count(),0);
    assert.equal(await past.locator('[onclick^="requestOtDate"]').count(),0);
-   assert.equal(await page.locator('#d-2026-10-09 button[aria-label="Clear Slot"]').count(),role==='WEBMASTER'?1:0);
+   assert.equal(await page.locator('#d-2026-10-09 button[title="Delete from this slot"]').count(),role==='WEBMASTER'?1:0);
    assert.equal(await past.locator('.has-preview').count(),1);assert.match(await past.innerText(),/closed to new requests/);
    assert.equal(await page.locator('#d-2026-10-08.past').count(),0);assert.ok(await page.locator('#d-2026-10-08 [onclick^="requestSlot"]').count()>0);
    assert.equal(await page.locator('#d-2026-10-09 .badge.PAST').count(),0);
