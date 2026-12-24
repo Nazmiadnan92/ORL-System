@@ -35,7 +35,11 @@ function bookingMovement(from,to){return to===from?'SAME_DATE':to<from?'REASSIGN
 function bookingDateHeading(s){return `<b>${esc(s.day_name||'')} ${esc(formatSystemDate(s.ot_date))}</b>${s.special_title?`<span class="booking-special-title">Special OT Day · ${esc(s.special_title)}</span>`:''}`}
 function bookingRequestActions(r){
   if(!bookingUuid(r.id)||r.deletion_status==='PENDING'||r.ot_hold===true)return '';
-  if(bookingAdmin()&&['CONFIRMED','APPROVED'].includes(r.status)&&!r.assigned_slot_id)return `<button class="mini" onclick="openBookingAssign('${r.id}')">Assign OT Slot</button>`;
+  if(bookingAdmin()&&['CONFIRMED','APPROVED'].includes(r.status)&&!r.assigned_slot_id){
+    const past=user.role==='WEBMASTER'&&r.status==='APPROVED'&&!r.deletion_status&&protectedIcEnabled()
+      ?`<button type="button" class="mini" onclick="openPastOtAssignment('${r.id}')">Assign to Past OT</button>`:'';
+    return `<button class="mini" onclick="openBookingAssign('${r.id}')">Assign OT Slot</button>${past}`;
+  }
   if(r.assigned_slot_id&&['SCHEDULED','APPROVED','CONFIRMED'].includes(r.status))return `<button class="mini" onclick="openBookingMove('${r.id}')">Request Move</button>`;
   return '';
 }
@@ -57,6 +61,60 @@ async function openBookingAssign(id){
     c.preferred=c.view.requested_ot_date&&!isPastOtDate(c.view.requested_ot_date)?c.view.requested_ot_date:'';
     bookingRenderPicker(c);
   }catch(e){if(bookingAlive(c))box.textContent=e.message}
+}
+async function openPastOtAssignment(id){
+  if(user?.role!=='WEBMASTER'||!protectedIcEnabled()||!bookingUuid(id))return;
+  const owner=token;
+  modal('<h2>Assign to Past OT</h2><div id="pastOtAssignment">Loading approved request…</div>');
+  const box=$('#pastOtAssignment');
+  const active=()=>box.isConnected&&token===owner&&user?.role==='WEBMASTER';
+  try{
+    const view=bookingSnapshot(await rpc('orl_booking_assign_view',{p_session_token:owner,p_request_id:id}),id);
+    if(!active())return;
+    if(view.status!=='APPROVED'||view.assigned_slot_id||view.ot_hold||view.deletion_status)throw Error('Only approved requests without an OT slot are eligible.');
+    const yesterday=new Date(Date.parse(malaysiaOtDateKey()+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+    box.innerHTML=bookingPatient(view)+`<p>Record this request in a past OT slot. Confirm Done separately if the operation took place.</p>
+      <form><div class="field"><label>Past OT date<input type="date" name="date" max="${yesterday}" required></label></div>
+      <div class="field"><label>OT slot<select name="slot" disabled required><option value="">Choose a past date</option></select></label></div>
+      <div class="field"><label>Reason<textarea name="reason" maxlength="2000" rows="2" required></textarea></label></div>
+      <div class="field"><label>Your current password<input type="password" name="password" maxlength="1024" autocomplete="current-password" required></label></div>
+      <div class="actions"><button class="primary" disabled>Assign to Past OT</button></div><p class="booking-outcome" role="status"></p></form>`;
+    const form=box.querySelector('form'),{date,slot,reason,password}=form.elements;
+    const submit=form.querySelector('button'),message=form.querySelector('[role="status"]');
+    let read=0,used=false,choices=new Set();
+    date.onchange=async()=>{
+      const sequence=++read,chosen=date.value;
+      choices=new Set();slot.disabled=true;submit.disabled=true;slot.replaceChildren(new Option('Choose an eligible slot',''));
+      if(!isPastOtDate(chosen)){message.textContent='Choose a past OT date.';return}
+      message.textContent='Loading slots…';
+      const [year,month]=chosen.split('-').map(Number);
+      try{
+        const schedule=await rpc('orl_get_schedule',{p_session_token:owner,p_year:year,p_month:month});
+        if(!active()||used||sequence!==read||date.value!==chosen)return;
+        const day=schedule.find(session=>session.ot_date===chosen&&session.status==='ACTIVE');
+        for(const item of day?.slots||[]){
+          if(!bookingUuid(item.id)||item._ic_generation!==view.generation||item.request_id||!['AVAILABLE','CLOSED'].includes(item.status))continue;
+          choices.add(item.id);
+          slot.add(new Option(`${item.type==='SPECIAL'?'Special':'Main'} Slot ${item.number}${item.status==='CLOSED'?' · Closed':''}`,item.id));
+        }
+        slot.disabled=!choices.size;message.textContent=choices.size?'':'No empty historical slots for this date.';
+      }catch(e){if(active()&&sequence===read)message.textContent=e.message}
+    };
+    slot.onchange=()=>{submit.disabled=used||!choices.has(slot.value)};
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(!active()||used||!isPastOtDate(date.value)||!choices.has(slot.value)||!reason.value.trim()||!password.value)return;
+      const args={p_session_token:owner,p_request_id:id,p_slot_id:slot.value,p_ot_date:date.value,
+        p_expected_version:view.request_version,p_generation:view.generation,p_reason:reason.value,p_password:password.value};
+      used=true;password.value='';for(const control of form.elements)control.disabled=true;
+      message.textContent='Saving…';
+      try{
+        await rpc('orl_ic_assign_past_ot',args);
+        if(!active())return;
+        closeModal();toast('Existing request assigned to past OT.');go('management');
+      }catch(e){if(active())message.textContent=e.message+' Close this form and reload Request Management before trying again.';}
+    };
+  }catch(e){if(active())box.textContent=e.message}
 }
 async function openBookingMove(id){
   if(!bookingUuid(id))return;

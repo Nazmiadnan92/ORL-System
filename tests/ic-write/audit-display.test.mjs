@@ -13,6 +13,7 @@ const cases = [
  ['OT_LIST_FULL_IC_PRINT_AUTHORIZED','{"ot_date":"2026-12-16","patient_count":3}','OT List print approved','Approved browser printing with full IC. OT: 16-12-2026. Patients: 3.'],
  ['OT_LIST_DRAFT_UPDATED','{"ot_date":"2026-12-16","field":"case","revision":5}','OT List updated','Updated the patient team or printed remark. OT: 16-12-2026'],
  ['OT_DATE_CORRECTED','{"from_date":"2026-12-20","to_date":"2026-11-22","reason":"Actual operation date"}','OT date corrected','Corrected OT date: 20-12-2026 → 22-11-2026. Reason: Actual operation date'],
+ ['PAST_OT_ASSIGNED','{"ot_date":"2026-12-20","slot_label":"Special Slot 5","reason":"Late entry"}','Assigned to past OT','Assigned an existing request to past OT. OT: 20-12-2026 Slot: Special Slot 5 Reason: Late entry'],
  ['OT_DAY_NOTE_ADDED','{"ot_date":"2027-01-13","previous_note":"","note":"No Otology cases."}','Day Note added','Added the reminder for this OT date. OT: 13-01-2027'],
  ['OT_DAY_NOTE_UPDATED','{"ot_date":"2027-01-13","previous_note":"Before","note":"After"}','Day Note updated','Updated the reminder for this OT date. OT: 13-01-2027'],
  ['OT_DAY_NOTE_REMOVED','{"ot_date":"2027-01-13","previous_note":"Before","note":""}','Day Note removed','Removed the reminder for this OT date. OT: 13-01-2027'],

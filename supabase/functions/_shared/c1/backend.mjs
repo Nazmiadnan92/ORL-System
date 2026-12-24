@@ -5,6 +5,7 @@ const allowed = new Set(['orl_ic_ot_lifecycle','orl_ic_ot_export_view','orl_ic_o
 allowed.add('orl_ic_past_case_view');allowed.add('orl_ic_past_case_save');
 allowed.add('orl_ic_undo_done');
 allowed.add('orl_ic_correct_ot_date');
+allowed.add('orl_ic_assign_past_ot');
 allowed.add('orl_ic_ot_print_commit');
 // Distinct service-only routes reject flagged saves if the database has not installed 072.
 allowed.add('orl_ic_c1_create_072');allowed.add('orl_ic_c1_mutate_072');allowed.add('orl_ic_past_case_save_072');

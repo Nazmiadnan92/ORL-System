@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-24
 
+- Added **Assign to Past OT** in Request Management for Webmaster, with password confirmation and a reason (migration 089). The existing approved request can be linked to an empty historical slot and marked Done separately.
+
 - Changed the Webmaster slot removal icon to **Delete** and applied the Request Management status filter to Move Requests. Reviewed moves are available under Approved, Rejected or All.
 
 - Updated Sub-specialty Statistics with colour-coded OT slot labels for cases awaiting assignment, Slot In approval, ordinary approval, cancellation and rejection. The requested Slot In date is displayed when available (migration 088).

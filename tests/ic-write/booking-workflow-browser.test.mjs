@@ -14,6 +14,7 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
    window.toast=v=>messages.push(v);window.go=v=>navigation.push(v);
    window.modal=html=>{$('.modal').hidden=false;$('#modalBody').innerHTML=html};window.closeModal=()=>{$('.modal').hidden=true;$('#modalBody').textContent=''};
    window.messages=[];window.navigation=[];window.calls=[];window.fail=false;window.malformed=false;
+   window.protectedIcEnabled=()=>true;
    window.rid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';window.gen='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
    window.mid='cccccccc-cccc-4ccc-8ccc-cccccccccccc';window.sid='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
    window.view={request_id:rid,request_number:'SYNTHETIC-01',patient_name:'Synthetic <img src=x>',mrn:'TEST-ONLY',surgery:'Synthetic procedure',requested_ot_date:'2027-02-11',
@@ -30,6 +31,7 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
     if(fail)throw Error('Synthetic connection interrupted');
     if(malformed)return {};
     if(name==='orl_booking_assign_existing')return 'CONFIRMED';
+    if(name==='orl_ic_assign_past_ot')return {request_id:args.p_request_id,slot_id:args.p_slot_id,ot_date:args.p_ot_date,status:'SCHEDULED'};
     if(name==='orl_booking_move_request')return {id:mid,request_id:rid,generation:gen,status:'PENDING',target_date:args.p_target_date};
     if(name==='orl_booking_move_review')return {id:mid,request_id:rid,generation:gen,status:args.p_action==='REJECT'?'REJECTED':'APPROVED',target_slot_id:args.p_target_slot};
     throw Error('Unexpected fixture RPC '+name);
@@ -114,6 +116,25 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   assert.equal(await page.locator('#postSlots .booking-special-title').count(),1);
   assert.equal(await page.locator('#postSlots .slot.special').count(),5); // Closed S5 is not selectable.
   assert.match(await page.locator('#postSlots').textContent(),/Special S6/);
+  assert.doesNotMatch(await page.evaluate(()=>bookingRequestActions({id:rid,status:'APPROVED'})),/Assign to Past OT/);
+  await page.evaluate(()=>{
+    user.role='WEBMASTER';view.status='APPROVED';
+    scheduleRows=[{ot_date:'2025-12-10',status:'ACTIVE',slots:[
+      {...slots[4],_ic_generation:gen},{...slots[0],_ic_generation:gen,request_id:rid}]}];
+    return openPastOtAssignment(rid);
+  });
+  assert.match(await page.evaluate(()=>bookingRequestActions({id:rid,status:'APPROVED'})),/Assign to Past OT/);
+  assert.doesNotMatch(await page.evaluate(()=>bookingRequestActions({id:rid,status:'CONFIRMED'})),/Assign to Past OT/);
+  await page.locator('#pastOtAssignment [name="date"]').fill('2025-12-10');
+  const pastPicker=page.locator('#pastOtAssignment [name="slot"]');
+  await pastPicker.selectOption({label:'Special Slot 5 · Closed'});
+  assert.equal(await pastPicker.locator('option').count(),2);
+  await page.locator('#pastOtAssignment [name="reason"]').fill('Synthetic retrospective entry');
+  await page.locator('#pastOtAssignment [name="password"]').fill('Synthetic QA only');
+  await page.getByRole('button',{name:'Assign to Past OT'}).click();
+  const historical=await page.evaluate(()=>calls.filter(call=>call.name==='orl_ic_assign_past_ot'));
+  assert.equal(historical.length,1);assert.equal(historical[0].args.p_ot_date,'2025-12-10');
+  assert.equal(historical[0].args.p_request_id,await page.evaluate(()=>rid));
   const index=await readFile(new URL('../../docs/index.html',import.meta.url),'utf8');
   assert.match(index,/booking-workflow\.js\?v=\d+[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=001/);
  }finally{await browser.close()}

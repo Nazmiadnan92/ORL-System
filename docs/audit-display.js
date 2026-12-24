@@ -13,6 +13,7 @@
     OT_SLOT_CLEARED: 'Patient removed from slot', BOOKING_MOVE_REQUESTED: 'Date change requested', BOOKING_MOVE_REJECTED: 'Date change rejected',
     PATIENT_POSTPONED: 'OT postponed', OT_POSTPONED: 'OT postponed', PATIENT_REASSIGNED: 'OT moved earlier', OT_SLOT_REASSIGNED: 'Slot changed', OT_DATE_REQUESTED: 'OT date requested',
     OT_DATE_CORRECTED: 'OT date corrected',
+    PAST_OT_ASSIGNED: 'Assigned to past OT',
     OT_LIST_DRAFT_UPDATED: 'OT List updated',
     OT_LIST_FULL_IC_PRINT_AUTHORIZED: 'OT List print approved',
     OT_HOLD_PLACED: 'Case put on Hold', OT_HOLD_REMOVED: 'Hold removed', OT_HOLD_MOVED: 'Held case rescheduled', OT_MARKED_DONE: 'Marked as Done', OT_DONE_REVERSED: 'Done status undone',
@@ -105,6 +106,8 @@
       case 'OT_DATE_REQUESTED': summary = 'Requested an OT date without a slot.' + ot(); break;
       case 'OT_DATE_CORRECTED':
         summary = 'Corrected OT date: ' + date(get('from_date')) + ' → ' + date(get('to_date')) + '.' + reason(get('reason')); break;
+      case 'PAST_OT_ASSIGNED':
+        summary = 'Assigned an existing request to past OT.' + ot() + suffix('Slot',get('slot_label')) + reason(get('reason')); break;
       case 'OT_LIST_DRAFT_UPDATED':
         summary = get('field') === 'paramedic' ? 'Updated the paramedic for this OT List.' :
           get('field') === 'note' ? 'Updated the printed remark for this OT date.' :

@@ -72,6 +72,20 @@ export function createIcGateway({ enabled = false, origins, rpc, cryptoConfig, r
         return reply(200,{result:{request_id:result.request_id,slot_id:result.slot_id,status:result.status,action:result.action,ot_hold:result.ot_hold}});
       }catch{return reply(409,{error:'Undo Done was not confirmed. Check your current password, reload the schedule and review the patient and any active duplicate before trying again.'})}
     }
+    if(body.operation==='OT_ASSIGN_PAST'){
+      if(actor.role!=='WEBMASTER')return reply(403,{error:'Webmaster access required.'});
+      if(!exact(body,['operation','password','request_id','slot_id','ot_date','reason','generation','expected_version'])
+        ||!password(body.password)||![body.request_id,body.slot_id,body.generation].every(value=>typeof value==='string'&&uuid.test(value))
+        ||typeof body.ot_date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(body.ot_date)||!timestamp(body.expected_version)
+        ||typeof body.reason!=='string'||!body.reason.trim()||body.reason.length>2000)
+        return reply(400,{error:'Choose a past OT slot and enter your password and reason.'});
+      try{
+        const result=await rpc('orl_ic_assign_past_ot',{p_session_token:token,p_password:body.password,p_request_id:body.request_id,
+          p_slot_id:body.slot_id,p_ot_date:body.ot_date,p_reason:body.reason,p_generation:body.generation,p_expected_version:body.expected_version});
+        if(result?.request_id!==body.request_id||result?.slot_id!==body.slot_id||result?.ot_date!==body.ot_date||result?.status!=='SCHEDULED')throw Error('Invalid');
+        return reply(200,{result:{request_id:result.request_id,slot_id:result.slot_id,ot_date:result.ot_date,status:result.status}});
+      }catch{return reply(409,{error:'Past OT assignment was not confirmed. Check the password, request status and selected slot before retrying.'});}
+    }
     if(body.operation==='OT_CORRECT_DATE'){
       if(!['ADMIN','WEBMASTER'].includes(actor.role))return reply(403,{error:'Admin or Webmaster access required.'});
       if(!exact(body,['operation','request_id','from_slot','to_slot','from_date','to_date','reason','generation','expected_version'])
