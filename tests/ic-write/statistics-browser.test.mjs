@@ -15,10 +15,16 @@ test('statistics UI shows the same all-user patient list for Staff, Admin and We
    window.esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
    window.head=(t,s)=>'<h1>'+esc(t)+'</h1><p>'+esc(s)+'</p>';window.patientNameCase=x=>x;window.clinicalUpper=x=>x;
    window.requestSlotCard=()=>'<span>Existing schedule link</span>';window.calls=[];
+   window.formatSystemDate=x=>x.split('-').reverse().join('-');
    window.fixture={scope:'ALL_REQUESTS',row_scope:'ALL_REQUESTS',total:103,row_total:103,cards:[{name:'Test specialty',count:103}],
     rows:Array.from({length:103},(_,n)=>({patient_name:n===0?'Synthetic <img src=x>':'Other user patient '+n,mrn:'TEST-'+n,
      age:20,age_months:0,diagnosis:'Synthetic',surgery:'Synthetic',doctor:'Test',specialist:'Test',sub_specialty:'Test specialty',
      status:'SCHEDULED',postpone_count:0,ot_date:'2027-01-01'}))};
+   Object.assign(fixture.rows[0],{status:'APPROVED',ot_date:null});
+   Object.assign(fixture.rows[1],{status:'CONFIRMED',ot_date:null,requested_ot_date:'2027-02-03'});
+   Object.assign(fixture.rows[2],{status:'CANCELLED',ot_date:null});
+   Object.assign(fixture.rows[3],{status:'REJECTED',ot_date:null});
+   Object.assign(fixture.rows[4],{status:'CONFIRMED',ot_date:null});
    window.rpc=async(name,args)=>{calls.push({name,args});return {...structuredClone(fixture),rows:structuredClone(fixture.rows.slice(args.p_offset,args.p_offset+100))}};
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/clinical-features.js',import.meta.url),'utf8')});
@@ -34,6 +40,12 @@ test('statistics UI shows the same all-user patient list for Staff, Admin and We
    assert.equal(await page.locator('#statsResults tbody tr').count(),100);
    assert.match(await page.locator('#statsResults').innerText(),/Other user patient 99/);
    assert.match(await page.locator('#statsResults').innerText(),/Existing schedule link/);
+   assert.equal(await page.locator('#statsResults tbody tr').nth(0).locator('.stats-slot-badge.awaiting').innerText(),'Awaiting Slot');
+   assert.equal(await page.locator('#statsResults tbody tr').nth(1).locator('.stats-slot-badge.pending').innerText(),'Awaiting Slot In Approval');
+   assert.equal(await page.locator('#statsResults tbody tr').nth(1).locator('.stats-slot-date').innerText(),'Requested: 03-02-2027');
+   assert.equal(await page.locator('#statsResults tbody tr').nth(2).locator('.stats-slot-badge.cancelled').innerText(),'Cancelled');
+   assert.equal(await page.locator('#statsResults tbody tr').nth(3).locator('.stats-slot-badge.cancelled').innerText(),'Rejected');
+   assert.equal(await page.locator('#statsResults tbody tr').nth(4).locator('.stats-slot-badge.pending').innerText(),'Awaiting Approval');
    assert.equal(await page.locator('#statsResults img').count(),0);
    const rows=await page.locator('#statsResults tbody').innerText();
    if(role==='STAFF')staffRows=rows;else assert.equal(rows,staffRows);

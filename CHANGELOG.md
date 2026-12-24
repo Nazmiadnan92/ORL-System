@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-24
+
+- Updated Sub-specialty Statistics with colour-coded OT slot labels for cases awaiting assignment, Slot In approval, ordinary approval, cancellation and rejection. The requested Slot In date is displayed when available (migration 088).
+
 ## 2026-12-21
 
 - Added External Hospital patient registration (migration 087) with an optional HSB MRN, referring hospital, optional external MRN and protected IC / Passport. Supported in OT requests, historical corrections, patient search and OT List. External record identifiers are checked within their referring hospital, and full IC matching remains protected. Admin or Webmaster can enter the HSB MRN later.
