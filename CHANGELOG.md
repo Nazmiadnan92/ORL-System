@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-24
 
+- Added clickable OT slot cards to Find Patient Data and Duplicate Detector in Webmaster Database Management (migration 090). Cards show the current date and slot, plus the requested date where available.
+
 - Matched the historical assignment picker to the standard OT date cards and slot buttons. A matching MRN and procedure on the same date opens the existing case for review.
 
 - Added **Assign to Past OT** in Request Management for Webmaster, with password confirmation and a reason (migration 089). The existing approved request can be linked to an empty historical slot and marked Done separately.
