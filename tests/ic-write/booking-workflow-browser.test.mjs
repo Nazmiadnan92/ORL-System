@@ -120,17 +120,27 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   await page.evaluate(()=>{
     user.role='WEBMASTER';view.status='APPROVED';
     scheduleRows=[{ot_date:'2025-12-10',status:'ACTIVE',slots:[
-      {...slots[4],_ic_generation:gen},{...slots[0],_ic_generation:gen,request_id:rid}]}];
+      {...slots[4],_ic_generation:gen},{...slots[0],_ic_generation:gen,request_id:rid}]},
+      {ot_date:'2025-12-17',status:'ACTIVE',slots:[{...slots[1],_ic_generation:gen},
+        {...slots[2],_ic_generation:gen,request_id:sid,mrn:view.mrn,surgery:view.surgery,request_status:'COMPLETED',type:'MAIN',number:1}]}];
+    window.jumpToRequest=(date,id)=>{window.openedExisting={date,id}};
     return openPastOtAssignment(rid);
   });
   assert.match(await page.evaluate(()=>bookingRequestActions({id:rid,status:'APPROVED'})),/Assign to Past OT/);
   assert.doesNotMatch(await page.evaluate(()=>bookingRequestActions({id:rid,status:'CONFIRMED'})),/Assign to Past OT/);
-  await page.locator('#pastOtAssignment [name="date"]').fill('2025-12-10');
-  const pastPicker=page.locator('#pastOtAssignment [name="slot"]');
-  await pastPicker.selectOption({label:'Special Slot 5 · Closed'});
-  assert.equal(await pastPicker.locator('option').count(),2);
-  await page.locator('#pastOtAssignment [name="reason"]').fill('Synthetic retrospective entry');
-  await page.locator('#pastOtAssignment [name="password"]').fill('Synthetic QA only');
+  await page.locator('#bookingMonth').fill('2025-12');
+  const duplicateDay=page.locator('.booking-day').filter({hasText:'2025-12-17'});
+  assert.match(await duplicateDay.innerText(),/Main Slot 1 · Done/);
+  assert.equal(await duplicateDay.locator('[data-booking-slot]:enabled').count(),0);
+  await duplicateDay.getByRole('button',{name:'View Existing OT'}).click();
+  assert.deepEqual(await page.evaluate(()=>openedExisting),{date:'2025-12-17',id:await page.evaluate(()=>sid)});
+  await page.evaluate(()=>openPastOtAssignment(rid));
+  await page.locator('#bookingMonth').fill('2025-12');
+  const safeDay=page.locator('.booking-day').filter({hasText:'2025-12-10'});
+  assert.equal(await safeDay.locator('[data-booking-slot]:enabled').count(),1);
+  await safeDay.getByRole('button',{name:/Special S5 · CLOSED/}).click();
+  await page.locator('#pastOtConfirm [name="reason"]').fill('Synthetic retrospective entry');
+  await page.locator('#pastOtConfirm [name="password"]').fill('Synthetic QA only');
   await page.getByRole('button',{name:'Assign to Past OT'}).click();
   const historical=await page.evaluate(()=>calls.filter(call=>call.name==='orl_ic_assign_past_ot'));
   assert.equal(historical.length,1);assert.equal(historical[0].args.p_ot_date,'2025-12-10');

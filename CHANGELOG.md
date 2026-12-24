@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-24
 
+- Matched the historical assignment picker to the standard OT date cards and slot buttons. A matching MRN and procedure on the same date opens the existing case for review.
+
 - Added **Assign to Past OT** in Request Management for Webmaster, with password confirmation and a reason (migration 089). The existing approved request can be linked to an empty historical slot and marked Done separately.
 
 - Changed the Webmaster slot removal icon to **Delete** and applied the Request Management status filter to Move Requests. Reviewed moves are available under Approved, Rejected or All.
