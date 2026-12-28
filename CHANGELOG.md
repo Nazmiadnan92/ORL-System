@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## Unreleased — 092
+
+- Staff can keep the Forgot PIN tab open and choose a new PIN after Admin or Webmaster approval. No code to relay. Approval expires after 15 minutes and is consumed once. Successful reset revokes existing Staff sessions.
+- Staff can retry sign-in immediately. Admin, Webmaster and unknown usernames retain the five-attempt limit per 15-minute window. The separate limit on sending reset requests still applies.
+- Apply 092 before publishing the new login page. Finish pending legacy recoveries first and refresh existing tabs.
+
 ## 2026-12-24
 
 - Aligned patient status badges in OT Schedule, requests, search, statistics, management lists and Database Management. Added an OT Hold filter to requests and statistics. Scheduled totals still include held bookings (migration 091).

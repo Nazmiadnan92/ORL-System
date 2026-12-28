@@ -50,34 +50,81 @@ function configureStaffPinAccount(form){
   };
 }
 
+// Keep the browser proof out of the URL, DOM, account listings and audit details.
+const recoveryKey='orl_staff_recovery';
+function clearRecovery(browser){
+  if(sessionStorage.getItem(recoveryKey)===browser)sessionStorage.removeItem(recoveryKey);
+}
 function openPinRecovery(){
-  modal(`<h2>Forgot PIN?</h2><p>Request a PIN reset for your Staff account. An Admin or Webmaster must verify your identity and approve the request.</p><form id="pinRequestForm"><div class="field"><label>Username<input name="username" autocomplete="username" required></label></div><div class="actions"><button class="primary">Request PIN Reset</button></div></form><p id="pinRequestResult" role="status"></p><button type="button" class="secondary" id="havePinCode">I Have a Reset Code</button>`);
+  let existing;
+  try{existing=sessionStorage.getItem(recoveryKey)}
+  catch{modal('<h2>Forgot PIN?</h2><p>Allow session storage in this browser before requesting a PIN reset.</p>');return}
+  if(existing)return waitForPinApproval(existing);
+  modal(`<h2>Forgot PIN?</h2><p>Enter your Staff username. Keep this tab open and ask an Admin or Webmaster to verify your identity and approve your request.</p><form id="pinRequestForm"><div class="field"><label>Username<input name="username" autocomplete="username" required></label></div><div class="actions"><button class="primary">Request PIN Reset</button></div></form><p id="pinRequestResult" role="status"></p>`);
   const form=$('#pinRequestForm'),result=$('#pinRequestResult');
   form.elements.username.value=$('#username')?.value||'';
   form.onsubmit=async event=>{
-    event.preventDefault();const button=event.submitter,username=form.elements.username.value.trim();
+    event.preventDefault();
+    const button=event.submitter,username=form.elements.username.value.trim();
     if(!username||button.disabled)return;
     button.disabled=true;
+    const browser=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
     try{
-      await legacyRpc('orl_request_pin_reset',{p_username:username});
-      if(form.isConnected)result.textContent='If the account is eligible, your request has been sent. Ask Admin or Webmaster for your reset code after approval.';
-    }catch(e){if(form.isConnected)result.textContent=window.orlUi?.message(e)||e.message}
-    finally{button.disabled=false}
+      sessionStorage.setItem(recoveryKey,browser);
+      const ok=await legacyRpc('orl_begin_pin_reset',{p_username:username,p_browser:browser});
+      if(ok!==true){clearRecovery(browser);throw Error('Unable to send the request. Please try again.')}
+      if(form.isConnected)waitForPinApproval(browser);
+    }catch(e){
+      if(form.isConnected&&sessionStorage.getItem(recoveryKey)===browser){
+        // A dropped response may follow a successful insert. Check the same request.
+        waitForPinApproval(browser);return;
+      }
+      if(form.isConnected)result.textContent=window.orlUi?.message(e)||e.message;
+      button.disabled=false;
+    }
   };
-  $('#havePinCode').onclick=()=>openPinResetCode(form.elements.username.value.trim());
 }
-function openPinResetCode(username=''){
-  modal(`<h2>Set New PIN</h2><p>Enter the reset code given to you by Admin or Webmaster. It expires after 15 minutes.</p><form id="pinRedeemForm"><div class="grid"><div class="field"><label>Username<input name="username" autocomplete="username" required></label></div><div class="field"><label>Reset Code<input name="code" autocomplete="one-time-code" maxlength="12" required></label></div><div class="field"><label>New PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div><div class="field"><label>Confirm PIN<input name="confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div></div><p class="muted">${staffPinRule}</p><div class="actions"><button class="primary">Reset PIN</button></div><p id="pinRedeemResult" role="status"></p></form>`);
+function waitForPinApproval(browser){
+  modal(`<h2>PIN Reset</h2><p id="pinRequestResult" role="status">Checking request…</p><div class="actions"><button type="button" class="primary" id="checkPinRequest">Check Status</button></div>`);
+  const button=$('#checkPinRequest'),result=$('#pinRequestResult');
+  let timer;
+  const active=()=>button.isConnected&&!token&&sessionStorage.getItem(recoveryKey)===browser;
+  async function check(){
+    clearTimeout(timer);
+    if(button.disabled||!active())return;
+    button.disabled=true;
+    try{
+      const state=await legacyRpc('orl_pin_reset_status',{p_browser:browser});
+      if(!active())return;
+      if(state==='APPROVED'){showApprovedPinForm(browser);return}
+      if(state!=='PENDING'){
+        clearRecovery(browser);
+        result.textContent=state==='REJECTED'?'Request rejected. Contact Admin or Webmaster.':
+          state==='EXPIRED'?'Request expired. Please start again.':
+          'No current request in this tab. Check your username or ask Admin to review any earlier request.';
+        button.textContent='Start Again';button.onclick=openPinRecovery;return;
+      }
+      result.textContent='Waiting for Admin or Webmaster approval. Keep this tab open. The new PIN form will appear here automatically.';
+      timer=setTimeout(()=>{if(active())check()},8000);
+    }catch(e){
+      if(active())result.textContent='Unable to check approval. Tap Check Status to retry.';
+    }finally{button.disabled=false}
+  }
+  button.onclick=check;
+  check();
+}
+function showApprovedPinForm(browser){
+  modal(`<h2>Set New PIN</h2><p>Approved. Choose a new six-digit PIN within 15 minutes of approval.</p><form id="pinRedeemForm"><div class="grid"><div class="field"><label>New PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div><div class="field"><label>Confirm PIN<input name="confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div></div><p class="muted">${staffPinRule}</p><div class="actions"><button class="primary">Reset PIN</button></div><p id="pinRedeemResult" role="status"></p></form>`);
   const form=$('#pinRedeemForm'),result=$('#pinRedeemResult');
-  form.elements.username.value=username;
   form.onsubmit=async event=>{
     event.preventDefault();const button=event.submitter,d=Object.fromEntries(new FormData(form));
     if(!staffPinValid(d.pin)||d.pin!==d.confirm){result.textContent='Check your new PIN and confirmation. '+staffPinRule;return}
     button.disabled=true;
     try{
-      const ok=await legacyRpc('orl_complete_pin_reset',{p_username:d.username.trim(),p_code:d.code.trim(),p_new_pin:d.pin});
+      const ok=await legacyRpc('orl_finish_pin_reset',{p_browser:browser,p_new_pin:d.pin});
+      if(ok===true)clearRecovery(browser);
       if(!form.isConnected)return;
-      if(ok!==true){result.textContent='Reset failed. The code may be incorrect, expired or locked after too many attempts.';return}
+      if(ok!==true){waitForPinApproval(browser);return}
       closeModal();$('#password').value='';$('#loginMessage').textContent='PIN updated. Sign in with your new PIN.';
     }catch(e){if(form.isConnected)result.textContent=window.orlUi?.message(e)||e.message}
     finally{button.disabled=false}
@@ -96,13 +143,13 @@ async function loadPinResetRequests(){
 async function reviewPinReset(row,action){
   const owner=token;
   if(!['ADMIN','WEBMASTER'].includes(user?.role))return;
-  if(!confirm(action==='APPROVE'?'Verify the identity of '+row.display_name+' before approving this PIN reset. Continue?':'Reject this PIN reset request?'))return;
+  if(!confirm(action==='APPROVE'?'Verify the identity of '+row.display_name+' and check the request time with them. Approval lets the requesting tab set a new PIN immediately. Continue?':'Reject this PIN reset request?'))return;
   try{
     const result=await rpc('orl_review_pin_reset',{p_session_token:owner,p_id:row.id,p_action:action});
     if(owner!==token)return;
     if(result?.action!==action)throw Error('Decision could not be confirmed. Refresh the request list.');
     if(action==='APPROVE'){
-      modal(`<h2>PIN Reset Approved</h2><p>Give this one-time code directly to ${esc(row.display_name)} after verifying their identity. It expires in 15 minutes.</p><div class="card"><strong class="pin-reset-code">${esc(result.code)}</strong></div><div class="actions"><button type="button" class="secondary" onclick="closeModal()">Close</button></div>`);
+      toast('Approved. Staff can now set a new PIN in the tab that sent the request.');
     }else toast('PIN reset request rejected.');
     await loadPinResetRequests();refreshNotifications();
   }catch(e){if(owner===token)toast(e.message)}

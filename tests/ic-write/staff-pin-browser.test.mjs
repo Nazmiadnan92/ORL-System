@@ -5,39 +5,52 @@ import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {previewBackupVersion} from '../../docs/ic-client.mjs';
 
-test('Staff PIN recovery requests and approved-code redemption use the expected flows',async()=>{
+test('Staff PIN recovery requests and same-tab approval use the expected flows',async()=>{
  const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'..','node_modules','playwright','index.mjs')));
  const browser=await chromium.launch({executablePath:'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',headless:true});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.route('https://qa.invalid/',route=>route.fulfill({contentType:'text/html',body:'<html></html>'}));
+  await page.goto('https://qa.invalid/');
   await page.setContent('<input id="username" value="fixture"><input id="password"><div id="loginMessage"></div><div id="modalBody"></div><div id="pinResetRequests"></div>');
   await page.evaluate(()=>{
    window.$=s=>document.querySelector(s);window.esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;');
-   window.token='synthetic';window.user={role:'ADMIN'};window.confirm=()=>true;
+   window.token='';window.user={role:'ADMIN'};window.confirm=()=>true;
    window.calls=[];window.modal=s=>$('#modalBody').innerHTML=s;window.closeModal=()=>$('#modalBody').textContent='';
    window.toast=()=>{};window.refreshNotifications=()=>{};
-   window.legacyRpc=async(name,args)=>{calls.push({name,args});return true};
+   window.state='PENDING';
+   window.legacyRpc=async(name,args)=>{calls.push({name,args});return name==='orl_pin_reset_status'?window.state:true};
    window.rpc=async(name,args)=>{
     calls.push({name,args});
     if(name==='orl_pin_reset_list')return [{id:'fixture-request',username:'fixture',display_name:'Synthetic Staff',requested_at:'2026-12-18T09:00:00Z'}];
-    return {action:'APPROVE',code:'ABCDEF123456'};
+    return {action:'APPROVE'};
    };
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/pin-auth.js',import.meta.url),'utf8')});
   await page.evaluate(()=>openPinRecovery());
   await page.getByRole('button',{name:'Request PIN Reset'}).click();
-  assert.match(await page.locator('#pinRequestResult').textContent(),/eligible/);
-  await page.getByRole('button',{name:'I Have a Reset Code'}).click();
-  await page.locator('[name="code"]').fill('ABCDEF123456');
+  await page.getByText(/Waiting for Admin/).waitFor();
+  assert.equal(await page.locator('[name="pin"],[name="code"]').count(),0);
+  await page.evaluate(()=>{closeModal();openPinRecovery()});
+  await page.getByText(/Waiting for Admin/).waitFor();
+  await page.evaluate(()=>window.state='APPROVED');
+  await page.getByRole('button',{name:'Check Status'}).click();
   await page.locator('[name="pin"]').fill('246813');
+  await page.locator('[name="confirm"]').fill('246812');
+  await page.getByRole('button',{name:'Reset PIN',exact:true}).click();
+  assert.match(await page.locator('#pinRedeemResult').textContent(),/confirmation/);
   await page.locator('[name="confirm"]').fill('246813');
   await page.getByRole('button',{name:'Reset PIN',exact:true}).click();
   assert.match(await page.locator('#loginMessage').textContent(),/PIN updated/);
-  await page.evaluate(()=>loadPinResetRequests());
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('orl_staff_recovery')),null);
+  const requests=await page.evaluate(()=>window.calls);
+  assert.deepEqual(requests.map(c=>c.name),['orl_begin_pin_reset','orl_pin_reset_status','orl_pin_reset_status','orl_pin_reset_status','orl_finish_pin_reset']);
+  assert.match(requests[0].args.p_browser,/^[0-9a-f]{64}$/);
+  assert.ok(requests.every(c=>c.args.p_browser===requests[0].args.p_browser));
+  await page.evaluate(async()=>{window.token='synthetic';await loadPinResetRequests()});
   await page.getByRole('button',{name:'Approve Reset'}).click();
-  assert.equal(await page.locator('.pin-reset-code').textContent(),'ABCDEF123456');
-  const calls=await page.evaluate(()=>window.calls.map(c=>c.name));
-  assert.deepEqual(calls,['orl_request_pin_reset','orl_complete_pin_reset','orl_pin_reset_list','orl_review_pin_reset','orl_pin_reset_list']);
+  assert.equal(await page.locator('.pin-reset-code').count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.calls.slice(-3).map(c=>c.name)),['orl_pin_reset_list','orl_review_pin_reset','orl_pin_reset_list']);
  }finally{await browser.close()}
 });
 
