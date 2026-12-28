@@ -4,6 +4,8 @@ This changelog records user-visible changes and major maintenance milestones in 
 
 ## 2026-12-24
 
+- Aligned patient status badges in OT Schedule, requests, search, statistics, management lists and Database Management. Added an OT Hold filter to requests and statistics. Scheduled totals still include held bookings (migration 091).
+
 - Added clickable OT slot cards to Find Patient Data and Duplicate Detector in Webmaster Database Management (migration 090). Cards show the current date and slot, plus the requested date where available.
 
 - Matched the historical assignment picker to the standard OT date cards and slot buttons. A matching MRN and procedure on the same date opens the existing case for review.

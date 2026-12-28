@@ -54,6 +54,7 @@ test('Webmaster-only historical records use a fresh protected view, reviewed cli
     await page.addScriptTag({content:clinical.slice(0,clinical.indexOf('function ageFields'))});
     await page.addScriptTag({content:await readFile(new URL('../../docs/past-cases.js',import.meta.url),'utf8')});
     const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
     const extract=name=>{const start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0,name);const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
     await page.evaluate(()=>{
       window.canPickSlot=()=>false;window.directRequestAllowed=()=>false;window.patientAgeFromIc=()=>36;window.patientAgeText=()=> '36 years';

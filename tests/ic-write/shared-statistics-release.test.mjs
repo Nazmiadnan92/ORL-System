@@ -26,7 +26,7 @@ test('060 release changes only statistics detail scope with protected masking/se
  assert.doesNotMatch(installer,/pg_restore\.exe.*--dbname|PGSSLMODE\s*=\s*['"]?(disable|require)/);
  assert.match(read('security/release/Pasang-060.cmd'),/install-060\.ps1/);
  assert.match(read('security/release/audit-shared-statistics.sql'),/begin read only;/i);
- assert.match(read('docs/index.html'),/clinical-features\.js\?v=064/);
+ assert.match(read('docs/index.html'),/clinical-features\.js\?v=066/);
  const ui=read('docs/clinical-features.js');assert.doesNotMatch(ui,/MY_REQUESTS|permitted records|limited to your requests/);
  assert.match(ui,/matching records/);
  const runner=read('tests/ic-write/run-c7-local.ps1');assert.match(runner,/if\(\$WithSharedStatistics\)\{\$WithStatistics=\$true\}/);

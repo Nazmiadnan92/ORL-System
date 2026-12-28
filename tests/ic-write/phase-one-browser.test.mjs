@@ -15,12 +15,13 @@ test('popup dismiss protection and Quick Patient Search use the existing session
    window.$=s=>document.querySelector(s);window.token='synthetic';window.user={role:'STAFF'};
    window.esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
    window.patientNameCase=window.clinicalUpper=window.formatSystemDate=v=>v||'';
-   window.maskPatientIc=()=> '900101-**-****';window.requestManagementStatus=r=>r.status;
+   window.maskPatientIc=()=> '900101-**-****';window.patientMrnText=r=>r.mrn;window.externalPatientBadge=()=>'';window.unassignedSlotLabel=()=>'';
    Object.defineProperty(window,'status',{value:v=>esc(v),configurable:true});
    window.calls=[];window.jumpToRequest=(date,id)=>calls.push({date,id});
    window.rpc=async(name,args)=>{calls.push({name,args});return [{id:'synthetic-id',patient_name:'Synthetic patient',mrn:'AS0000001',patient_ic:'900101-01-2345',surgery:'Synthetic procedure',diagnosis:'Synthetic diagnosis',ot_date:'2027-01-20',slot_type:'SPECIAL',slot_number:2,status:'SCHEDULED'}]};
   });
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
   await page.addScriptTag({content:app.slice(app.indexOf('let toastTimer;'),app.indexOf('\nfunction head('))});
   await page.evaluate(()=>{
    $('#modal').addEventListener('click',guardModalClose,true);

@@ -24,6 +24,7 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8')});
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-list-pilot.js',import.meta.url),'utf8')});
   const extract=name=>{const start=app.lastIndexOf('function '+name+'('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);assert.ok(start>=0);return end<0?rest:rest.slice(0,end)};

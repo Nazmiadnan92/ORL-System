@@ -21,7 +21,7 @@ test('071 Pending assignment: one approval-and-assignment write, unchanged assig
    window.toast=message=>messages.push(message);window.go=dest=>navigation.push(dest);window.confirm=text=>{confirmations.push(text);return allowConfirm};
    window.fixture=(state='CONFIRMED',role='ADMIN')=>{
     closeModal();$('#actionPreview').textContent='';window.user={role};window.token=uuid(1);window.rid=uuid(2);window.gen=uuid(3);
-    window.calls=[];window.messages=[];window.navigation=[];window.confirmations=[];window.allowConfirm=true;
+    window.protectedIcEnabled=()=>true;window.calls=[];window.messages=[];window.navigation=[];window.confirmations=[];window.allowConfirm=true;
     window.failWrite=false;window.badResult=false;window.pauseWrite=false;window.pauseRead=false;
     window.view={request_id:rid,request_number:'SYNTHETIC-001',patient_name:'Synthetic Patient A',mrn:'SYNTHETIC-MRN-A',surgery:'Synthetic procedure',status:state,generation:gen,request_version:'2026-10-22T01:02:03.123456Z'};
     window.slots=[{id:uuid(11),number:1,type:'MAIN',status:'AVAILABLE',_ic_generation:gen},{id:uuid(12),number:2,type:'SPECIAL',status:'AVAILABLE',_ic_generation:gen},{id:uuid(13),number:3,type:'MAIN',status:'CLOSED',_ic_generation:gen},{id:uuid(14),number:4,type:'MAIN',status:'CONFIRMED',_ic_generation:gen}];
@@ -44,7 +44,10 @@ test('071 Pending assignment: one approval-and-assignment write, unchanged assig
   await page.addScriptTag({content:await readFile(new URL('../../docs/day-notes.js',import.meta.url),'utf8')});
   await page.evaluate(()=>orlDayNotes.configure({getContext:()=>({token,role:user.role}),read:async()=>{},save:async()=>{},modal,closeModal}));
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-  for(const name of ['requestManagementStatus','requestedOtDateLabel','requestSlotCard','requestManagementActions','requestList','drawRequests']){
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
+  const clinical=await readFile(new URL('../../docs/clinical-features.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:clinical.slice(clinical.indexOf('function unassignedSlotLabel('),clinical.indexOf('function statistics()'))});
+  for(const name of ['patientMrnText','externalPatientBadge','requestManagementStatus','requestedOtDateLabel','requestSlotCard','requestManagementActions','requestList','drawRequests']){
    const prefix=(name==='requestList'||name==='drawRequests'?'async ':'')+'function '+name+'(',start=app.lastIndexOf(prefix),tail=app.slice(start),end=tail.search(/\n(?:async )?function /);
    assert.ok(start>=0,name);await page.addScriptTag({content:tail.slice(0,end<0?undefined:end)});
   }

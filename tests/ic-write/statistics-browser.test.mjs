@@ -27,7 +27,10 @@ test('statistics UI shows the same all-user patient list for Staff, Admin and We
    Object.assign(fixture.rows[4],{status:'CONFIRMED',ot_date:null});
    window.rpc=async(name,args)=>{calls.push({name,args});return {...structuredClone(fixture),rows:structuredClone(fixture.rows.slice(args.p_offset,args.p_offset+100))}};
   });
+  const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function status('),app.indexOf('function requestedOtDateLabel('))});
   await page.addScriptTag({content:await readFile(new URL('../../docs/clinical-features.js',import.meta.url),'utf8')});
+  await page.evaluate(()=>{fixture.rows[5].ot_hold=true;fixture.rows[6].status='COMPLETED'});
   let staffRows;
   for(const role of ['STAFF','ADMIN','WEBMASTER']){
    await page.evaluate(role=>{user={role,user_id:'synthetic-'+role};statistics()},role);
@@ -38,6 +41,10 @@ test('statistics UI shows the same all-user patient list for Staff, Admin and We
    assert.match(await page.locator('#statsResults').innerText(),/1-100 of 103 matching records/);
    assert.doesNotMatch(await page.locator('#statsResults').innerText(),/limited to your requests|permitted records/);
    assert.equal(await page.locator('#statsResults tbody tr').count(),100);
+   assert.equal(await page.locator('#statsResults .badge.OT-HOLD').innerText(),'OT HOLD');
+   assert.equal(await page.locator('#statsResults .badge.COMPLETED').innerText(),'DONE');
+   assert.equal(await page.locator('#statsResults .badge.PENDING').count(),2);
+   assert.equal(await page.locator('#statsResults .badge.PENDING').first().innerText(),'PENDING APPROVAL');
    assert.match(await page.locator('#statsResults').innerText(),/Other user patient 99/);
    assert.match(await page.locator('#statsResults').innerText(),/Existing schedule link/);
    assert.equal(await page.locator('#statsResults tbody tr').nth(0).locator('.stats-slot-badge.awaiting').innerText(),'Awaiting Slot');

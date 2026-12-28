@@ -14,6 +14,7 @@ test('saved Postpone shows the fresh destination patient name across month/year 
   await page.setContent('<main style="margin-left:0;width:100%;min-width:0"><header>ORL synthetic navigation test</header><div id="content"></div></main><div id="modal" class="modal" hidden><div class="dialog"><div id="modalBody"></div></div></div>');
   for(const file of ['styles.css','schedule.css','mobile.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8')});
   const extract=name=>{let start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0,name);if(app.slice(start-6,start)==='async ')start-=6;const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
   await page.evaluate(()=>{
@@ -95,7 +96,7 @@ test('saved Postpone shows the fresh destination patient name across month/year 
    const scroll=await page.evaluate(()=>scrolls.at(-1));assert.equal(scroll.className,'patient');assert.equal(scroll.request,'22222222-2222-4222-8222-222222222222');
    assert.equal(scroll.options.block,'center');assert.equal(scroll.options.behavior,scenario.motion==='reduce'?'auto':'smooth');
    await page.waitForFunction(({date,boundary})=>{const el=document.querySelector('#d-'+date+' .request-jump-highlight .patient'),b=el?.getBoundingClientRect();return b&&b.top>0&&b.bottom<innerHeight&&b.left>=0&&b.right<=innerWidth&&(boundary||Math.abs((b.top+b.bottom)/2-innerHeight/2)<80)},{date:scenario.to,boundary:scenario.boundary});
-   assert.match(await row.innerText(),scenario.role==='STAFF'?/PENDING APPROVAL/:/CONFIRMED/);
+   assert.match(await row.innerText(),scenario.role==='STAFF'?/PENDING APPROVAL/:/SCHEDULED/);
    assert.equal(await page.evaluate(()=>writeCount),1);assert.equal(await page.locator('#modal').isHidden(),true);
    assert.match(await page.evaluate(()=>messages[0]),scenario.role==='STAFF'?/reserved for Admin confirmation/:/Patient moved to the new OT slot/);
    if(scenario.from!==scenario.to&&scenario.from.slice(0,7)===scenario.to.slice(0,7))assert.equal(await page.locator('#d-'+scenario.from+' [data-request-id="22222222-2222-4222-8222-222222222222"]').count(),0,'Fresh source no longer shows moved patient');

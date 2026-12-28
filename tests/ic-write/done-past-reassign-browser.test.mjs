@@ -50,6 +50,7 @@ test('Done historical reordering is Webmaster-only, same-date, confirmed and pre
       fixture();
     });
     const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function status('),app.indexOf('function requestedOtDateLabel('))});
     const dateHelpers=(await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')).split('function refreshPastOtCards')[0];
     await page.addScriptTag({content:dateHelpers});
     const lifecycle=await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8');

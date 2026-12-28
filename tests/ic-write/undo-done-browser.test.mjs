@@ -46,6 +46,7 @@ test('Undo Done requires Webmaster, a fresh completed slot, reason and password;
     });
     await page.addScriptTag({content:await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8')});
     const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
     const start=app.lastIndexOf('function slotCard('),rest=app.slice(start),end=rest.search(/\n(?:async )?function /);
     const cancelStart=app.indexOf('function canCancelScheduledCase('),cancelEnd=app.indexOf('async function cancelScheduledCase(',cancelStart);
     await page.addScriptTag({content:app.slice(cancelStart,cancelEnd)+rest.slice(0,end)});

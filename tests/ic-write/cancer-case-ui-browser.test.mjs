@@ -108,7 +108,7 @@ test('real ORL pages: reversible case flag on both entry paths and permitted edi
     assert.equal(await badge.evaluate(el=>el.closest('[data-label]').dataset.label),'Patient / MRN / IC / Postpone');
     assert.equal(await page.locator('[data-label="Diagnosis"] .slot-cancer-flag').count(),0);
     assert.match(await page.locator('#flagged [data-label="Slot / Status"]').innerText(),/OT HOLD/);
-    assert.match(await page.locator('#unflagged [data-label="Slot / Status"]').first().innerText(),/CONFIRMED/);
+    assert.match(await page.locator('#unflagged [data-label="Slot / Status"]').first().innerText(),/SCHEDULED/);
     for(const width of [1280,390]){
       await page.setViewportSize({width,height:900});
       const layout=await badge.evaluate(el=>{

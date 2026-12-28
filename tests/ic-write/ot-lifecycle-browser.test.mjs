@@ -49,13 +49,14 @@ test('OT Hold and Done UI uses immutable checked selections, privileged controls
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/ot-lifecycle.js',import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
   const extract=name=>{let start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0,name);if(app.slice(start-6,start)==='async ')start-=6;const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
   await page.evaluate(()=>{
    window.canPickSlot=()=>false;window.directRequestAllowed=()=>false;window.patientAgeFromIc=()=>36;window.patientAgeText=()=> '36 years';
    window.maskPatientIc=()=> '900101-**-****';window.patientNameCase=x=>x||'';window.clinicalUpper=x=>x||'';window.admissionDate=x=>x;window.isPastOtDate=()=>false;
    Object.defineProperty(window,'status',{value:x=>esc(x),configurable:true,writable:true});window.bookingRequestActions=()=>'<button>Request Move</button>';
   });
-  for(const name of ['patientSourceFields','bindPatientSource','patientMrnText','externalPatientBadge','canCancelScheduledCase','slotCard','collapsedSlot','slotPreview','requestManagementActions','editSlot'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['status','patientSourceFields','bindPatientSource','patientMrnText','externalPatientBadge','canCancelScheduledCase','slotCard','collapsedSlot','slotPreview','requestManagementActions','editSlot'])await page.addScriptTag({content:extract(name)});
   const draw=()=>page.evaluate(()=>{$('#actions').innerHTML=otLifecycleActions(row,_schedule[0],['ADMIN','WEBMASTER'].includes(user.role))});
   for(const role of ['ADMIN','WEBMASTER']){
    await page.evaluate(role=>{fixture();user.role=role},role);await draw();
@@ -178,6 +179,7 @@ test('Management starts Pending, duplicate lookup sits under MRN, and Postpone c
   await page.route('**/*',route=>route.abort());await page.setContent('<main id="content"></main>');
   for(const file of ['styles.css','schedule.css','mobile.css','booking-workflow.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
   const extract=name=>{let start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0,name);if(app.slice(start-6,start)==='async ')start-=6;const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
   await page.evaluate(()=>{
    window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.esc=x=>String(x??'');window.head=(title,text)=>`<h1>${title}</h1><p>${text}</p>`;

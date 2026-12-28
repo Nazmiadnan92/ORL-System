@@ -46,6 +46,7 @@ test('existing Reassign permits only Webmaster to select an empty CLOSED slot on
       fixture();
     });
     const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
     const dateHelpers=(await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')).split('function refreshPastOtCards')[0];
     await page.addScriptTag({content:dateHelpers});
     await page.addScriptTag({content:app.slice(app.indexOf('let reassignSelection=null;'),app.indexOf('let assignSlotBusy='))});
