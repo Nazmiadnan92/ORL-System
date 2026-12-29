@@ -6,6 +6,8 @@
 #modal:has(.ot-pilot)>.dialog>.close{z-index:1}
 #modalBody:has(>.ot-pilot){height:100%}
 .ot-pilot{display:flex;flex-direction:column;height:100%;min-width:0}
+.ot-review-note{color:#784100;background:#fff3d5;font:600 13px/1.35 Arial,sans-serif;padding:5px 7px;margin:5px 0;white-space:normal;overflow-wrap:anywhere}
+.ot-pilot-editor details p,#otPilotEditor details p{white-space:pre-wrap;overflow-wrap:anywhere}
 .ot-pilot>h2{padding-right:36px}
 .ot-pilot>p{margin:0}
 .ot-pilot>.ot-pilot-preview{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}

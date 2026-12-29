@@ -14,6 +14,9 @@
   const patients=session=>session.slots.filter(slot=>uuid(slot.request_id)&&slot.patient_name&&slot.ot_hold!==true
     &&!['CANCELLED','REJECTED'].includes(slot.request_status)&&['CONFIRMED','RESERVED'].includes(slot.status));
   const option=(value,label=value)=>`<option value="${esc(value)}">${esc(label)}</option>`;
+  // Preserve intentional print edits only while they still refer to this booking's remark.
+  const remarkFor=(row,data)=>String((data?.reviewRemark?row.remark:data?.remark??row.remark)??'');
+  const differs=(row,data)=>data?.reviewRemark&&String(data.remark??'')!==String(row.remark??'');
   const rows=(session,draft,interactive,identities)=>patients(session).map((row,i)=>{
     const data=draft.cases[row.request_id];
     const team=[...(data?.specialists||[]),...(data?.officers||[])];
@@ -22,7 +25,7 @@
     const identity=interactive?maskPatientIc(row.patient_ic):otExportIdentity(identities.get(row.request_id)?.patient_ic)||'—';
     const patientCell=`<div class="ot-pilot-name">${esc(row.patient_name)}</div><div${interactive?'':' data-ot-print-ic'}>${esc(identity)}</div><div>${esc(row.mrn||(row.patient_source==='EXTERNAL'?[row.referring_hospital,row.external_mrn].filter(Boolean).join(' / '):''))}</div>${interactive?`<button type="button" class="mini" data-case="${esc(row.request_id)}" aria-label="Edit ${esc(row.patient_name)}">Edit</button>`:''}`;
     const cells=keys=>keys.map(key=>`<div>${esc(details[key])}</div>`).join('');
-    return `<tr><td>${i+1}</td><td class="ot-pilot-patient">${patientCell}</td><td>${esc(patientAgeText(row,session.ot_date,true))}</td><td class="ot-pilot-ward">${cells(['ward','sex','weight'])}</td><td>${esc(row.diagnosis)}</td><td>${esc(row.surgery)}</td><td class="ot-pilot-remark"><strong>${esc(data?.remark??row.remark??'')}</strong></td><td class="ot-pilot-period" aria-label="Jangka Masa (HHMMH), GA/LA dan Darah">${cells(['duration','anaesthesia','blood'])}</td><td class="ot-pilot-team-list">${team.map(name=>`<div>${esc(name)}</div>`).join('')}</td><td>${esc(subspecialty)}</td></tr>`;
+    return `<tr><td>${i+1}</td><td class="ot-pilot-patient">${patientCell}</td><td>${esc(patientAgeText(row,session.ot_date,true))}</td><td class="ot-pilot-ward">${cells(['ward','sex','weight'])}</td><td>${esc(row.diagnosis)}</td><td>${esc(row.surgery)}</td><td class="ot-pilot-remark"><strong>${esc(remarkFor(row,data))}</strong>${interactive&&differs(row,data)?'<div class="ot-review-note">Using latest patient remark. Edit to review previous print note.</div>':''}</td><td class="ot-pilot-period" aria-label="Jangka Masa (HHMMH), GA/LA dan Darah">${cells(['duration','anaesthesia','blood'])}</td><td class="ot-pilot-team-list">${team.map(name=>`<div>${esc(name)}</div>`).join('')}</td><td>${esc(subspecialty)}</td></tr>`;
   }).join('');
   function paper(session,draft,interactive,identities){
     const newer=session.ot_date>='2026-12-01';
@@ -38,6 +41,10 @@
   const paperCss=`.ot-pilot-paper{color:#000;font:14pt/20pt Arial,sans-serif;background:#fff}.ot-pilot-paper .ot-pilot-heading{display:grid;grid-template-columns:100px minmax(0,max-content) 72px;justify-content:center;gap:3px 14px;align-items:center;text-align:center;font-weight:bold;padding:5px 0}.ot-pilot-paper .ot-pilot-heading img{max-width:100%;max-height:60px;margin:auto}.ot-pilot-surgeons{text-align:center;font-weight:bold;padding-bottom:3px}.ot-pilot-meta{display:flex;justify-content:space-between;gap:14px;padding:3px 0 4px}.ot-pilot-meta b:first-child{white-space:pre-wrap;overflow-wrap:anywhere}.ot-pilot-meta b:last-child{white-space:nowrap;margin-left:auto}.ot-pilot-paper table{border:1px solid #000;width:100%;border-collapse:collapse;table-layout:fixed}.ot-pilot-paper :is(td,th){border:1px solid #000;padding:0 4px;vertical-align:middle;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;background:#fff}.ot-pilot-paper thead{border-bottom:2px solid #000}.ot-pilot-paper thead th{border-top:0;border-bottom:0;padding-block:0;height:20pt;line-height:1.15}.ot-pilot-paper thead tr:first-child th:nth-child(2),.ot-pilot-paper thead tr:nth-child(n+2) th:first-child{text-align:left}.ot-pilot-paper tbody td{height:120pt}.ot-pilot-paper tbody :is(.ot-pilot-patient,.ot-pilot-ward,.ot-pilot-period,.ot-pilot-team-list){vertical-align:top}.ot-pilot-paper td.ot-pilot-patient,.ot-pilot-paper td.ot-pilot-remark{text-align:left}.ot-pilot-name{min-height:40pt}.ot-pilot-ward>div,.ot-pilot-period>div{min-height:20pt}.ot-pilot-ward>div{min-height:40pt}.ot-pilot-period>div:first-child{min-height:40pt}.ot-pilot-patient button{margin-top:4px}.ot-pilot-paper tbody tr{break-inside:avoid}.ot-pilot-paper footer{margin-top:19px;margin-left:3%;break-inside:avoid}.ot-pilot-paper footer strong{border-top:1px solid;display:block;width:max-content;padding-top:3px}`;
   async function printSheet(view,html,expiresAt,authorized){
     const doc=view.document;
+    // iPad can report a desktop UA. AirPrint may snapshot after the first
+    // afterprint callback, and needs a direct tap in the fully rendered tab.
+    const mobile=/iPhone|iPad|iPod|Android/i.test(view.navigator.userAgent)||
+      (view.navigator.platform==='MacIntel'&&view.navigator.maxTouchPoints>1);
     doc.open();
     doc.write(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OT List · A4 Landscape</title><style>
       @page{size:297mm 210mm;margin:0}
@@ -52,9 +59,23 @@
       .ot-print-page .ot-pilot-name{min-height:0}
       .ot-print-page .ot-pilot-ward>div,.ot-print-page .ot-pilot-period>div{min-height:1.3em}
       .ot-print-page .ot-pilot-paper footer{margin-top:8mm}
+      @media screen{
+        body{overflow-x:auto;-webkit-text-size-adjust:100%}
+        .ot-print-toolbar{position:sticky;left:0;top:0;z-index:1}
+        .ot-print-toolbar button{min-height:44px}
+        #otPrintStatus{display:block;margin-top:6px}
+        .ot-print-page.finished{display:none}
+      }
       @media print{
+        html,body{display:block;width:auto;height:auto;overflow:visible;-webkit-text-size-adjust:100%}
+        .ot-pilot-paper{display:block;width:100%;max-width:none;height:auto;overflow:visible}
+        .ot-pilot-paper table{display:table}
+        .ot-pilot-paper thead{display:table-header-group}
+        .ot-pilot-paper tbody{display:table-row-group}
+        .ot-pilot-paper tr{page-break-inside:avoid}
+        .ot-pilot-paper footer{page-break-inside:avoid}
         .ot-print-toolbar{display:none}
-        .ot-print-page{margin:0;width:100%;padding:6mm 10mm;box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+        .ot-print-page{margin:0;width:100%;padding:6mm 9mm;box-sizing:border-box}
       }
       </style><body><div class="ot-print-toolbar"><button type="button" id="printOtPage" disabled>Print A4 Landscape</button><button type="button" id="closeOtPage">Close</button><span id="otPrintStatus">A4 · Landscape · Full IC authorized</span></div><main class="ot-print-page">${html}</main></body></html>`);
     doc.close();
@@ -68,14 +89,31 @@
       doc.getElementById('otPrintStatus').textContent='Print access ended. Reopen the OT List to authorize printing again.';
     };
     const watch=view.setInterval(()=>{if(!authorized()||Date.now()>=expiresAt)clear()},500);
-    view.addEventListener('afterprint',clear,{once:true});
+    view.addEventListener('pagehide',clear,{once:true});
+    view.addEventListener('afterprint',()=>{
+      if(!mobile){clear();return}
+      // Keep the print tree available to AirPrint during orientation changes.
+      // Hide the on-screen copy and purge on return, close or authorization expiry.
+      doc.querySelector('.ot-print-page')?.classList.add('finished');
+      button.disabled=true;
+      doc.getElementById('otPrintStatus').textContent='Close this tab when finished printing.';
+      view.addEventListener('pointerdown',clear,{once:true});
+      view.addEventListener('keydown',clear,{once:true});
+    },{once:true});
     const print=()=>{if(!valid||!authorized()||Date.now()>=expiresAt){clear();return}view.focus();view.print()};
-    doc.getElementById('closeOtPage').onclick=()=>view.close();
+    doc.getElementById('closeOtPage').onclick=()=>{clear();view.close()};
     const logosReady=Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
     await Promise.race([logosReady,new Promise(resolve=>setTimeout(resolve,1500))]);
     if(view.closed||!valid)return;
+    if(!authorized()||Date.now()>=expiresAt){clear();return}
+    if(mobile){
+      doc.getElementById('otPrintStatus').textContent='Tap Print A4 Landscape above. Select Landscape and A4 or US Letter. Close this tab when finished.';
+      doc.documentElement.getBoundingClientRect();
+      await new Promise(done=>view.requestAnimationFrame(()=>view.requestAnimationFrame(done)));
+      if(view.closed||!valid||!authorized()||Date.now()>=expiresAt){clear();return}
+    }
     button.onclick=print;button.disabled=false;
-    print();
+    if(!mobile)print();
   }
   function teamEditor(label,names,defaults){
     const block=document.createElement('fieldset');
@@ -162,9 +200,13 @@
         password.value='';busy=true;button.disabled=true;
         let receipt;
         try{
+          const reviewed=new Map(patients(session).map(row=>[row.request_id,remarkFor(row,snapshot.content.cases[row.request_id])]));
           if(!await refresh()||!dialog.open||view.closed){view.close();return}
           const scheduled=patients(session);
           if(!scheduled.length){render();throw Error('No patients on this OT List.')}
+          if(scheduled.some(row=>reviewed.has(row.request_id)&&reviewed.get(row.request_id)!==remarkFor(row,snapshot.content.cases[row.request_id]))){
+            render();throw Error('Remarks changed. Review the updated OT List before printing.');
+          }
           receipt=await rpc('orl_ic_ot_print',request);
           request.p_password='';
           if(!current()||!dialog.open||view.closed){view.close();return}
@@ -207,7 +249,18 @@
       }).join('')}</div>`:'';
       dialog.innerHTML=`<h3>${esc(patient?.patient_name||'Remark OT')}</h3><form>${details}<div class="ot-pilot-team"></div><label>${patient?'Catatan Khas':'Remark OT'}<textarea maxlength="500"></textarea></label><p class="ot-pilot-error" role="alert"></p><div class="ot-pilot-toolbar"><button type="button" class="secondary" data-dismiss>Cancel</button><button class="primary">Save</button></div></form>`;
       const form=dialog.querySelector('form'),remark=form.querySelector('textarea');
-      remark.value=patient?(saved?.remark??patient.remark??''):(snapshot.content.note??session.day_note??'');
+      remark.value=patient?remarkFor(patient,saved):(snapshot.content.note??session.day_note??'');
+      if(patient){
+        const hint=document.createElement('div');hint.className='ot-review-note';
+        hint.textContent='For OT List printing only. Edit the patient in OT Schedule to change the patient record.';
+        remark.closest('label').after(hint);
+        if(differs(patient,saved)){
+          const previous=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p');
+          title.textContent='Previous print remark';
+          body.textContent=saved.remark||'(Blank)';
+          previous.append(title,body);hint.after(previous);
+        }
+      }
       if(patient)form.querySelector('.ot-pilot-team').append(teamEditor('Pakar Bedah',team.specialists,specialists),teamEditor('Pegawai Perubatan',team.officers,officers));
       form.querySelector('[data-dismiss]').onclick=()=>dialog.close();
       form.onsubmit=async event=>{
@@ -225,7 +278,7 @@
           layout={...otherFields,duration};
         }
         const button=form.querySelector('.primary');button.disabled=true;
-        const ok=patient?await save('case',{...team,remark:remark.value,layout},requestId):await save('note',remark.value);
+        const ok=patient?await save('case',{...team,remark:remark.value,layout,sourceVersion:patient._ic_edit_version},requestId):await save('note',remark.value);
         if(!ok&&form.isConnected){form.querySelector('.ot-pilot-error').textContent=root.querySelector('[role="status"]').textContent;button.disabled=false}
       };
       dialog.showModal();

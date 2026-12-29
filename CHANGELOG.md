@@ -2,7 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
-## Unreleased — 092
+## 2026-12-29 — 093
+
+- OT List now uses the latest patient remark in preview, Edit and print when it changes in OT Schedule. Review the previous print remark under Edit. Saved teams, ward, time and other print details stay attached to the case. For older drafts, check the case-specific audit time and show a review note when the source is uncertain.
+- On iPhone, iPad and Android, tap Print A4 Landscape in the authorized tab after it has loaded. Keep the print table available for the system preview through early afterprint notifications, hide the screen copy on return and clear it on close, page exit or authorization expiry.
+
+## 2026-12-29 — 092
 
 - Staff can keep the Forgot PIN tab open and choose a new PIN after Admin or Webmaster approval. No code to relay. Approval expires after 15 minutes and is consumed once. Successful reset revokes existing Staff sessions.
 - Staff can retry sign-in immediately. Admin, Webmaster and unknown usernames retain the five-attempt limit per 15-minute window. The separate limit on sending reset requests still applies.

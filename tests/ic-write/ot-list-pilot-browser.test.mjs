@@ -4,82 +4,90 @@ import {readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+async function openPilot(page,context){
+  await context.addInitScript(()=>{window.print=()=>{}});
+  await context.route('https://pilot.test/**',route=>route.fulfill({contentType:'text/html',body:'<main id="buttons"></main><div id="modal" hidden><div id="modalBody"></div></div>'}));
+  await context.route('https://pilot.test/assets/*.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8YQAAAAASUVORK5CYII=','base64')}));
+  await page.goto('https://pilot.test/');
+  for(const file of ['styles.css','mobile.css','ot-list-pilot.css']){
+    await page.addStyleTag({content:await readFile(new URL(`../../docs/${file}`,import.meta.url),'utf8')});
+  }
+  await page.evaluate(()=>{
+    window.$=s=>document.querySelector(s);window.token='synthetic-session';window.user={role:'WEBMASTER'};
+    window.protectedIcEnabled=()=>true;
+    window.esc=value=>String(value??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    window.modal=html=>{$('#modalBody').innerHTML=html;$('#modal').hidden=false};
+    window.closeModal=()=>{$('#modalBody').replaceChildren();$('#modal').hidden=true};
+    window.formatSystemDate=date=>date;window.formatOtDocumentDate=date=>date;
+    window.maskPatientIc=()=> '010203-**-****';window.patientAgeText=()=> '38 thn';
+    window.otExportIdentity=value=>String(value??'');
+    const open=window.open.bind(window);
+    window.open=(...args)=>{const popup=open(...args);if(popup)popup.print=()=>{
+      popup.printInvocations=(popup.printInvocations||0)+1;
+      if(/iPhone|iPad|Android/.test(popup.navigator.userAgent))popup.dispatchEvent(new popup.Event('afterprint'));
+    };return popup};
+    const day={ot_date:'2026-12-16',session_id:crypto.randomUUID(),_ic_generation:crypto.randomUUID(),day_note:'Sample day note',slots:[]};
+    window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark',_ic_edit_version:'2026-12-16T00:00:00+00:00'};
+    day.slots.push(patient,
+      ...Array.from({length:5},(_,i)=>({...patient,request_id:crypto.randomUUID(),patient_name:`Synthetic Patient ${i+2}`,
+        diagnosis:'RECURRENT TONSILLITIS WITH MODERATE OSA',surgery:i===0?'B/L SEPTOTURBINOPLASTY':'ENDOSCOPIC ADENOIDECTOMY',sub_specialty:i===0?'Rhinology':'Sleep Surgery'})),
+      {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
+    window.day=day;window._schedule=[day];
+    window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
+    stored.content.cases[day.slots[1].request_id]={specialists:['Dr Zambri','Dr Husna','Dr Aidayanti'],officers:['Dr Alya','Dr Rahmah','Dr Norazim'],remark:'Synthetic print remark',layout:{duration:'1030H-1300H'}};
+    window.writes=[]; window.printAttempts=0;
+    window.rpc=async(name,args)=>{
+      if(name==='orl_get_schedule')return structuredClone([day]);
+      if(name==='orl_ot_list_draft')return structuredClone(stored);
+      if(name==='orl_ic_ot_print'){
+        printAttempts++;
+        if(args.p_password!=='synthetic-password')throw Error('Print not authorized.');
+        return {session:{ot_date:day.ot_date},expires_at:new Date(Date.now()+60000).toISOString(),
+          patients:day.slots.filter(slot=>!slot.ot_hold).map(slot=>({request_id:slot.request_id,patient_ic:'010203-04-1234',request_updated_at:slot._ic_edit_version}))};
+      }
+      if(name!=='orl_ot_list_draft_save')throw Error('Unexpected RPC');
+      if(args.p_revision!==stored.revision)throw Error('Reload and review');
+      writes.push(args);
+      if(args.p_field==='case')stored.content.cases[args.p_request_id]=args.p_value;
+      else stored.content[args.p_field]=args.p_value;
+      stored.revision++;
+      return structuredClone(stored);
+    };
+  });
+  const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  const start=app.lastIndexOf('function scheduleCard('),end=app.indexOf('\nfunction captureScheduleState(',start);
+  await page.addScriptTag({content:app.slice(start,end)});
+  await page.addScriptTag({content:await readFile(new URL('../../docs/ot-list-pilot.js',import.meta.url),'utf8')});
+  await page.evaluate(()=>{
+    window.isPastOtDate=()=>false;window.admissionDate=x=>x;window.sessionAvailability=()=>'';
+    window.canRequestOtDate=()=>false;
+    Object.defineProperty(window,'status',{value:x=>esc(x),configurable:true});
+    window.slotCard=()=>'';window.collapsedSlot=()=>'';
+    window.draw=role=>{user.role=role;$('#buttons').innerHTML=scheduleCard({...day,status:'ACTIVE',day_name:'Wednesday'},[])};
+    draw('ADMIN');
+  });
+  assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),1);
+  assert.equal(await page.locator('[onclick^="generateOtList"]').count(),0);
+  await page.evaluate(()=>draw('STAFF'));
+  assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),0);
+  await page.evaluate(()=>orlOtListPilot.open(day.session_id));
+  assert.equal(await page.locator('#modal').isHidden(),true);
+  await page.evaluate(()=>draw('WEBMASTER'));
+  assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),1);
+  assert.equal(await page.locator('[onclick^="generateOtList"]').count(),0);
+  await page.evaluate(()=>draw('ADMIN'));
+  await page.getByRole('button',{name:'Open OT List'}).click();
+  const pilot=page.locator('#otPilot');
+  return pilot;
+}
+
 test('Admin and Webmaster use the browser OT List, with saved print edits and fresh cases',async()=>{
   const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   try{
     const context=await browser.newContext({viewport:{width:1280,height:900}});
     const page=await context.newPage();
-    await context.addInitScript(()=>{window.print=()=>{}});
-    await context.route('https://pilot.test/**',route=>route.fulfill({contentType:'text/html',body:'<main id="buttons"></main><div id="modal" hidden><div id="modalBody"></div></div>'}));
-    await context.route('https://pilot.test/assets/*.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8YQAAAAASUVORK5CYII=','base64')}));
-    await page.goto('https://pilot.test/');
-    for(const file of ['styles.css','mobile.css','ot-list-pilot.css']){
-      await page.addStyleTag({content:await readFile(new URL(`../../docs/${file}`,import.meta.url),'utf8')});
-    }
-    await page.evaluate(()=>{
-      window.$=s=>document.querySelector(s);window.token='synthetic-session';window.user={role:'WEBMASTER'};
-      window.protectedIcEnabled=()=>true;
-      window.esc=value=>String(value??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      window.modal=html=>{$('#modalBody').innerHTML=html;$('#modal').hidden=false};
-      window.closeModal=()=>{$('#modalBody').replaceChildren();$('#modal').hidden=true};
-      window.formatSystemDate=date=>date;window.formatOtDocumentDate=date=>date;
-      window.maskPatientIc=()=> '010203-**-****';window.patientAgeText=()=> '38 thn';
-      window.otExportIdentity=value=>String(value??'');
-      const open=window.open.bind(window);
-      window.open=(...args)=>{const popup=open(...args);if(popup)popup.print=()=>{};return popup};
-      const day={ot_date:'2026-12-16',session_id:crypto.randomUUID(),_ic_generation:crypto.randomUUID(),day_note:'Sample day note',slots:[]};
-      window.patient={request_id:crypto.randomUUID(),patient_name:'Synthetic Patient',patient_ic:'010203041234',mrn:'TEST-MRN',status:'CONFIRMED',request_status:'SCHEDULED',remark:'Original clinical remark',_ic_edit_version:'2026-12-16T00:00:00+00:00'};
-      day.slots.push(patient,
-        ...Array.from({length:5},(_,i)=>({...patient,request_id:crypto.randomUUID(),patient_name:`Synthetic Patient ${i+2}`,
-          diagnosis:'RECURRENT TONSILLITIS WITH MODERATE OSA',surgery:i===0?'B/L SEPTOTURBINOPLASTY':'ENDOSCOPIC ADENOIDECTOMY',sub_specialty:i===0?'Rhinology':'Sleep Surgery'})),
-        {...patient,request_id:crypto.randomUUID(),patient_name:'Held patient',ot_hold:true});
-      window.day=day;window._schedule=[day];
-      window.stored={session_id:day.session_id,generation:day._ic_generation,revision:0,content:{paramedic:'',note:null,cases:{}}};
-      stored.content.cases[day.slots[1].request_id]={specialists:['Dr Zambri','Dr Husna','Dr Aidayanti'],officers:['Dr Alya','Dr Rahmah','Dr Norazim'],remark:'Synthetic print remark',layout:{duration:'1030H-1300H'}};
-      window.writes=[]; window.printAttempts=0;
-      window.rpc=async(name,args)=>{
-        if(name==='orl_get_schedule')return structuredClone([day]);
-        if(name==='orl_ot_list_draft')return structuredClone(stored);
-        if(name==='orl_ic_ot_print'){
-          printAttempts++;
-          if(args.p_password!=='synthetic-password')throw Error('Print not authorized.');
-          return {session:{ot_date:day.ot_date},expires_at:new Date(Date.now()+60000).toISOString(),
-            patients:day.slots.filter(slot=>!slot.ot_hold).map(slot=>({request_id:slot.request_id,patient_ic:'010203-04-1234',request_updated_at:slot._ic_edit_version}))};
-        }
-        if(name!=='orl_ot_list_draft_save')throw Error('Unexpected RPC');
-        if(args.p_revision!==stored.revision)throw Error('Reload and review');
-        writes.push(args);
-        if(args.p_field==='case')stored.content.cases[args.p_request_id]=args.p_value;
-        else stored.content[args.p_field]=args.p_value;
-        stored.revision++;
-        return structuredClone(stored);
-      };
-    });
-    const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-    const start=app.lastIndexOf('function scheduleCard('),end=app.indexOf('\nfunction captureScheduleState(',start);
-    await page.addScriptTag({content:app.slice(start,end)});
-    await page.addScriptTag({content:await readFile(new URL('../../docs/ot-list-pilot.js',import.meta.url),'utf8')});
-    await page.evaluate(()=>{
-      window.isPastOtDate=()=>false;window.admissionDate=x=>x;window.sessionAvailability=()=>'';
-      window.canRequestOtDate=()=>false;
-      Object.defineProperty(window,'status',{value:x=>esc(x),configurable:true});
-      window.slotCard=()=>'';window.collapsedSlot=()=>'';
-      window.draw=role=>{user.role=role;$('#buttons').innerHTML=scheduleCard({...day,status:'ACTIVE',day_name:'Wednesday'},[])};
-      draw('ADMIN');
-    });
-    assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),1);
-    assert.equal(await page.locator('[onclick^="generateOtList"]').count(),0);
-    await page.evaluate(()=>draw('STAFF'));
-    assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),0);
-    await page.evaluate(()=>orlOtListPilot.open(day.session_id));
-    assert.equal(await page.locator('#modal').isHidden(),true);
-    await page.evaluate(()=>draw('WEBMASTER'));
-    assert.equal(await page.getByRole('button',{name:'Open OT List'}).count(),1);
-    assert.equal(await page.locator('[onclick^="generateOtList"]').count(),0);
-    await page.evaluate(()=>draw('ADMIN'));
-    await page.getByRole('button',{name:'Open OT List'}).click();
-    const pilot=page.locator('#otPilot');
+    const pilot=await openPilot(page,context);
     await pilot.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();
     const editor=pilot.locator('dialog');
     const startTime=editor.getByLabel('Waktu Mula',{exact:true});
@@ -176,12 +184,105 @@ test('Admin and Webmaster use the browser OT List, with saved print edits and fr
     await printPage.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
     assert.equal(await printPage.locator('[data-ot-print-ic]').count(),0);
     await printPage.close();
+    // A saved print note must not suppress a new booking remark, including a deliberate blank.
+    await page.evaluate(()=>{
+      patient.remark='Updated in schedule';
+      stored.content.cases[patient.request_id].reviewRemark=true;
+      closeModal();
+    });
+    await page.getByRole('button',{name:'Open OT List'}).click();
+    const firstRow=pilot.locator('tbody tr').first();
+    await firstRow.getByText('Updated in schedule',{exact:true}).waitFor({timeout:3500});
+    assert.doesNotMatch(await firstRow.innerText(),/Changed for print/);
+    assert.match(await firstRow.innerText(),/Dr Ng WQ/);
+    await firstRow.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();
+    assert.equal(await editor.locator('textarea').inputValue(),'Updated in schedule');
+    await editor.locator('summary').click();
+    assert.match(await editor.innerText(),/Changed for print/);
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+
+    // The mobile print tree must survive an early afterprint event.
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>{
+      const open=window.open;
+      window.open=(...args)=>{
+        const tab=open(...args);
+        Object.defineProperty(tab.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
+        return tab;
+      };
+    });
+    await printButton.click();
+    const [phone]=await authorize('synthetic-password');
+    const mobilePrint=phone.locator('#printOtPage:not(:disabled)');
+    await mobilePrint.waitFor({timeout:5000});
+    assert.equal(await phone.evaluate(()=>!!window.printInvocations),false);
+    await mobilePrint.click();
+    assert.equal(await phone.evaluate(()=>!!window.printInvocations),true);
+    assert.equal(await phone.locator('.ot-print-page').isVisible(),false);
+    await phone.emulateMedia({media:'print'});
+    const printed=phone.locator('.ot-print-page');
+    assert.equal(await printed.isVisible(),true);
+    assert.match(await printed.innerText(),/Updated in schedule/);
+    assert.doesNotMatch(await printed.innerText(),/Changed for print|Using latest patient/);
+    assert.equal(await printed.locator('tbody tr').count(),6);
+    for(const format of ['A4','Letter']){
+      const output=await phone.pdf({format,landscape:true,preferCSSPageSize:false,scale:1});
+      assert.equal((output.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+      assert.ok(output.length>12000,'Expected a non-empty landscape list');
+    }
+    await phone.emulateMedia({media:'screen'});
+    await phone.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    assert.equal(await phone.locator('[data-ot-print-ic]').count(),0);
+    await phone.close();
+
+    await page.evaluate(()=>{patient.remark='';closeModal()});
+    await page.getByRole('button',{name:'Open OT List'}).click();
+    await firstRow.getByRole('button',{name:'Edit Synthetic Patient',exact:true}).click();
+    assert.equal(await editor.locator('textarea').inputValue(),'');
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.evaluate(()=>{patient.remark='Edited during authorization'});
+    await printButton.click();
+    const [stale]=await authorize('synthetic-password');
+    await pilot.getByText(/Remarks changed/).waitFor({timeout:4000});
+    assert.ok(stale.isClosed());
+    assert.equal(await page.evaluate(()=>printAttempts),3);
     await page.evaluate(()=>{day.slots.forEach(slot=>{slot.ot_hold=true})});
     await printButton.click();
     const [emptyPrint]=await authorize('synthetic-password');
     await pilot.getByRole('cell',{name:'No patients on this OT List.',exact:true}).waitFor();
     assert.equal(emptyPrint.isClosed(),true);
-    assert.equal(await page.evaluate(()=>printAttempts),2);
+    assert.equal(await page.evaluate(()=>printAttempts),3);
     assert.equal(await page.evaluate(()=>writes.length),2);
+  }finally{await browser.close()}
+});
+
+
+test('WebKit mobile: a direct print tap preserves the landscape table through an early afterprint',async()=>{
+  const {webkit,devices}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
+  const browser=await webkit.launch({headless:true});
+  try{
+    const context=await browser.newContext({...devices['iPhone 13']});
+    context.setDefaultTimeout(6500);
+    const page=await context.newPage();
+    const pilot=await openPilot(page,context);
+    await pilot.locator('#otPilotPrint').click();
+    const auth=pilot.locator('dialog');
+    await auth.getByLabel('Current ORL password').fill('synthetic-password');
+    await auth.getByRole('checkbox').check();
+    const [tab]=await Promise.all([context.waitForEvent('page'),auth.getByRole('button',{name:'Authorize & Print'}).click()]);
+    await tab.locator('#printOtPage:not(:disabled)').waitFor();
+    assert.equal(await tab.evaluate(()=>window.printInvocations||0),0);
+    await tab.getByRole('button',{name:'Print A4 Landscape'}).click();
+    assert.equal(await tab.evaluate(()=>window.printInvocations),1);
+    await tab.emulateMedia({media:'print'});
+    const paper=tab.locator('.ot-pilot-paper');
+    await paper.waitFor();
+    assert.equal(await paper.locator('tbody tr').count(),6);
+    assert.match(await paper.innerText(),/Synthetic Patient/);
+    assert.ok((await paper.boundingBox()).height>100);
+    await tab.emulateMedia({media:'screen'});
+    assert.equal(await paper.isVisible(),false);
+    await tab.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    assert.equal(await tab.locator('[data-ot-print-ic]').count(),0);
   }finally{await browser.close()}
 });
