@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-29 — 094
+
+- Adjusted OT List print widths and padding to keep No and Sleep Surgery legible on narrower AirPrint pages. The print size stays at 10 pt. Added desktop and mobile print checks for reduced printable widths.
+
 ## 2026-12-29 — 093
 
 - OT List now uses the latest patient remark in preview, Edit and print when it changes in OT Schedule. Review the previous print remark under Edit. Saved teams, ward, time and other print details stay attached to the case. For older drafts, check the case-specific audit time and show a review note when the source is uncertain.

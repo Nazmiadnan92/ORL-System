@@ -81,6 +81,34 @@ async function openPilot(page,context){
   return pilot;
 }
 
+// Simulate the narrower printable area left by printer margins and Safari headers.
+// Inspect word fragments, since the DOM's textContent also passes for "Surger" + "y".
+async function checkPrintColumns(tab){
+  await tab.emulateMedia({media:'print'});
+  try{
+    for(const mm of [297,279.4,254,240]){
+      const lines=await tab.evaluate(width=>{
+        document.body.style.width=width+'mm';
+        const paper=document.querySelector('.ot-pilot-paper');
+        const count=(cell,word)=>{
+          const range=document.createRange();
+          const start=cell.firstChild.textContent.indexOf(word);
+          range.setStart(cell.firstChild,start);
+          range.setEnd(cell.firstChild,start+word.length);
+          return range.getClientRects().length;
+        };
+        const number=paper.querySelector('thead tr:first-child th:first-child');
+        const sub=[...paper.querySelectorAll('tbody td:last-child')].find(cell=>cell.textContent==='Sleep Surgery');
+        return [count(number,'No'),count(sub,'Sleep'),count(sub,'Surgery')];
+      },mm);
+      assert.deepEqual(lines,[1,1,1],`Broken words at ${mm} mm`);
+    }
+  }finally{
+    await tab.evaluate(()=>document.body.style.removeProperty('width'));
+    await tab.emulateMedia({media:'screen'});
+  }
+}
+
 test('Admin and Webmaster use the browser OT List, with saved print edits and fresh cases',async()=>{
   const {chromium}=await import(pathToFileURL(resolve(dirname(process.execPath),'../node_modules/playwright/index.mjs')));
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
@@ -171,6 +199,7 @@ test('Admin and Webmaster use the browser OT List, with saved print edits and fr
     }),1);
     assert.equal(await printPage.locator('.ot-pilot-paper footer').evaluate(footer=>
       Math.round(parseFloat(getComputedStyle(footer).marginTop)*25.4/96)),8);
+    await checkPrintColumns(printPage);
     const letterPage=await context.newPage();
     await letterPage.setContent(await printPage.content());
     const letter=(await letterPage.pdf({format:'Letter',landscape:false,preferCSSPageSize:false})).toString('latin1');
@@ -219,6 +248,7 @@ test('Admin and Webmaster use the browser OT List, with saved print edits and fr
     await mobilePrint.click();
     assert.equal(await phone.evaluate(()=>!!window.printInvocations),true);
     assert.equal(await phone.locator('.ot-print-page').isVisible(),false);
+    await checkPrintColumns(phone);
     await phone.emulateMedia({media:'print'});
     const printed=phone.locator('.ot-print-page');
     assert.equal(await printed.isVisible(),true);
@@ -274,6 +304,7 @@ test('WebKit mobile: a direct print tap preserves the landscape table through an
     assert.equal(await tab.evaluate(()=>window.printInvocations||0),0);
     await tab.getByRole('button',{name:'Print A4 Landscape'}).click();
     assert.equal(await tab.evaluate(()=>window.printInvocations),1);
+    await checkPrintColumns(tab);
     await tab.emulateMedia({media:'print'});
     const paper=tab.locator('.ot-pilot-paper');
     await paper.waitFor();

@@ -6,8 +6,9 @@
   const layoutFields={ward:'Wad',sex:'Jantina',weight:'Berat Badan',startTime:'Waktu Mula',endTime:'Waktu Tamat',anaesthesia:'GA/LA',blood:'Darah'};
   const clockTime=/^(?:[01][0-9]|2[0-3])[0-5][0-9]H$/;
   const columnWidths=[5,25,8,13,29,28,21,17,17,11];
-  const printColumnWidths=[5,25,8,13,29,32,20,16,16,10];
-  const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka Masa</th><th rowspan="2">Pakar Bedah /</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>(HHMMH)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
+  // Leave room for "No" and "Surgery" even when AirPrint reserves space for page furniture.
+  const printColumnWidths=[6,25,8.5,13,28,32,20,18.5,17,12.5];
+  const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka Masa</th><th rowspan="2">Pakar Bedah&nbsp;/</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>(HHMMH)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
   const uuid=value=>/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value||'');
   const allowed=()=>['ADMIN','WEBMASTER'].includes(user?.role)&&protectedIcEnabled()&&/\S/.test(token);
   const control=session=>allowed()&&uuid(session.session_id)?`<button class="mini" onclick="orlOtListPilot.open('${session.session_id}')">Open OT List</button>`:'';
@@ -56,6 +57,15 @@
       .ot-print-page .ot-pilot-heading img{max-height:13mm}
       .ot-print-page .ot-pilot-paper thead th{height:4.6mm;padding:0 3px}
       .ot-print-page .ot-pilot-paper tbody td{height:13mm;padding:1px 3px}
+      .ot-print-page .ot-pilot-paper :is(thead tr:first-child th:first-child,tbody td:first-child){
+        white-space:nowrap;overflow-wrap:normal;padding-inline:1px
+      }
+      .ot-print-page .ot-pilot-paper :is(thead tr:first-child th:last-child,tbody td:last-child){
+        white-space:normal;overflow-wrap:break-word;word-break:normal;padding-inline:1px
+      }
+      .ot-print-page .ot-pilot-paper thead tr:first-child th:nth-child(9),
+      .ot-print-page .ot-pilot-paper thead tr:first-child th:nth-child(8),
+      .ot-print-page .ot-pilot-paper td.ot-pilot-period{padding-inline:1px}
       .ot-print-page .ot-pilot-name{min-height:0}
       .ot-print-page .ot-pilot-ward>div,.ot-print-page .ot-pilot-period>div{min-height:1.3em}
       .ot-print-page .ot-pilot-paper footer{margin-top:8mm}
@@ -75,7 +85,7 @@
         .ot-pilot-paper tr{page-break-inside:avoid}
         .ot-pilot-paper footer{page-break-inside:avoid}
         .ot-print-toolbar{display:none}
-        .ot-print-page{margin:0;width:100%;padding:6mm 9mm;box-sizing:border-box}
+        .ot-print-page{margin:0 auto;width:100%;max-width:297mm;padding:6mm 9mm;box-sizing:border-box}
       }
       </style><body><div class="ot-print-toolbar"><button type="button" id="printOtPage" disabled>Print A4 Landscape</button><button type="button" id="closeOtPage">Close</button><span id="otPrintStatus">A4 · Landscape · Full IC authorized</span></div><main class="ot-print-page">${html}</main></body></html>`);
     doc.close();
@@ -107,7 +117,7 @@
     if(view.closed||!valid)return;
     if(!authorized()||Date.now()>=expiresAt){clear();return}
     if(mobile){
-      doc.getElementById('otPrintStatus').textContent='Tap Print A4 Landscape above. Select Landscape and A4 or US Letter. Close this tab when finished.';
+      doc.getElementById('otPrintStatus').textContent='Tap Print A4 Landscape. Choose A4 and 100% scale. Turn off Headers and Footers if available. Close this tab after printing.';
       doc.documentElement.getBoundingClientRect();
       await new Promise(done=>view.requestAnimationFrame(()=>view.requestAnimationFrame(done)));
       if(view.closed||!valid||!authorized()||Date.now()>=expiresAt){clear();return}
