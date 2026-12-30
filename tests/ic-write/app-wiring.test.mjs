@@ -54,7 +54,7 @@ function countHarness(enabled=true,assigned=false){
   const ctx=vm.createContext({token:session,user:{role:'WEBMASTER'},window:{_reviewRows:[row]},currentPage:'management',
     protectedIcEnabled:()=>enabled,prompt:()=>value,toast:x=>messages.push(x),
     rpc:async(name,args)=>{calls.push({name,args});if(fail)throw Error('Count result not confirmed. Reload and check.')},
-    go:async page=>calls.push({go:page})});
+    refreshManagementEdit:async()=>false,go:async page=>calls.push({go:page})});
   const start=app.indexOf('let manualCountBusy='),end=app.indexOf('\nasync function postponed(',start);
   vm.runInContext(app.slice(start,end),ctx);
   return {ctx,row,calls,messages,value:x=>value=x,fail:()=>fail=true};

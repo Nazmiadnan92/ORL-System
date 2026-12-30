@@ -84,7 +84,9 @@ test('User Management cards and PIN reset actions fit narrow phone screens',asyn
   });
   await page.addScriptTag({content:await readFile(new URL('../../docs/pin-auth.js',import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
-  await page.addScriptTag({content:app.split(/\r?\n/).filter(line=>line.startsWith('function head(')||line.startsWith('async function users(')||line.startsWith('function userRoleSection(')).join('\n')});
+  await page.addScriptTag({content:app.slice(app.indexOf('function managementSearch('),app.indexOf('function head('))});
+  await page.addScriptTag({content:app.split(/\r?\n/).filter(line=>line.startsWith('function head(')||line.startsWith('function userRoleSection(')).join('\n')});
+  await page.addScriptTag({content:app.slice(app.indexOf('async function users('),app.indexOf('function userRoleSection('))});
   for(const role of ['WEBMASTER','ADMIN']){
    await page.evaluate(async role=>{user.role=role;await users();document.querySelectorAll('.user-role-section td[data-label="Actions"]').forEach(cell=>cell.dataset.label='')},role);
    await page.getByRole('button',{name:'Approve Reset'}).waitFor();

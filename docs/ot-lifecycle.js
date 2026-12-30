@@ -202,12 +202,20 @@ function otPostponedTabs(active){
 async function showOtHoldTab(){
   if(!['ADMIN','WEBMASTER'].includes(user?.role)){toast('Admin or Webmaster access required.');return}
   const owner=token,c=$('#content');window._otHoldRows=[];
-  c.innerHTML=head('Postponed Management','OT Hold keeps the original slot occupied. These patients are excluded from the OT List until the hold is removed or a new OT date is assigned.')+otPostponedTabs('HOLD')+'<div id="otHoldRows" class="card empty">Loading OT Hold…</div>';
+  c.innerHTML=head('Postponed Management','OT Hold keeps the original slot occupied. These patients are excluded from the OT List until the hold is removed or a new OT date is assigned.')+otPostponedTabs('HOLD')+`<div class="toolbar">${managementSearch('holdQuery','Search OT Hold','Name, MRN or request number')}<button class="primary" onclick="drawOtHold()">Apply</button></div><div id="holdCount" role="status"></div><div id="otHoldRows" class="card empty">Loading OT Hold…</div>`;
   const box=$('#otHoldRows');
   try{
     const rows=await rpc('orl_get_ot_hold_requests',{p_session_token:owner});
     if(token!==owner||!box.isConnected)return;
     window._otHoldRows=rows;
-    box.className='table-wrap mobile-records';box.innerHTML=rows.length?`<table><thead><tr><th>Patient / MRN</th><th>Original OT Slot</th><th>Hold Reason</th><th>On Hold Since</th><th>Actions</th></tr></thead><tbody>${rows.map(row=>`<tr><td data-label="Patient / MRN"><b>${esc(row.patient_name)}</b><br><small>${esc(patientMrnText(row))} · ${esc(row.request_number)}</small>${externalPatientBadge(row)}</td><td data-label="Original OT Slot">${esc(formatSystemDate(row.ot_date))}<br>${esc(row.slot_type==='SPECIAL'?'Special':'Main')} Slot ${esc(row.slot_number)}<br><span class="badge OT-HOLD">OT HOLD</span></td><td data-label="Hold Reason">${esc(row.ot_hold_reason)}</td><td data-label="On Hold Since" class="mobile-card-extra">${row.ot_hold_at?esc(new Date(row.ot_hold_at).toLocaleString()):'—'}</td><td data-label="Actions"><button class="mini" onclick="jumpToRequest('${row.ot_date}','${row.id}')">View / Postpone</button> <button class="mini" onclick="openOtLifecycle('${row.id}','RELEASE_HOLD')">Remove OT Hold</button></td><td class="mobile-card-toggle"><button type="button" class="mobile-card-details-button" data-mobile-card-details aria-expanded="false">View Details</button></td></tr>`).join('')}</tbody></table>`:'<div class="card empty">No patients on OT Hold.</div>';
+    drawOtHold();
   }catch(error){if(token===owner&&box.isConnected)box.textContent=error.message}
+}
+function drawOtHold(){
+  const box=$('#otHoldRows');
+  if(!box||!['ADMIN','WEBMASTER'].includes(user?.role))return;
+  const q=$('#holdQuery').value.trim().toLowerCase();
+  const rows=window._otHoldRows.filter(r=>!q||managementMatches(q,r.patient_name,r.mrn,r.external_mrn,r.request_number));
+  managementCount('holdCount',rows.length);
+  box.className='table-wrap mobile-records';box.innerHTML=rows.length?`<table><thead><tr><th>Patient / MRN</th><th>Original OT Slot</th><th>Hold Reason</th><th>On Hold Since</th><th>Actions</th></tr></thead><tbody>${rows.map(row=>`<tr><td data-label="Patient / MRN"><b>${esc(row.patient_name)}</b><br><small>${esc(patientMrnText(row))} · ${esc(row.request_number)}</small>${externalPatientBadge(row)}</td><td data-label="Original OT Slot">${esc(formatSystemDate(row.ot_date))}<br>${esc(row.slot_type==='SPECIAL'?'Special':'Main')} Slot ${esc(row.slot_number)}<br><span class="badge OT-HOLD">OT HOLD</span></td><td data-label="Hold Reason">${esc(row.ot_hold_reason)}</td><td data-label="On Hold Since" class="mobile-card-extra">${row.ot_hold_at?esc(new Date(row.ot_hold_at).toLocaleString()):'—'}</td><td data-label="Actions"><button class="mini" onclick="jumpToRequest('${row.ot_date}','${row.id}')">View / Postpone</button> <button class="mini" onclick="openOtLifecycle('${row.id}','RELEASE_HOLD')">Remove OT Hold</button></td><td class="mobile-card-toggle"><button type="button" class="mobile-card-details-button" data-mobile-card-details aria-expanded="false">View Details</button></td></tr>`).join('')}</tbody></table>`:`<div class="card empty">${q?'No matching patients on OT Hold.':'No patients on OT Hold.'}</div>`;
 }

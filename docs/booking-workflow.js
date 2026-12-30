@@ -217,16 +217,16 @@ async function bookingCommit(c,choice){
 }
 async function loadBookingMoves(){
   const box=$('#bookingMoves'),owner=token;if(!box)return;
-  const read=++bookingMoveRead,filter=bookingAdmin()?$('#rf')?.value||'':'';
+  const read=++bookingMoveRead,filter=$('#rf')?.value||'',query=$('#rq')?.value.trim().toLowerCase()||'';
   const current=()=>read===bookingMoveRead&&token===owner&&box.isConnected;
   bookingMoves=[];bookingMoveOwner=null;box.textContent='Loading move requests…';
   try{
     const moves=await rpc('orl_booking_move_list',{p_session_token:owner});
     if(!current())return;
     if(!Array.isArray(moves))throw Error('Unable to read move requests.');
-    const rows=filter?moves.filter(move=>move.status===filter):moves;
+    const rows=moves.filter(v=>(!filter||v.status===filter)&&(!query||managementMatches(query,v.patient_name,v.mrn,v.request_number,v.surgery)));
     bookingMoves=rows;bookingMoveOwner=owner;
-    box.innerHTML='<h3>Move Requests</h3><p>Existing bookings remain in place until approval. Earlier = Fast Track; later = Postpone.</p>'+rows.map(v=>`<article>${bookingPatient(v)}<b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
+    box.innerHTML='<h3>Move Requests ('+rows.length+')</h3><p>Existing bookings remain in place until approval. Earlier = Fast Track; later = Postpone.</p>'+rows.map(v=>`<article>${bookingPatient(v)}<b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
   }catch(e){if(current())box.textContent='Move requests unavailable: '+e.message}
 }
 function reviewBookingMove(id){

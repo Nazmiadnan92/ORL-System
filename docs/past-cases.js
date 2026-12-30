@@ -230,7 +230,7 @@ async function openPastCase(slotId){
         const result=await rpc('orl_ic_past_case_save',args);
         if(token!==owner||user?.role!=='WEBMASTER')return;
         if(result?.request_id!==requestId||result?.slot_id!==selected.slotId||result?.ot_date!==selected.otDate||result?.mode!==mode)throw Error('Historical update was not confirmed.');
-        if(form.isConnected&&!$('#modal').hidden){dispose();closeModal();await reloadSchedule({forceOpenDate:selected.otDate})}
+        if(form.isConnected&&!$('#modal').hidden){dispose();closeModal();if(mode!=='EDIT'||typeof refreshManagementEdit!=='function'||!await refreshManagementEdit(requestId))await reloadSchedule({forceOpenDate:selected.otDate})}
         toast(mode==='EDIT'?'Historical correction saved. Slot and operation status are unchanged.':'Past case recorded. It is not marked Done; confirm completion separately if appropriate.');
       }catch(error){
         if(token!==owner||!form.isConnected)return;

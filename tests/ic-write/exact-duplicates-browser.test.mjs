@@ -24,6 +24,7 @@ test('Duplicate UI: Webmaster only, masked full-identity groups, safe errors and
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
   const clinical=await readFile(new URL('../../docs/clinical-features.js',import.meta.url),'utf8');
   await page.addScriptTag({content:clinical.slice(clinical.indexOf('function statisticsSlotLabel('),clinical.indexOf('function statistics()'))});
+  await page.addScriptTag({content:app.slice(app.indexOf('function managementSearch('),app.indexOf('function head('))});
   await page.addScriptTag({content:'const status=v=>esc(v);const clinicalUpper=v=>String(v||"").trim().toUpperCase();\n'+app.slice(app.indexOf('function patientMrnText('),app.indexOf('function requestFormMarkup('))+'\n'+app.slice(app.indexOf('function maskPatientIc('),app.indexOf('function formatOtDocumentDate('))+
    app.slice(app.indexOf('function requestManagementStatus('),app.indexOf('function admissionDate('))+
    app.slice(app.indexOf('function dbFind('),app.indexOf('function dbRemovalContext('))+

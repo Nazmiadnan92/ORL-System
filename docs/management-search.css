@@ -1,0 +1,41 @@
+/* Search criteria stay visible when the prompt gives way to the query. */
+.toolbar .management-search{min-width:0;flex:1 1 260px}
+.management-search label{display:block;margin-bottom:4px;font-weight:650;color:var(--ink)}
+.management-search small{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.search-box{position:relative;min-width:0}
+.toolbar .search-box input.grow{width:100%;min-width:0;padding-right:42px;min-height:44px}
+.toolbar .search-box .search-clear{
+  position:absolute;right:1px;top:1px;bottom:1px;width:40px;min-height:0;
+  padding:0;border-radius:0 7px 7px 0;border:0;background:transparent;
+  font-size:22px;line-height:1;color:var(--navy)
+}
+.search-box input:placeholder-shown + .search-clear{display:none}
+.search-box .search-clear:hover{background:var(--pale)}
+#app .toolbar .search-box .search-clear:focus-visible,#modal .search-box .search-clear:focus-visible{outline-offset:-3px}
+.result-count{font-size:14px;font-weight:650;color:var(--navy);font-variant-numeric:tabular-nums}
+.result-count:not(:empty){margin:0 0 12px}
+.management-lookups{margin:18px 0 12px}
+#dashboard .dashboard-search .management-search{flex:1 1 auto;min-width:0}
+#dashboard .dashboard-search .search-box input{margin-top:0}
+#dashboard .dashboard-search .search-clear{min-height:0}
+@media(max-width:950px){
+  .toolbar:has(.management-search)>button{margin-top:0}
+  #dashboard .dashboard-search>button{margin-top:24px}
+  .toolbar .search-box input.grow{font-size:16px}
+}
+
+/* Align the action with the input above the permanent search hint. */
+.toolbar:has(> .management-search){display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px 12px}
+.toolbar:has(> .management-search) > label {min-width:0}
+.toolbar:has(> .management-search) > label :is(input,select){margin-top:4px}
+.toolbar:has(> .management-search) > button {align-self:flex-start;margin-top:24px;min-height:44px}
+#app .management-search,.dialog .management-search{box-sizing:border-box}
+.toolbar .search-box input.grow::placeholder{color:var(--muted);opacity:1}
+.user-role-groups:empty{display:none}
+@media(max-width:670px){
+  .toolbar:has(> .management-search){display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .toolbar:has(> .management-search)>button{margin:0}
+  #dashboard .dashboard-search{display:flex;gap:8px}
+  #dashboard .dashboard-search button.primary{padding-inline:10px}
+  #dashboard .dashboard-search input.grow{font-size:16px}
+}

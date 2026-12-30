@@ -28,6 +28,7 @@ test('Audit UI: readable summaries, exact originals, keyboard disclosure, read-o
    window.rpc=async(name,args)=>{calls.push({name,args});if(window.delay)return new Promise(resolve=>deferred.push(resolve));if(window.failure)throw new Error('Synthetic access denied');return window.empty?[]:fixture;};
   });
   const app=await read('docs/app.js');
+  await page.addScriptTag({content:app.slice(app.indexOf('function managementSearch('),app.indexOf('function head('))});
   await page.addScriptTag({content:app.slice(app.indexOf('async function audit()'),app.indexOf('async function settings()'))});
   await page.evaluate(()=>audit());
   assert.equal(await page.locator('tbody tr').count(),5);

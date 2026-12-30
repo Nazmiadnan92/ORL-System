@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-30 — 097
+
+- Submit Request keeps patient information, clinical information and the medical team together on one page. Diagnosis and Surgery / Procedure expand as you type. Field messages guide you to the first invalid entry. Failed saves keep the current form available for review, including the existing protected save recovery checks.
+- Management search now shows a persistent label, supported fields, a clear control and result counts. Enter applies the search. Account and holiday lists can be filtered in place. Patient lookup and audit results ignore stale replies.
+- Request edits refresh the filtered list in place, preserving ordering, expanded details and scroll position. A notice explains when a changed record leaves the results. The same position recovery applies to account and holiday edits.
+
 ## 2026-12-30 — 096
 
 - Dashboard prioritises search, OT Schedule and Submit Request for Staff, and Pending Actions for Admin and Webmaster. Phone statistics use two columns. Open a count for role-scoped details, or expand secondary sections as needed. Upcoming OT days are grouped by month. Reserved request details use pending requests with assigned slots and show any count discrepancy.

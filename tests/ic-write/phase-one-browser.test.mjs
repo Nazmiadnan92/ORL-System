@@ -21,6 +21,7 @@ test('popup dismiss protection and Quick Patient Search use the existing session
    window.rpc=async(name,args)=>{calls.push({name,args});return [{id:'synthetic-id',patient_name:'Synthetic patient',mrn:'AS0000001',patient_ic:'900101-01-2345',surgery:'Synthetic procedure',diagnosis:'Synthetic diagnosis',ot_date:'2027-01-20',slot_type:'SPECIAL',slot_number:2,status:'SCHEDULED'}]};
   });
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function managementSearch('),app.indexOf('function head('))});
   await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
   await page.addScriptTag({content:app.slice(app.indexOf('let toastTimer;'),app.indexOf('\nfunction head('))});
   await page.evaluate(()=>{
@@ -72,7 +73,7 @@ test('popup dismiss protection and Quick Patient Search use the existing session
   assert.equal(await page.locator('#modal').isHidden(),true);
   await page.locator('#quickSearchButton').click();
   await page.locator('#quickPatientSearch input').fill('AS0000001');
-  await page.locator('#quickPatientSearch button').click();
+  await page.locator('#quickPatientSearch button.primary').click();
   await page.locator('.quick-patient-card').waitFor();
   assert.match(await page.locator('.quick-patient-card').innerText(),/Special Slot 2/);
   assert.doesNotMatch(await page.locator('.quick-patient-card').innerHTML(),/900101-01-2345/);

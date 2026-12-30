@@ -1,0 +1,82 @@
+/* Scope request layout to the one-page form, including direct OT requests. */
+#requestForm.request-form-v2 {
+  --form-error:#9b2631;
+  min-width:0;
+  color:var(--ink);
+}
+#requestForm fieldset {
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+}
+#requestForm fieldset + fieldset { margin-top:24px; }
+#requestForm legend {
+  box-sizing:border-box;
+  width:100%;
+  padding:0 0 8px;
+  margin-bottom:14px;
+  border-bottom:1px solid var(--line);
+  font-size:17px;
+  font-weight:700;
+  color:var(--navy);
+}
+#requestForm .grid { gap:14px 18px; }
+#requestForm .field { min-width:0; margin:0; }
+#requestForm .field label:not(.cancer-case-choice) {
+  display:block;
+  margin:0;
+  font-size:14px;
+  line-height:1.4;
+}
+#requestForm .field :is(input:not([type=checkbox]),select,textarea) {
+  min-width:0;
+  min-height:44px;
+  margin:5px 0 0;
+  font-size:15px;
+  line-height:1.4;
+  font-weight:400;
+  color:var(--ink);
+  scroll-margin-top:88px;
+}
+#requestForm .field input[readonly] { color:#374151; }
+#requestForm .field textarea { resize:vertical; overflow-wrap:anywhere; }
+#requestForm textarea:is([name=diagnosis],[name=surgery]) {
+  field-sizing:content;
+  resize:none;
+  text-transform:uppercase;
+  overflow-y:auto;
+}
+#requestForm .field label.cancer-case-choice {
+  margin-top:5px;
+  min-height:34px;
+  gap:9px;
+}
+#requestForm .field .age-help,#requestForm .identifier-hint:not([hidden]) {
+  display:block;
+  margin-top:6px;
+  font-size:13px;
+  color:#505d6c;
+}
+#requestForm :is(input,textarea,select)[aria-invalid=true] { border-color:var(--form-error); }
+#requestForm .request-error {
+  display:block;
+  color:var(--form-error);
+  font-size:13px;
+  font-weight:600;
+  margin-top:5px;
+}
+#requestForm .identifier-hint[hidden] { display:none; }
+#requestForm #duplicateCheck,#requestForm #formMsg { overflow-wrap:anywhere; }
+#requestForm > .actions { margin-top:22px;align-items:center; }
+#requestForm > .actions button.primary { min-height:44px;white-space:normal; }
+#requestForm #formMsg { flex:1 1 220px;font-size:14px; }
+#requestForm .pending-create-recovery { margin-bottom:16px;overflow-wrap:anywhere; }
+@media(max-width:950px){
+  #requestForm .field :is(input:not([type=checkbox]),select,textarea) {font-size:16px}
+}
+@media(max-width:680px){
+  #requestForm .grid,#requestForm > .actions { display:grid;grid-template-columns:minmax(0,1fr);gap:13px; }
+  #requestForm .field label.cancer-case-choice {min-height:42px}
+  #requestForm fieldset + fieldset { margin-top:22px; }
+}
