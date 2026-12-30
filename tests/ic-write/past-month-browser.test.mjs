@@ -15,7 +15,7 @@ test('month cards follow Malaysia month/year, keep current month green, preserve
    window.months=['January','February','March','April','May','June','July','August','September','October','November','December'];
    window.esc=s=>String(s??'');window.head=()=>'<h2>OT Schedule</h2>';window.savedScheduleView=()=>null;
    window.rememberScheduleView=(year,month)=>{window._scheduleYM={year,month}};
-   window.scheduleYearBoxes=()=>'';window.scheduleMonthFooter=()=>'';window.renderSpecialDays=()=>'';
+   window.scheduleMonthFooter=()=>'';window.renderSpecialDays=()=>'';
    window.captureScheduleState=()=>({});window.restoreScheduleState=()=>{};window.toast=message=>{throw Error(message)};
    window.counts=months.map((_,index)=>({month:index+1,main_available:index===9||index===10?0:index===11?null:70,special_available:4}));
    window.calls=[];window.rpc=async(name,args)=>{calls.push({name,args});return name==='orl_get_year_month_counts'?structuredClone(counts):[]};
@@ -23,10 +23,13 @@ test('month cards follow Malaysia month/year, keep current month green, preserve
   await page.addScriptTag({content:await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
   const extract=name=>{let start=app.lastIndexOf('function '+name+'(');assert.ok(start>=0);if(app.slice(start-6,start)==='async ')start-=6;const rest=app.slice(start),end=rest.search(/\n(?:async )?function /);return end<0?rest:rest.slice(0,end)};
-  for(const name of ['malaysiaToday','monthAvailability','scheduleMonthTabs','adjacentOtMonth','changeOtMonth','schedule','reloadSchedule'])await page.addScriptTag({content:extract(name)});
+  for(const name of ['malaysiaToday','scheduleYearBoxes','selectScheduleYear','monthAvailability','scheduleMonthTabs','adjacentOtMonth','changeOtMonth','schedule','reloadSchedule'])await page.addScriptTag({content:extract(name)});
   const month=key=>page.locator(`[data-ot-month="${key}"]`);
   const color=locator=>locator.evaluate(el=>getComputedStyle(el).backgroundColor);
   await page.evaluate(()=>schedule(2026,10));
+  assert.equal(await page.locator('#monthTabs').isVisible(),false);
+  await page.locator('#monthChooser summary').click();
+  assert.equal(await page.locator('.month-tab').count(),12);
   assert.equal(await page.locator('.month-tab.past').count(),9);
   assert.equal(await color(month('2026-09')),'rgb(241, 243, 245)');
   assert.match(await month('2026-09').innerText(),/^September\s+PAST$/);
@@ -39,6 +42,7 @@ test('month cards follow Malaysia month/year, keep current month green, preserve
   assert.match(await month('2026-12').innerText(),/Availability unavailable/);
   for(const role of ['ADMIN','WEBMASTER']){
    await page.evaluate(role=>{user.role=role;return schedule(2026,10)},role);
+   await page.locator('#monthChooser summary').click();
    assert.doesNotMatch(await month('2026-09').innerText(),/Main:|Special:/);
    assert.match(await month('2026-10').innerText(),/Special: 4 Available/);
   }
@@ -55,9 +59,11 @@ test('month cards follow Malaysia month/year, keep current month green, preserve
   if(process.env.ORL_MONTH_QA)await page.screenshot({path:resolve(process.env.ORL_MONTH_QA,'past-months-mobile.png'),fullPage:true});
   await page.evaluate(()=>schedule(2025,12));assert.equal(await page.locator('.month-tab.past').count(),12);
   await page.evaluate(()=>schedule(2027,1));assert.equal(await page.locator('.month-tab.past,.month-tab.current-month').count(),0);
+  await page.locator('#monthChooser summary').click();
   assert.match(await month('2027-01').innerText(),/Main: 70 Available/);
   // The browser is still on October 31 in Los Angeles when Malaysia changes to November.
   await page.clock.setSystemTime(new Date('2026-10-31T15:59:50Z'));await page.evaluate(()=>{counts[10].main_available=0;return schedule(2026,10)});
+  await page.locator('#monthChooser summary').click();
   await month('2026-10').focus();
   const before=await page.evaluate(()=>JSON.stringify({counts,_schedule}));
   await page.evaluate(()=>document.dispatchEvent(new Event('DOMContentLoaded')));await page.clock.runFor(31000);

@@ -1,4 +1,8 @@
 #orlAssistant { position: fixed; right: 18px; bottom: 18px; z-index: 7; color: var(--ink); font-size: 14px; }
+#orlAssistant.assistant-scrolling:not(:focus-within) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #orlAssistant:not(:focus-within) { transition: opacity 140ms ease-out; }
+}
 #orlAssistant button { font: inherit; cursor: pointer; }
 #orlAssistant .assistant-launch { float: right; background: var(--navy); color: #fff; border: 0; border-radius: 24px; padding: 11px 17px; font-weight: 700; box-shadow: 0 3px 12px #0003; }
 #orlAssistant .assistant-launch span { margin-right: 4px; }

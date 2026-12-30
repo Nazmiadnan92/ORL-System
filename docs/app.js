@@ -302,8 +302,14 @@ function malaysiaToday(){
 }
 function savedScheduleView(){try{const value=JSON.parse(sessionStorage.getItem('orl_schedule_view')||'null');return value&&Number.isInteger(value.year)&&Number.isInteger(value.month)?value:null}catch{return null}}
 function rememberScheduleView(year,month){window._scheduleYM={year,month};sessionStorage.setItem('orl_schedule_view',JSON.stringify({year,month}))}
-function scheduleYearBoxes(selectedYear){const current=malaysiaToday().year;return Array.from({length:5},(_,index)=>current+index).map(year=>`<button type="button" class="year-box ${year===selectedYear?'active':''}" onclick="selectScheduleYear(${year})">${year}</button>`).join('')}
-function selectScheduleYear(year){return schedule(year,window._scheduleYM?.month||malaysiaToday().month)}
+function scheduleYearBoxes(selectedYear){
+  const options=Array.from({length:2100-2026+1},(_,index)=>2026+index)
+    .map(year=>`<option ${year===selectedYear?'selected':''}>${year}</option>`).join('');
+  return `<label class="picker-year">Year <select onchange="selectScheduleYear(+this.value)">${options}</select></label>`;
+}
+function selectScheduleYear(year){
+  return schedule(year,window._scheduleYM?.month||malaysiaToday().month,true);
+}
 function showCurrentScheduleMonth(){const current=malaysiaToday();return schedule(current.year,current.month)}
 function adjacentOtMonth(year,month,step){
   const date=new Date(year,month-1+step,1),y=date.getFullYear();
@@ -312,10 +318,16 @@ function adjacentOtMonth(year,month,step){
 function scheduleMonthFooter(y,m){
   return `<nav class="schedule-month-footer" aria-label="OT schedule month navigation"><button type="button" class="secondary" onclick="changeOtMonth(-1)" ${adjacentOtMonth(y,m,-1)?'':'disabled'}>← Previous Month</button><strong>${months[m-1]} ${y}</strong><button type="button" class="secondary" onclick="changeOtMonth(1)" ${adjacentOtMonth(y,m,1)?'':'disabled'}>Next Month →</button></nav>`;
 }
-async function changeOtMonth(step){
+async function changeOtMonth(step,fromTop=false){
   if(![-1,1].includes(step))return;
   const view=window._scheduleYM;if(!view)return;
   const next=adjacentOtMonth(view.year,view.month,step);if(!next)return;
+  if(fromTop){
+    const loading=schedule(next.year,next.month);
+    const arrow=$(step<0?'#previousOtMonth':'#nextOtMonth');
+    (arrow.disabled?$('#monthChooser summary'):arrow).focus({preventScroll:true});
+    return loading;
+  }
   const owner=token,loading=schedule(next.year,next.month),list=$('#scheduleList');
   if(!await loading||token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;
   if(currentPage==='schedule')requestAnimationFrame(()=>{
@@ -324,12 +336,32 @@ async function changeOtMonth(step){
     window.scrollTo({top:Math.max(0,list.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||64)-12),behavior:'smooth'});
   });
 }
-async function schedule(year,month){
+async function schedule(year,month,choosingYear=false){
   const current=malaysiaToday(),saved=savedScheduleView(),y=Number(year)||saved?.year||current.year,m=Number(month)||saved?.month||current.month,c=$('#content'),owner=token;
   rememberScheduleView(y,m);
   window._schedule=[];window._specialOtDays=[];window._holidays=[];
-  c.innerHTML=head('OT Schedule')+`<div class="schedule-navigation card"><div class="year-navigation"><span class="schedule-label">Year</span><div class="year-boxes">${scheduleYearBoxes(y)}</div></div><div class="schedule-shortcuts"><button class="secondary" onclick="showCurrentScheduleMonth()">Today / Current Month</button><button id="nearestAvailableBtn" class="primary" onclick="findNearestAvailableSlot(this)">Nearest Available Slot</button></div><div class="schedule-info">OT Days: <b>Sunday & Wednesday</b> · Check each date for available and total slots.</div></div><div id="monthTabs" class="month-tabs"></div><div id="specialDays"></div><div id="scheduleList" class="schedule old-style"><div class="card empty ui-loading-card" role="status">Loading…</div></div>`;
+  c.innerHTML=head('OT Schedule')+`<div class="schedule-navigation card">
+    <div class="month-switch">
+      <button type="button" id="previousOtMonth" class="secondary" aria-label="Previous month" onclick="changeOtMonth(-1,true)" ${adjacentOtMonth(y,m,-1)?'':'disabled'}>◀</button>
+      <details id="monthChooser" ${choosingYear?'open':''}>
+        <summary>${months[m-1]} ${y}</summary>
+        <div class="month-options">
+          ${scheduleYearBoxes(y)}
+          <div id="monthTabs" class="month-tabs"><span role="status">Loading…</span></div>
+        </div>
+      </details>
+      <button type="button" id="nextOtMonth" class="secondary" aria-label="Next month" onclick="changeOtMonth(1,true)" ${adjacentOtMonth(y,m,1)?'':'disabled'}>▶</button>
+    </div>
+    <div class="schedule-shortcuts"><button class="secondary" onclick="showCurrentScheduleMonth()">Today / Current Month</button><button id="nearestAvailableBtn" class="primary" onclick="findNearestAvailableSlot(this)">Nearest Available Slot</button></div><div class="schedule-info">OT Days: <b>Sunday & Wednesday</b> · Check each date for available and total slots.</div></div><div id="specialDays"></div><div id="scheduleList" class="schedule old-style"><div class="card empty ui-loading-card" role="status">Loading…</div></div>`;
   c.insertAdjacentHTML('beforeend',scheduleMonthFooter(y,m));
+  const chooser=$('#monthChooser');
+  if(choosingYear)chooser.querySelector('select')?.focus({preventScroll:true});
+  chooser.onkeydown=event=>{
+    if(event.key==='Escape'&&chooser.open){
+      chooser.open=false;
+      chooser.querySelector('summary').focus();
+    }
+  };
   $$('#content .admin').forEach(x=>x.hidden=user.role==='STAFF');
   const list=$('#scheduleList'),read=Symbol('schedule read');
   list._scheduleRead=read;
@@ -343,7 +375,13 @@ async function schedule(year,month){
     $('#specialDays').innerHTML=renderSpecialDays(specials);
     list.innerHTML=rows.map(s=>scheduleCard(s,hs)).join('')||'<div class="card empty">No OT sessions for this month.</div>';
     return true;
-  }catch(e){if(stillCurrent())list.innerHTML=`<div class="card empty">${esc(e.message)}</div>`;return false}
+  }catch(e){
+    if(stillCurrent()){
+      $('#monthTabs').textContent='Availability unavailable';
+      list.innerHTML=`<div class="card empty">${esc(e.message)} <button class="secondary" onclick="schedule(${y},${m})">Retry</button></div>`;
+    }
+    return false;
+  }
 }
 async function findNearestAvailableSlot(button){
   const current=malaysiaToday(),originalText=button?.textContent||'Nearest Available Slot';
@@ -793,7 +831,7 @@ async function audit(){const c=$('#content');c.innerHTML=head('Audit Log','Lates
 let auditLoadSequence=0;
 async function loadAudit(){const sequence=++auditLoadSequence,target=$('#auditRows'),owner=token;try{const rows=await rpc('orl_get_audit',{p_session_token:owner,p_search:$('#aq')?.value||''});if(owner!==token||sequence!==auditLoadSequence||!target||target!==$('#auditRows'))return;target.outerHTML=OrlAuditDisplay.table(rows||[])}catch(e){if(owner===token&&sequence===auditLoadSequence&&target&&target===$('#auditRows'))target.textContent=e.message}}
 async function settings(){const c=$('#content'),owner=token;c.innerHTML=head('Settings','System year range, OT days and slot capacity.')+'<div class="card empty ui-loading-card" role="status">Loading…</div>';try{const s=await rpc('orl_get_settings',{p_session_token:owner});if(owner!==token)return;c.innerHTML=head('Settings','System year range, OT days and slot capacity.')+`<form id="settingsForm" class="card"><div class="grid">${field('System Name','SYSTEM_NAME')}${field('Start Year','START_YEAR','number')}${field('End Year','END_YEAR','number')}${field('OT Days (0=Sunday, 3=Wednesday)','OT_DAYS')}${field('Main Slots','MAIN_SLOTS','number')}${field('Special Slots (2026)','SPECIAL_SLOTS','number')}</div><small>Schedule generation currently uses Sunday/Wednesday and 10 Main slots in 2026, 5 thereafter. From 2027, Special slots are fixed at S1–S6; the Special Slots setting applies only to 2026. Reducing capacity does not remove existing slots.</small><div class="actions"><button class="primary">Save Settings</button></div></form>`;Object.entries(s).forEach(([k,v])=>{const el=$(`#settingsForm [name="${k}"]`);if(el)el.value=v});$('#settingsForm').onsubmit=async e=>{e.preventDefault();if(controlBusy)return;controlBusy=true;try{if(owner!==token)throw Error('Please sign in again.');await rpc('orl_save_settings',{p_session_token:owner,p_data:Object.fromEntries(new FormData(e.target)),...(protectedIcEnabled()?{p_control:s._ic_control}:{})});if(owner===token){toast('Settings saved.');await settings()}}catch(x){toast(x.message)}finally{controlBusy=false}};await window.orlMaintenance?.mountSettings(c)}catch(e){c.innerHTML+=`<div class="card empty">${esc(e.message)}</div>`}}
-function configurePatientSearch(){const input=$('#patientMrn');if(!input||input.dataset.smartSearch)return;input.dataset.smartSearch='1';input.placeholder='Enter MRN, IC / Passport or patient name';input.autocomplete='off';const label=input.closest('label'),text=label?.firstChild;if(text&&text.nodeType===Node.TEXT_NODE)text.textContent='MRN, IC / Passport or Patient Name'}
+function configurePatientSearch(){const input=$('#patientMrn');if(!input||input.dataset.smartSearch)return;input.dataset.smartSearch='1';input.placeholder='Name, MRN, IC or passport';input.autocomplete='off';const label=input.closest('label'),text=label?.firstChild;if(text&&text.nodeType===Node.TEXT_NODE)text.textContent='Find Patient Record'}
 function samePatientRecord(a,b){if(a.id&&a.id===b.id)return true;const am=clinicalUpper(a.mrn),bm=clinicalUpper(b.mrn);if(am&&bm)return am===bm;const ar=String(a.patient_ic||''),br=String(b.patient_ic||'');if(ar.includes('*')||br.includes('*'))return false;const ai=ar.replace(/[^a-z0-9]/gi,'').toLowerCase(),bi=br.replace(/[^a-z0-9]/gi,'').toLowerCase();return !!(ai&&ai===bi)}
 function patientRecordRows(rows){return rows.map(r=>`<tr><td>${esc(r.request_number)}<br><small>${new Date(r.created_at).toLocaleString()}</small></td><td><b>${esc(patientNameCase(r.patient_name))}</b><br>MRN: ${esc(patientMrnText(r))}<br><small>IC: ${esc(maskPatientIc(r.patient_ic))}</small>${externalPatientBadge(r)}</td><td>${esc(patientAgeText(r,r.ot_date))}<br><small>${esc(r.phone)||'—'}</small></td><td><b>${esc(clinicalUpper(r.surgery))}</b><br><small>${esc(clinicalUpper(r.diagnosis))}</small></td><td>${r.ot_date?`<button class="request-slot-card neutral patient-result-slot" onclick="jumpToRequest('${r.ot_date}','${r.id}')"><span>📅 ${formatSystemDate(r.ot_date)}</span><small>${r.slot_type==='SPECIAL'?'Special':'Main'} Slot ${esc(r.slot_number)}</small></button>`:'—'}</td><td>${status(caseStatusLabel(r))}</td><td><div class="patient-result-actions"><button class="mini" onclick="viewPatientRecords('${r.id}')">View Records</button></div></td></tr>`).join('')}
 async function findPatient(e){e.preventDefault();const box=$('#patientResults'),query=$('#patientMrn').value.trim();box.innerHTML='<div class="card empty">Searching…</div>';try{const rows=await rpc('orl_find_patient_search',{p_session_token:token,p_search:query});window._patientSearchResults=rows;box.innerHTML=rows.length?`<div class="patient-search-summary">${rows.length} matching record${rows.length===1?'':'s'} found</div><div class="table-wrap patient-search-results"><table><thead><tr><th>Request</th><th>Patient</th><th>Age / Phone</th><th>Procedure / Diagnosis</th><th>OT Slot</th><th>Status</th><th>Actions</th></tr></thead><tbody>${patientRecordRows(rows)}</tbody></table></div>`:'<div class="card empty">No patient record found for this MRN, IC or name.</div>'}catch(x){box.innerHTML=`<div class="card empty">${esc(x.message)}</div>`}}
@@ -802,10 +840,148 @@ const patientSearchObserver=new MutationObserver(configurePatientSearch);if($('#
 async function restore(){if(!token)return;try{const rows=await rpc('orl_current_user',{p_session_token:token});if(rows[0]){user=rows[0];show()}else{token='';sessionStorage.removeItem('orl_session_token');$('#loginMessage').textContent='Your session has expired. Please sign in again.'}}catch{token='';sessionStorage.removeItem('orl_session_token')}}
 async function refreshNotifications(){if(!user||user.role==='STAFF'||user.must_change_password)return;try{const n=await rpc('orl_get_notifications',{p_session_token:token});const rb=$('[data-page="management"]'),db=$('[data-page="deletions"]');rb.innerHTML=`📁 Request Management ${n.requests?`<i class="nav-badge">${n.requests}</i>`:''}`;db.innerHTML=`🗑️ Cancel Management ${n.deletions?`<i class="nav-badge">${n.deletions}</i>`:''}`;const ub=$('[data-page="users"]');if(ub)ub.innerHTML=`👥 User Management ${n.pin_resets?`<i class="nav-badge">${n.pin_resets}</i>`:''}`}catch{}}
 async function setSlotClosed(id,closed){if(controlBusy)return;controlBusy=true;const owner=token;try{const c=await scheduleControlSelection(id,'SLOT');if(!confirm(`${closed?'Close':'Reopen'} this OT slot?${c.summary}`))return;if(owner!==token)throw Error('Please sign in again.');c.consume();await rpc('orl_set_slot_closed',{p_session_token:owner,p_slot_id:id,p_closed:closed,...c.args});if(owner!==token)return;toast(closed?'OT slot closed.':'OT slot reopened.');await reloadSchedule()}catch(e){toast(e.message)}finally{controlBusy=false}}
-async function dashboard(){const c=$('#content'),admin=user.role!=='STAFF',wm=user.role==='WEBMASTER';c.innerHTML=head('Welcome, '+esc(user.display_name),'Your ORL operating theatre overview and priority actions.')+'<div class="card empty ui-loading-card" role="status">Loading dashboard…</div>';try{const d=await rpc('orl_get_dashboard',{p_session_token:token}),next=d.next_ot||null,cap=d.month_capacity||{},actions=d.pending_actions||{},admissions=d.upcoming_admissions||[],alerts=d.postponed_alerts||[],special=d.special_days||[],activity=d.recent_activity||[];c.innerHTML=head('Welcome, '+esc(user.display_name),'Your ORL operating theatre overview and priority actions.')+`<div class="cards dashboard-stats">${dashStat(admin?d.upcoming_ot:d.scheduled,admin?'Upcoming OT Days':'My Scheduled Patients','📅')}${dashStat(d.reserved??d.confirmed,admin?'Reserved Slots':'My Reserved Requests','⏳')}${dashStat(d.pending_cancellations||0,admin?'Pending Cancellations':'My Cancellation Requests','🗑️')}${dashStat(d.postponed||0,admin?'Postponed Patients':'My Postponed Patients','🔁')}${dashStat(d.available_month||0,'Available Slots This Month','✓')}</div><section class="block"><h2>Find Patient Record</h2><form id="patientSearch" class="card toolbar dashboard-search"><label class="grow">Patient identifier<input id="patientMrn" placeholder="Name, MRN or IC" required></label><button class="primary">Find Patient</button></form><div id="patientResults"></div></section>${admin?`<section class="block"><h2>Pending Actions</h2><div class="dashboard-actions">${dashAction(actions.requests||0,'Requests awaiting confirmation','management')}${dashAction(actions.cancellations||0,'Cancellation requests to review','deletions')}${dashAction(actions.reserved||0,'Reserved slots requiring attention','management')}${wm?dashAction(actions.database_warnings||0,'Database warnings','database'):''}</div></section>`:''}<div class="dashboard-grid"><section class="card dashboard-panel"><h2>Next OT Day</h2>${next?`<button class="dashboard-next" onclick="jumpToRequest('${next.date}')"><b>${esc(next.day_name)}, ${next.date}</b>${next.title?`<span>🏷️ ${esc(next.title)}</span>`:''}<span>Admission: ${next.admission_date||'—'}</span><small>${next.available} Available · ${next.reserved} Reserved · ${next.confirmed} Confirmed · ${next.closed} Closed</small></button>`:'<div class="empty">No upcoming active OT date.</div>'}</section><section class="card dashboard-panel"><h2>This Month's OT Capacity</h2><div class="capacity-list">${capacityRow('Available',cap.available||0,'available')}${capacityRow('Reserved',cap.reserved||0,'reserved')}${capacityRow('Confirmed',cap.confirmed||0,'confirmed')}${capacityRow('Closed',cap.closed||0,'closed')}</div></section></div><div class="dashboard-grid"><section class="card dashboard-panel"><h2>Upcoming Admissions</h2>${admissions.length?`<div class="dashboard-list">${admissions.map(x=>`<button onclick="jumpToRequest('${x.ot_date}')"><span><b>${esc(x.patient_name)}</b><small>MRN: ${esc(patientMrnText(x))} · ${esc(x.surgery)}</small>${externalPatientBadge(x)}</span><span class="list-date">Admit ${x.admission_date}<small>OT ${x.ot_date}</small></span></button>`).join('')}</div>`:'<div class="empty">No upcoming admissions.</div>'}</section><section class="card dashboard-panel"><h2>Repeatedly Postponed</h2>${alerts.length?`<div class="dashboard-list">${alerts.map(x=>`<button ${x.ot_date?`onclick="jumpToRequest('${x.ot_date}')"`:''}><span><b>${esc(x.patient_name)}</b><small>MRN: ${esc(patientMrnText(x))} · ${esc(x.surgery)}</small>${externalPatientBadge(x)}</span><span class="postpone-pill">×${x.postpone_count}</span></button>`).join('')}</div>`:'<div class="empty">No patient postponed two or more times.</div>'}</section></div>${special.length?`<section class="card dashboard-panel block"><h2>🏷️ Special OT This Year</h2><div class="dashboard-special">${special.map(x=>`<button onclick="showSpecialDate('${x.ot_date}')"><b>${esc(x.special_title)}</b><span>${esc(x.day_name)}, ${x.ot_date} →</span></button>`).join('')}</div></section>`:''}${wm?`<section class="card dashboard-panel block"><h2>Recent System Activity</h2>${activity.length?`<div class="activity-list">${activity.map(x=>`<div><span>${new Date(x.occurred_at).toLocaleString()}</span><b>${esc(x.user_name||'System')}</b><strong>${esc(x.action.replaceAll('_',' '))}</strong><small>${esc(x.details)}</small></div>`).join('')}</div>`:'<div class="empty">No recent activity.</div>'}</section>`:''}<section class="block"><h2>Quick Actions</h2><div class="card actions"><button class="primary" onclick="go('submit')">Submit New Request</button><button class="secondary" onclick="go('schedule')">View OT Schedule</button>${admin?'<button class="secondary" onclick="go(\'management\')">Review Requests</button>':''}</div></section>`;$('#patientSearch').onsubmit=findPatient}catch(e){c.innerHTML=head('Welcome, '+esc(user.display_name),'ORL operating theatre overview.')+`<div class="card empty">${esc(e.message)}<br>Dashboard package 015 must be installed first.</div>`}}
-function dashStat(value,label,icon){return `<div class="card stat dashboard-stat"><i>${esc(icon)}</i><b>${esc(value??0)}</b><span>${esc(label)}</span></div>`}
-function dashAction(value,label,page){return `<button class="card dashboard-action" onclick="go('${page}')"><b>${value}</b><span>${label}</span><strong>Open →</strong></button>`}
-function capacityRow(label,value,kind){return `<div class="capacity-row ${kind}"><span>${label}</span><b>${value}</b></div>`}
+async function dashboard(){
+  const content=$('#content'),owner=token,admin=user.role!=='STAFF',wm=user.role==='WEBMASTER';
+  const welcome=head('Welcome, '+esc(user.display_name),'Your ORL operating theatre overview and priority actions.');
+  content.innerHTML=welcome+'<div id="dashboard" role="status" class="card empty ui-loading-card">Loading dashboard…</div>';
+  const target=$('#dashboard');
+  try{
+    const d=await rpc('orl_get_dashboard',{p_session_token:owner});
+    if(!target.isConnected||token!==owner)return;
+    const next=d.next_ot,cap=d.month_capacity||{},actions=d.pending_actions||{},admissions=d.upcoming_admissions||[],alerts=d.postponed_alerts||[],special=d.special_days||[],activity=d.recent_activity||[];
+    const quick=`<section class="dashboard-tools" aria-label="Quick Actions">
+      <form id="patientSearch" class="toolbar dashboard-search">
+        <label class="grow">Find Patient Record<input id="patientMrn" aria-label="Find Patient Record by name, MRN, IC or passport" placeholder="Name, MRN, IC or passport" required></label>
+        <button class="primary">Find Patient</button>
+      </form>
+      <div class="dashboard-links">
+        <button class="secondary" onclick="go('schedule')">View OT Schedule</button>
+        <button class="secondary" onclick="go('submit')">Submit Request</button>
+        ${admin?`<button class="secondary" onclick="go('management')">Review Requests</button>`:''}
+      </div>
+      <div id="patientResults"></div>
+    </section>`;
+    const pending=admin?`<section class="dashboard-pending"><h2>Pending Actions</h2><div class="dashboard-actions">
+      ${dashAction(actions.requests,'Requests awaiting confirmation','pending')}
+      ${dashAction(actions.cancellations,'Cancellation requests to review','cancellations')}
+      ${dashAction(actions.reserved,'Reserved slots requiring attention','reserved')}
+      ${wm?dashAction(actions.database_warnings,'Database warnings','warnings'):''}
+    </div></section>`:'';
+    target.removeAttribute('role');
+    target.className='';
+    target.innerHTML=(admin?pending+quick:quick)+`
+      <div class="cards dashboard-stats">
+        ${admin?dashStat(d.upcoming_ot,'Upcoming OT Days','upcoming'):dashStat(d.scheduled,'My Scheduled Patients','scheduled')}
+        ${dashStat(d.reserved??d.confirmed,admin?'Reserved Slots':'My Reserved Requests','reserved')}
+        ${dashStat(d.pending_cancellations,admin?'Pending Cancellations':'My Cancellation Requests','cancellations')}
+        ${dashStat(d.postponed,admin?'Postponed Patients':'My Postponed Patients','postponed')}
+        ${dashStat(d.available_month,'Available Slots This Month','available')}
+      </div>
+<div class="dashboard-grid"><section class="card dashboard-panel"><h2>Next OT Day</h2>${next?`<button class="dashboard-next" onclick="jumpToRequest('${next.date}')"><b>${esc(next.day_name)}, ${next.date}</b>${next.title?`<span>🏷️ ${esc(next.title)}</span>`:''}<span>Admission: ${next.admission_date||'—'}</span><small>${next.available} Available · ${next.reserved} Reserved · ${next.confirmed} Confirmed · ${next.closed} Closed</small></button>`:'<div class="empty">No upcoming active OT date.</div>'}</section><section class="card dashboard-panel"><h2>This Month's OT Capacity</h2><div class="capacity-list">${capacityRow('Available',cap.available||0,'available')}${capacityRow('Reserved',cap.reserved||0,'reserved')}${capacityRow('Confirmed',cap.confirmed||0,'confirmed')}${capacityRow('Closed',cap.closed||0,'closed')}</div></section></div><div class="dashboard-grid">
+      <details class="card dashboard-panel"><summary>Upcoming Admissions</summary>
+        ${admissions.length?`<div class="dashboard-list">${admissions.map(x=>`<button onclick="jumpToRequest('${x.ot_date}')"><span><b>${esc(x.patient_name)}</b><small>MRN: ${esc(patientMrnText(x))} · ${esc(x.surgery)}</small>${externalPatientBadge(x)}</span><span class="list-date">Admit ${x.admission_date}<small>OT ${x.ot_date}</small></span></button>`).join('')}</div>`:'<div class="empty">No upcoming admissions.</div>'}
+      </details>
+      <details class="card dashboard-panel"><summary>Repeatedly Postponed</summary>
+        ${alerts.length?`<div class="dashboard-list">${alerts.map(x=>`<button ${x.ot_date?`onclick="jumpToRequest('${x.ot_date}')"`:''}><span><b>${esc(x.patient_name)}</b><small>MRN: ${esc(patientMrnText(x))} · ${esc(x.surgery)}</small>${externalPatientBadge(x)}</span><span class="postpone-pill">×${x.postpone_count}</span></button>`).join('')}</div>`:'<div class="empty">No patient postponed two or more times.</div>'}
+      </details></div>${special.length?`
+      <details class="card dashboard-panel block"><summary>🏷️ Special OT This Year</summary>
+        <div class="dashboard-special">${special.map(x=>`<button onclick="showSpecialDate('${x.ot_date}')"><b>${esc(x.special_title)}</b><span>${esc(x.day_name)}, ${x.ot_date} →</span></button>`).join('')}</div>
+      </details>`:''}${wm?`
+      <details class="card dashboard-panel block"><summary>Recent System Activity</summary>
+        ${activity.length?`<div class="activity-list">${activity.map(x=>`<div><span>${new Date(x.occurred_at).toLocaleString()}</span><b>${esc(x.user_name||'System')}</b><strong>${esc(x.action.replaceAll('_',' '))}</strong><small>${esc(x.details)}</small></div>`).join('')}</div>`:'<div class="empty">No recent activity.</div>'}
+      </details>`:''}`;
+    $('#patientSearch').onsubmit=findPatient;
+    target.onclick=event=>{
+      const button=event.target.closest('[data-drill]');
+      if(button)openDashboardList(button.dataset.drill,button.querySelector('span').textContent,button.querySelector('b').textContent);
+    };
+  }catch(e){
+    if(target.isConnected&&owner===token)target.innerHTML=esc(e.message)+'<br><button class="secondary" onclick="go(\'dashboard\')">Reload Dashboard</button>';
+  }
+}
+function dashStat(value,label,kind){
+  return `<button class="card stat dashboard-stat" data-drill="${kind}"><b>${esc(value??0)}</b><span>${esc(label)}</span></button>`;
+}
+function dashAction(value,label,kind){
+  return `<button class="card dashboard-action" data-drill="${kind}"><b>${esc(value??0)}</b><span>${esc(label)}</span><strong>Open →</strong></button>`;
+}
+function capacityRow(label,value,kind){
+  return `<div class="capacity-row ${kind}"><span>${label}</span><b>${esc(value)}</b></div>`;
+}
+// Drill down only on demand. Request visibility is scoped by the signed-in session.
+async function openDashboardList(kind,label,total){
+  const owner=token,staff=user.role==='STAFF',today=malaysiaToday();
+  if(currentPage!=='dashboard'||!owner)return;
+  if(kind==='warnings'){
+    if(user.role!=='WEBMASTER')return;
+    await go('database');
+    if(token===owner&&currentPage==='database'&&$('#dbBody'))dbHealth();
+    return;
+  }
+  const upcoming=kind==='upcoming';
+  if(staff&&(upcoming||kind==='pending'))return;
+  modal(`<h2>${esc(label)} · ${esc(total)}</h2><div id="dashboardMatches" aria-live="polite">Loading…</div>`);
+  const box=$('#dashboardMatches');
+  const active=()=>owner===token&&currentPage==='dashboard'&&box.isConnected;
+  const action=(page,text)=>`<button class="secondary" onclick="closeModal();go('${page}')">${text}</button>`;
+  const listing=items=>items.length?`<div class="dashboard-list">${items.join('')}</div>`:'<div class="empty">No matching records.</div>';
+  async function loadMonth(year,month){
+    const start=new Date(year,month-1,1),title=start.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    box.innerHTML='<p role="status">Loading '+esc(title)+'…</p>';
+    try{
+      const rows=await rpc('orl_get_schedule',{p_session_token:owner,p_year:year,p_month:month});
+      if(!active())return;
+      const days=rows.filter(day=>day.status==='ACTIVE'&&day.ot_date.startsWith(year+'-'+String(month).padStart(2,'0')));
+      const buttons=[];
+      for(const day of days){
+        if(upcoming&&day.ot_date<today.iso)continue;
+        const slots=day.slots.filter(s=>s.status==='AVAILABLE'&&(!staff||s.type==='MAIN'));
+        if(!upcoming&&!slots.length)continue;
+        const names=slots.map(s=>(s.type==='SPECIAL'?'Special ':'Main ')+s.number);
+        buttons.push(`<button data-date="${esc(day.ot_date)}"><span><b>${esc(day.day_name)}, ${formatSystemDate(day.ot_date)}</b><small>${esc(names.join(', ')||'No available slots')}</small></span><span>View OT →</span></button>`);
+      }
+      box.innerHTML=(upcoming?`<div class="actions">
+        <button class="secondary" data-step="-1" ${year===today.year&&month===today.month?'disabled':''}>Previous</button>
+        <b>${esc(title)} · ${buttons.length} ${buttons.length===1?'day':'days'}</b>
+        <button class="secondary" data-step="1" ${year===2100&&month===12?'disabled':''}>Next</button>
+      </div>`:`<p>${esc(title)} · ${staff?'Main slots':'Main and Special slots'}</p>`)+listing(buttons);
+      for(const button of box.querySelectorAll('[data-step]')){
+        button.onclick=()=>{
+          const target=new Date(year,month-1+Number(button.dataset.step),1);
+          loadMonth(target.getFullYear(),target.getMonth()+1);
+        };
+      }
+    }catch(e){if(active())box.textContent=e.message}
+  }
+  box.onclick=event=>{
+    const button=event.target.closest('button[data-date]');
+    if(button){closeModal();jumpToRequest(button.dataset.date,button.dataset.request||'')}
+  };
+  if(upcoming||kind==='available')return loadMonth(today.year,today.month);
+  try{
+    const rows=await rpc('orl_get_requests',{p_session_token:owner});
+    if(!active())return;
+    const filters={
+      scheduled:r=>r.status==='SCHEDULED',
+      reserved:r=>r.status==='CONFIRMED'&&!!r.assigned_slot_id,
+      pending:r=>r.status==='CONFIRMED',
+      cancellations:r=>r.deletion_status==='PENDING',
+      postponed:r=>r.postpone_count>0
+    };
+    const matches=rows.filter(filters[kind]);
+    const items=matches.map(r=>{
+      const tag=r.ot_date?'button':'div';
+      const detail=kind==='postponed'?'Postponed ×'+r.postpone_count:kind==='cancellations'?'Pending cancellation':caseStatusLabel(r);
+      return `<${tag} class="dashboard-match" ${r.ot_date?`data-date="${esc(r.ot_date)}" data-request="${esc(r.id)}"`:''}><span><b>${esc(r.request_number)} · ${esc(patientNameCase(r.patient_name))}</b><small>${esc(patientMrnText(r))} · ${esc(r.surgery)}</small></span><span>${esc(detail)}<small>${r.ot_date?formatSystemDate(r.ot_date)+' →':'No OT slot'}</small></span></${tag}>`;
+    });
+    const page=staff?'requests':kind==='cancellations'?'deletions':kind==='postponed'?'postponed':'management';
+    const change=matches.length===Number(total)?'':
+      '<p role="status">'+matches.length+' matching requests found. Refresh the dashboard to check the latest totals.</p>';
+    const scope=kind==='reserved'
+      ?'<p>Showing requests pending approval with an assigned slot. The dashboard counts reserved slots.</p>':'';
+    box.innerHTML=scope+change+listing(items)+'<div class="actions">'+action(page,esc($('#nav [data-page="'+page+'"]').textContent.trim()))+'</div>';
+  }catch(e){if(active())box.textContent=e.message}
+}
 async function showSpecialDate(date){const d=new Date(date+'T12:00:00'),owner=token,loading=schedule(d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');if(!await loading)return;setTimeout(()=>{if(token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight')}},100)}
 async function database(){if(user.role!=='WEBMASTER'){go('dashboard');return}const c=$('#content');c.innerHTML=head('Database Management','Webmaster-only tools for database inspection, backup, repair and controlled data removal.')+`<div id="dbStats" class="cards"><div class="card empty ui-loading-card" role="status">Loading database overview…</div></div><div class="db-tabs"><button onclick="dbFind()">Find Patient</button><button onclick="dbCancelled()">Cancelled Records</button><button onclick="dbClearManagement()">Clear Management</button><button onclick="dbDuplicates()">Duplicate Detector</button><button onclick="dbHealth()">Orphan Checker & Repair</button><button onclick="dbAudit()">Audit Cleanup</button><button onclick="dbImport()">Import Backup</button><button onclick="dbExport()">Export Backup</button></div><div id="dbBody"></div>`;try{const d=await rpc('orl_db_overview',{p_session_token:token});$('#dbStats').innerHTML=`<div class="card stat"><b>${d.patients}</b><span>Patients</span></div><div class="card stat"><b>${d.requests}</b><span>Requests</span></div><div class="card stat"><b>${d.active_slots}</b><span>Occupied Slots</span></div><div class="card stat"><b>${d.cancelled}</b><span>Cancelled</span></div><div class="card stat"><b>${d.postponed}</b><span>Postponed</span></div><div class="card stat"><b>${d.users}</b><span>Users</span></div><div class="card stat"><b>${d.audit}</b><span>Audit Records</span></div><div class="card stat"><b>${formatBytes(d.database_bytes)}</b><span>Database Size</span></div>`;dbFind()}catch(e){$('#dbBody').innerHTML=`<div class="card empty">${esc(e.message)}<br>Database Management package 012 must be installed first.</div>`}}
 const formatBytes=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return(n/1024).toFixed(1)+' KB';return(n/1048576).toFixed(1)+' MB'};
@@ -974,13 +1150,6 @@ window.orlIdleSession=window.OrlIdleSession?.attach({
 if(sessionStorage.getItem('orl_idle_notice')){sessionStorage.removeItem('orl_idle_notice');$('#loginMessage').textContent='Signed out due to inactivity. Please sign in again.'}
 window.orlMaintenance.start();restore();setInterval(()=>{if(user&&!document.hidden&&!window.orlMaintenance?.blocked())refreshNotifications()},30000);
 
-const renderDashboardPage=dashboard;
-dashboard=async function(){
-  await renderDashboardPage();
-  const content=$('#content'),findSection=$('#patientSearch')?.closest('section');
-  const quickSection=[...content.querySelectorAll('section')].find(section=>section.querySelector(':scope > h2')?.textContent.trim()==='Quick Actions');
-  if(quickSection&&findSection)content.insertBefore(quickSection,findSection);
-};
 
 // Request age and role-aware slot editing (package 022).
 function malaysiaIcAge(ic,at=new Date()){const raw=String(ic||'').trim();if(!/^\d{6}(?:-?\d{2})(?:-?\d{4})$/.test(raw))return null;const n=raw.replace(/\D/g,''),yy=+n.slice(0,2),mm=+n.slice(2,4),dd=+n.slice(4,6);let year=2000+yy,dob=new Date(year,mm-1,dd);if(dob>at){year=1900+yy;dob=new Date(year,mm-1,dd)}if(dob.getFullYear()!==year||dob.getMonth()!==mm-1||dob.getDate()!==dd)return null;let age=at.getFullYear()-year;if(at.getMonth()<mm-1||(at.getMonth()===mm-1&&at.getDate()<dd))age--;return age>=0&&age<=130?age:null}
@@ -994,9 +1163,12 @@ function monthAvailability(row){
   return `<small>Main: ${Number(row.main_available)} Available</small>`+(row.special_available!=null?`<small>Special: ${Number(row.special_available)} Available</small>`:'');
 }
 function scheduleMonthTabs(counts,year,selectedMonth){
-  const at=new Date();return counts.map(row=>{
+  const at=new Date();
+  const byMonth=new Map(counts.map(row=>[Number(row.month),row]));
+  return months.map((name,index)=>{
+    const row=byMonth.get(index+1)||{month:index+1};
     const key=`${year}-${String(row.month).padStart(2,'0')}`,availability=row.main_available==null?'':Number(row.main_available)>0?'main-open':'main-full';
-    return `<button type="button" class="month-tab ${availability} ${otMonthState(key,at)} ${Number(row.month)===selectedMonth?'active':''}" data-ot-month="${key}" onclick="schedule(${year},${Number(row.month)})">${months[row.month-1]}<span class="month-availability">${monthAvailability(row)}</span><small class="month-past-label">PAST</small></button>`;
+    return `<button type="button" class="month-tab ${availability} ${otMonthState(key,at)} ${Number(row.month)===selectedMonth?'active':''}" data-ot-month="${key}" aria-pressed="${index+1===selectedMonth}" onclick="schedule(${year},${index+1})">${name}<span class="month-availability">${monthAvailability(row)}</span><small class="month-past-label">PAST</small></button>`;
   }).join('');
 }
 function sessionAvailability(session){
@@ -1376,14 +1548,31 @@ function collapsedSlot(sl,s){
 }
 function scheduleCard(s,hs){
   const available=s.slots.filter(x=>x.status==='AVAILABLE').length,reserved=s.slots.filter(x=>x.status==='RESERVED').length,confirmed=s.slots.filter(x=>x.status==='CONFIRMED').length,admin=user.role!=='STAFF';
-  return `<article class="session-card ${isPastOtDate(s.ot_date)?'past':''} ${s.status.toLowerCase()} ${s.special_title&&s.status==='ACTIVE'&&!s.holiday_name?'special-day':''}" id="d-${s.ot_date}"><div class="session-head"><div><div class="session-date">${esc(s.day_name)}, ${formatSystemDate(s.ot_date)} ${isPastOtDate(s.ot_date)?status('PAST')+(s.status==='ACTIVE'?'':status(s.status)):status(s.status)} ${s.special_title?`<span class="badge">🏷️ ${esc(s.special_title)}</span>`:''} ${s.holiday_name?`<em>${esc(s.holiday_name)}</em>`:''}</div><div class="admit">Admission: ${formatSystemDate(admissionDate(s.ot_date,hs))}</div>${window.orlDayNotes?.render(s)||''}<div class="session-summary">${sessionAvailability(s)}<span>${confirmed} Confirmed</span>${reserved?`<span>${reserved} Pending Approval</span>`:''}</div></div><div class="session-controls">${window.orlDayNotes?.control(s)||''}${window.orlOtListPilot?.control(s)||''}${canRequestOtDate(s)?`<button type="button" class="primary mini" onclick="requestOtDate('${esc(s.session_id)}')">Request Slot In</button>`:''}${admin?`<button class="mini" onclick="setTitle('${s.session_id}')">🏷️ Title</button>${isPastOtDate(s.ot_date)?'':s.status==='ACTIVE'?`<button class="danger mini" onclick="setSession('${s.session_id}','CANCELLED')">Cancel OT</button>`:`<button class="mini" onclick="setSession('${s.session_id}','ACTIVE')">Activate (Override)</button>`}`:''}<button class="session-toggle" onclick="toggleOT('${s.ot_date}',this)">View OT ▾</button></div></div><div class="collapsed-slots">${s.slots.map(sl=>collapsedSlot(sl,s)).join('')}</div><div class="slot-grid"><div class="slot-list-head"><span>Slot / Status</span><span>Patient / MRN / IC</span><span>Age</span><span>Phone</span><span>Diagnosis</span><span>Surgery / Procedure</span><span>Doctor / Specialist</span><span>Sub-specialty / Remark</span><span>Actions</span></div>${s.slots.map(sl=>slotCard(sl,s,admin)).join('')}</div></article>`;
+  return `<article class="session-card ${isPastOtDate(s.ot_date)?'past':''} ${s.status.toLowerCase()} ${s.special_title&&s.status==='ACTIVE'&&!s.holiday_name?'special-day':''}" id="d-${s.ot_date}"><div class="session-head"><div><div class="session-date">${esc(s.day_name)}, ${formatSystemDate(s.ot_date)} ${isPastOtDate(s.ot_date)?status('PAST')+(s.status==='ACTIVE'?'':status(s.status)):status(s.status)} ${s.special_title?`<span class="badge">🏷️ ${esc(s.special_title)}</span>`:''} ${s.holiday_name?`<em>${esc(s.holiday_name)}</em>`:''}</div><div class="admit">Admission: ${formatSystemDate(admissionDate(s.ot_date,hs))}</div>${window.orlDayNotes?.render(s)||''}<div class="session-summary">${sessionAvailability(s)}<span>${confirmed} Confirmed</span>${reserved?`<span>${reserved} Pending Approval</span>`:''}</div></div><div class="session-controls">
+    <button type="button" class="session-toggle" onclick="toggleOT('${s.ot_date}',this)">View OT ▾</button>
+    ${window.orlOtListPilot?.control(s)||''}
+    ${canRequestOtDate(s)?`<button type="button" class="primary mini" onclick="requestOtDate('${esc(s.session_id)}')">Request Slot In</button>`:''}
+    ${admin?`<details class="manage-ot">
+      <summary>Manage OT</summary>
+      <div class="manage-ot-actions">
+        ${window.orlDayNotes?.control(s)||''}
+        <button class="mini" onclick="setTitle('${s.session_id}')">Title</button>
+        ${isPastOtDate(s.ot_date)?'':s.status==='ACTIVE'?`<button class="danger mini" onclick="setSession('${s.session_id}','CANCELLED')">Cancel OT</button>`:`<button class="mini" onclick="setSession('${s.session_id}','ACTIVE')">Activate (Override)</button>`}
+      </div>
+    </details>`:''}
+  </div></div><div class="collapsed-slots">${s.slots.map(sl=>collapsedSlot(sl,s)).join('')}</div><div class="slot-grid"><div class="slot-list-head"><span>Slot / Status</span><span>Patient / MRN / IC</span><span>Age</span><span>Phone</span><span>Diagnosis</span><span>Surgery / Procedure</span><span>Doctor / Specialist</span><span>Sub-specialty / Remark</span><span>Actions</span></div>${s.slots.map(sl=>slotCard(sl,s,admin)).join('')}</div></article>`;
 }
 function captureScheduleState(){
   const open=$$('.session-card.open').map(card=>card.id.replace(/^d-/,'')),horizontal={};
+  const managing=$$('.manage-ot[open]').map(menu=>menu.closest('.session-card').id);
   $$('.session-card .slot-grid').forEach(grid=>{const date=grid.closest('.session-card')?.id.replace(/^d-/,'');if(date)horizontal[date]=grid.scrollLeft});
-  return {open,horizontal,scrollTop:document.scrollingElement?.scrollTop||window.scrollY||0};
+  return {open,managing,horizontal,scrollTop:document.scrollingElement?.scrollTop||window.scrollY||0};
 }
 function restoreScheduleState(state,forceOpenDate='',stillCurrent=()=>true){
+  for(const id of state.managing||[]){
+    const menu=document.getElementById(id)?.querySelector('.manage-ot');
+    if(menu)menu.open=true;
+  }
   const dates=new Set([...(state.open||[]),...(forceOpenDate?[forceOpenDate]:[])]);
   dates.forEach(date=>{const card=document.getElementById('d-'+date);if(!card)return;card.classList.add('open');const button=card.querySelector('.session-toggle');if(button)button.textContent='Hide OT ▴';const grid=card.querySelector('.slot-grid');if(grid)grid.scrollLeft=state.horizontal?.[date]||0});
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stillCurrent())window.scrollTo(0,state.scrollTop||0)}));

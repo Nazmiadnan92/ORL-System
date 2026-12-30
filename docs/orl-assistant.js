@@ -128,10 +128,26 @@
   let sessionRole = null;
   let signingOut = false;
 
+  // Only the closed launcher yields space while the user scrolls the work area.
+  let revealTimer;
+  function revealLauncher() {
+    clearTimeout(revealTimer);
+    revealTimer = undefined;
+    root.classList.remove('assistant-scrolling');
+  }
+  document.addEventListener('scroll', event => {
+    if (root.hidden || !panel.hidden || root.contains(document.activeElement)) return;
+    if (event.target !== document && !event.target.closest('main')) return;
+    if (!revealTimer) root.classList.add('assistant-scrolling');
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(revealLauncher, 220);
+  }, {capture: true, passive: true});
+  root.addEventListener('focusin', revealLauncher);
   function allowed() {
     return !signingOut && !!token && ['STAFF','ADMIN','WEBMASTER'].includes(user?.role) && !user.must_change_password && !app.hidden && !window.orlMaintenance?.blocked();
   }
   function close() {
+    revealLauncher();
     panel.hidden = true;
     launcher.setAttribute('aria-expanded', 'false');
   }
@@ -210,6 +226,7 @@
   languageButton.onclick = () => { if (allowed()) selectLanguage(null); };
   launcher.onclick = () => {
     if (!allowed()) return sync();
+    revealLauncher();
     panel.hidden = !panel.hidden;
     launcher.setAttribute('aria-expanded', String(!panel.hidden));
     if (!panel.hidden) body.scrollTop = 0;

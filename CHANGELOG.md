@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-30 — 096
+
+- Dashboard prioritises search, OT Schedule and Submit Request for Staff, and Pending Actions for Admin and Webmaster. Phone statistics use two columns. Open a count for role-scoped details, or expand secondary sections as needed. Upcoming OT days are grouped by month. Reserved request details use pending requests with assigned slots and show any count discrepancy.
+- OT Schedule keeps the list in view with previous/next month arrows, a year and month picker with availability, and daily View OT and Open OT List controls. Manage OT groups the permitted day actions. Eligible Staff retain Request Slot In. Schedule refresh restores expanded days, management controls and scroll position.
+- The ORL Assistant launcher fades during scrolling and returns 220 ms after scrolling stops. The open panel and keyboard focus stay visible.
+
 ## 2026-12-30 — 095
 
 - OT Schedule now shows available and total Main and Special slots per date. Webmaster Delete has a red outline and identifies the slot and date before removal. The confirmation explains that the patient record is kept and the request stays approved.

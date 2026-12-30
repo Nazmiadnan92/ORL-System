@@ -152,5 +152,27 @@ test('Assistant provides role-specific guidance and existing search shortcuts', 
     await panel.waitFor({state:'hidden'});
     assert.equal(await launcher.isVisible(),true);
     assert.equal(await panel.locator('.assistant-answer').innerText(),'');
+
+    // Synthetic content, no data requests. Exercise the real page scroll and focus.
+    await page.evaluate(()=>{document.querySelector('#content').style.minHeight='3000px';});
+    for(const [width,mode] of [[320,'reduce'],[820,'no-preference'],[1366,'no-preference']]){
+      await page.setViewportSize({width,height:700});
+      await page.emulateMedia({reducedMotion:mode});
+      await page.evaluate(()=>document.activeElement.blur());
+      await page.evaluate(()=>scrollBy(0,100));
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#orlAssistant')).pointerEvents==='none');
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#orlAssistant')).opacity==='0');
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#orlAssistant')).opacity==='1');
+      await launcher.focus();
+      await page.evaluate(()=>scrollBy(0,100));
+      await page.waitForTimeout(60);
+      assert.equal(await launcher.evaluate(el=>getComputedStyle(el.parentElement).pointerEvents),'auto');
+      await launcher.press('Enter');
+      await page.evaluate(()=>{document.activeElement.blur();scrollBy(0,100)});
+      await page.waitForTimeout(60);
+      assert.equal(await launcher.getAttribute('aria-expanded'),'true');
+      assert.equal(await launcher.evaluate(el=>getComputedStyle(el.parentElement).pointerEvents),'auto');
+      await panel.getByRole('button',{name:'Close assistant'}).click();
+    }
   } finally { await browser.close(); }
 });

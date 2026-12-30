@@ -1,0 +1,69 @@
+/* Browse other months without pushing the daily list off screen by default. */
+.schedule-navigation .month-switch {
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:start;
+  flex:1 1 310px;
+  max-width:370px;
+  gap:6px;
+}
+.month-switch > button { min-height:44px; padding:0; }
+.month-switch > button:disabled { opacity:.45; cursor:default; }
+#monthChooser { min-width:0; }
+#monthChooser summary,.manage-ot summary,.session-controls .session-toggle {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  cursor:pointer;
+  border:1px solid var(--line);
+  background:white;
+  color:var(--navy);
+  border-radius:8px;
+  font-weight:700;
+  gap:8px;
+  list-style:none;
+}
+#monthChooser summary::-webkit-details-marker,.manage-ot summary::-webkit-details-marker { display:none; }
+#monthChooser summary { min-height:44px; font-size:16px; background:var(--pale); border-color:var(--navy); }
+#monthChooser summary::after,.manage-ot summary::after {content:'▾'}
+#monthChooser[open] summary::after,.manage-ot[open] summary::after {content:'▴'}
+.schedule-navigation:has(#monthChooser[open]) .month-switch { flex-basis:100%; max-width:none; }
+.month-options { margin:12px -50px 0; }
+.picker-year { display:flex; align-items:center; gap:10px; font-weight:650; margin-bottom:10px; }
+.picker-year select { width:auto; min-width:110px; padding:8px; border:1px solid var(--line); border-radius:7px; background:white; color:var(--ink); }
+#monthTabs { margin-bottom:0; grid-template-columns:repeat(6,minmax(0,1fr)); }
+#monthTabs button { min-width:0; overflow-wrap:anywhere; }
+.schedule-navigation {align-items:start;row-gap:10px}
+.schedule-shortcuts button { min-height:44px; }
+.session-head > div:first-child {flex:1 1 350px; overflow-wrap:anywhere}
+.session-head .session-controls {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+  width:264px;
+  max-width:100%;
+}
+.session-controls .session-toggle,.manage-ot summary,.session-controls button.mini {
+  min-height:38px;
+  padding:7px 5px;
+  font-size:13px;
+  line-height:1.25;
+  white-space:normal;
+}
+.session-controls .session-toggle {background:var(--navy);color:white;border-color:var(--navy)}
+.session-controls .session-toggle:only-child,.session-controls .manage-ot {grid-column:1/-1}
+.manage-ot summary {background:transparent}
+.manage-ot-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.manage-ot-actions button {flex:1 1 auto}
+@media (max-width:950px) {
+  .session-head .session-controls {width:100%}
+  .session-controls .session-toggle,.manage-ot summary,.session-controls button.mini {min-height:44px}
+  #monthTabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:680px) {
+  .schedule-navigation .month-switch {max-width:none;flex:1 1 100%}
+  .schedule-shortcuts button {font-size:13px;padding-inline:6px}
+}
+@media (max-width:510px) {
+  #monthTabs {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}

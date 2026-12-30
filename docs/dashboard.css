@@ -1,0 +1,49 @@
+/* The dashboard uses the existing per-account theme and card treatments. */
+#dashboard .dashboard-tools{
+  display:grid;
+  gap:10px 16px;
+  grid-template-columns:minmax(260px,1fr) auto;
+  align-items:end;
+  margin:16px 0;
+}
+#dashboard .dashboard-search{display:flex;align-items:end;margin:0;padding:0;gap:8px}
+.dashboard-search label{min-width:0;flex:1}
+.dashboard-links{display:flex;gap:8px;flex-wrap:wrap}
+#patientResults{grid-column:1/-1;min-width:0}
+#patientResults:empty{display:none}
+.dashboard-pending{margin-bottom:18px}
+.dashboard-pending h2{color:var(--navy);font-size:16px;margin:0 0 10px}
+#dashboard .dashboard-actions{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+#dashboard .dashboard-stat{display:flex;flex-direction:column;align-items:start;text-align:left;justify-content:center;gap:3px;padding:14px 16px;min-height:90px}
+#dashboard .dashboard-stat b{font-size:24px;font-variant-numeric:tabular-nums}
+#dashboard .dashboard-stat span{font-size:14px;font-weight:600;color:var(--ink);line-height:1.35}
+#dashboard [data-drill]:hover{border-color:var(--blue);background:var(--pale)}
+#dashboard [data-drill]:hover :is(span,strong){color:var(--ink)}
+#dashboard summary{cursor:pointer;padding:15px 17px;font-size:16px;font-weight:700;color:var(--navy)}
+#dashboard details[open] summary{border-bottom:1px solid var(--line)}
+#dashboard summary:focus-visible{outline-offset:-4px}
+#dashboard .dashboard-grid{align-items:start}
+#dashboardMatches .actions{justify-content:space-between;align-items:center}
+#dashboardMatches .dashboard-match{padding:12px;text-align:left;display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line)}
+#dashboardMatches .dashboard-match span:last-child{text-align:right}
+#dashboardMatches span,#dashboard .dashboard-list span{min-width:0;overflow-wrap:anywhere}
+#dashboardMatches small{display:block}
+@media(max-width:1190px){
+  #dashboard .dashboard-tools{grid-template-columns:1fr}
+}
+@media(max-width:950px){
+  #dashboard .dashboard-stats,#dashboard .dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+  #dashboard .dashboard-action{grid-template-columns:1fr;gap:4px;align-content:start;padding:12px;border-left-width:3px}
+  #dashboard .dashboard-action b{grid-row:auto;font-size:22px}
+  #dashboard .dashboard-action span{font-size:14px;line-height:1.35}
+  #dashboard .dashboard-stat{padding:12px;min-height:82px}
+  #dashboard .dashboard-stat:last-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:58px}
+  #dashboard .dashboard-search{flex-wrap:nowrap}
+  #dashboard .dashboard-search button{width:auto}
+  .dashboard-links{display:grid;grid-template-columns:1fr 1fr}
+  .dashboard-links button{min-height:44px}
+  .dashboard-links button:nth-child(3){grid-column:1/-1}
+  #dashboard .dashboard-actions:has(>button:last-child:nth-child(3)) button:last-child{grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center}
+  #dashboardMatches .dashboard-match{flex-direction:column}
+  #dashboardMatches .dashboard-match span:last-child{text-align:left}
+}
