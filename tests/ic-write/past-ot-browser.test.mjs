@@ -7,7 +7,7 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   const page=await browser.newPage({viewport:{width:1180,height:1000},timezoneId:'America/Los_Angeles'});
   await page.clock.install({time:new Date('2026-10-08T15:59:00Z')});await page.route('**/*',r=>r.abort());
   await page.setContent('<main><div id="specialDays"></div><div id="scheduleList" class="schedule old-style"></div></main>');
-  for(const file of ['styles.css','schedule.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
+  for(const file of ['styles.css','schedule.css','ui-polish.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
   await page.evaluate(()=>{
    window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];
    window.currentPage='schedule';window.user={role:'WEBMASTER'};window.token='synthetic';window.pendingRequest=null;
@@ -22,6 +22,7 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
    window._schedule=[makeDay('2026-10-07'),makeDay('2026-10-08'),makeDay('2026-10-09','ACTIVE','Special OT Day'),makeDay('2026-10-06','HOLIDAY')];window._holidays=[];
    window._specialOtDays=_schedule.map(s=>({date:s.ot_date,title:'Synthetic Special '+s.ot_date,day_name:s.day_name,status:s.status,main_available:1,main_total:2,main_closed:0,special_available:1,special_total:1,special_closed:0}));
   });
+  await page.addScriptTag({content:await readFile(new URL('../../docs/ui-feedback.js',import.meta.url),'utf8')});
   await page.addScriptTag({content:await readFile(new URL('../../docs/booking-workflow.js',import.meta.url),'utf8')});
   const app=await readFile(new URL('../../docs/app.js',import.meta.url),'utf8');
   await page.addScriptTag({content:app.slice(app.indexOf('function caseStatusLabel('),app.indexOf('function requestedOtDateLabel('))});
@@ -192,11 +193,12 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
   await page.evaluate(()=>{user={role:'WEBMASTER'};_schedule[0].slots[2].ot_hold=true});
   await draw();
   await page.locator('#d-2026-10-09 .session-toggle').click();
-  const reassign=caseRow.getByRole('button',{name:'↔ Reassign',exact:true});
+  const reassign=caseRow.getByRole('button',{name:'Reassign',exact:true});
   const checkReassign=async()=>{
    assert.equal(await reassign.isVisible(),true);
    assert.equal(await reassign.evaluate(el=>getComputedStyle(el,'::before').content),'none');
-   assert.equal(await reassign.innerText(),'↔ Reassign');
+   assert.equal(await reassign.innerText(),'Reassign');
+   assert.equal(await reassign.locator('svg[aria-hidden=true]').count(),1);
   };
   await checkReassign();
   await page.setViewportSize({width:1280,height:844});

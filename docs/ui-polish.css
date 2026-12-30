@@ -27,16 +27,14 @@
 .ui-loading-card::before {
   content: "";
   display: block;
-  width: 24px;
-  height: 24px;
-  margin: 0 auto 10px;
-  border: 3px solid var(--line);
-  border-top-color: var(--navy);
-  border-radius: 50%;
-  animation: ui-spin .9s linear infinite;
+  width: min(100%, 520px);
+  height: 42px;
+  margin: 0 auto 12px;
+  background: linear-gradient(var(--line),var(--line)) left top/38% 10px no-repeat,
+              linear-gradient(var(--line),var(--line)) left center/100% 7px no-repeat,
+              linear-gradient(var(--line),var(--line)) left bottom/68% 7px no-repeat;
 }
 @keyframes ui-progress { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
-@keyframes ui-spin { to { transform: rotate(360deg); } }
 
 #content .table-wrap {
   max-height: 72vh;
@@ -135,3 +133,69 @@
   outline-offset:2px;
 }
 input::placeholder,textarea::placeholder{color:#595f69;opacity:1}
+
+/* Phase 4: keep interface chrome separate from the printed sheet. */
+@media screen {
+  .ui-icon {
+    display:inline-block;
+    vertical-align:-.19em;
+    flex:none;
+    width:1.13em;
+    height:1.13em;
+    margin-inline-end:.42em;
+    pointer-events:none;
+  }
+  #menu .ui-icon,#quickSearchButton .ui-icon { margin:0; width:19px; height:19px }
+  #quickSearchButton span { margin-left:5px }
+  #app nav button { display:flex; align-items:center; gap:10px; line-height:1.35 }
+  #app nav button[hidden] { display:none }
+  #nav .ui-icon { width:18px; height:18px; margin:0 }
+  #nav .nav-badge { margin-left:auto }
+  :where(#content,#modal) :is(.card,.session-card,.dialog,dialog) { border-radius:12px }
+  :where(#content,#modal) :is(button.primary,button.secondary,button.mini,button.danger,input,textarea,select) {
+    border-radius:8px;
+    line-height:1.35;
+    border-width:1px;
+  }
+  :where(#content,#modal) .actions { gap:8px }
+  #content .card h2,#modal .dialog h2 { line-height:1.25 }
+  #modal .dialog h2 { margin:0 36px 12px 0 }
+  #otPilotEditor h3 { margin:4px 36px 16px 0; overflow-wrap:anywhere }
+  #otPilotEditor .ot-editor-close {
+    position:absolute; top:6px; right:6px; width:36px; height:36px; line-height:1;
+    font-size:24px; border:0; border-radius:8px; color:inherit; background:transparent;
+  }
+  #otPilotEditor [hidden],.ot-pilot-toolbar button[hidden] { display:none }
+  #otPilotEditor .actions { flex-wrap:wrap }
+  #otPilot [role=status] { margin:0 0 6px }
+  form[aria-busy="true"] button.primary { cursor:progress }
+  .ui-save-progress { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #app button:enabled,#modal button:enabled { touch-action:manipulation }
+  .slot-actions .ui-icon { margin-inline-end:.28em; width:1em; height:1em }
+  .required-password-icon .ui-icon { margin:0 }
+  #content .dashboard-links button .ui-icon { vertical-align:-.18em }
+  #otPilot .ot-pilot-preview .ui-updated>td { color:#111; background:#e3f6ed }
+
+  #content .ui-updated,#content tr.ui-updated>td,#otPilot .ot-pilot-preview tr.ui-updated>td {
+    outline:2px solid var(--navy);
+    outline-offset:-2px;
+    background-color:var(--pale);
+  }
+  #content tr.ui-updated>td,#otPilot .ot-pilot-preview tr.ui-updated>td { outline:none }
+  #content .mobile-records tr.ui-updated { outline:2px solid var(--navy); outline-offset:-2px }
+  #content tr.ui-updated>td:first-child,#otPilot .ot-pilot-preview tr.ui-updated>td:first-child { box-shadow:inset 3px 0 var(--navy) }
+  #app button:enabled:active,#modal button:enabled:active { filter:brightness(.88) }
+}
+@media screen and (hover:hover) {
+  :is(#app,#modal) button:enabled:is(.primary,.secondary,.danger,.mini,.ot-editor-close):hover { filter:brightness(.94) }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes ui-reveal { from {opacity:.55; transform:translateY(3px)} to {opacity:1; transform:none} }
+  .session-card.open .slot-grid,#otPilotEditor[open] { animation:ui-reveal .15s ease-out }
+  @media (max-width:950px) {
+    .mobile-records .mobile-card-expanded>.mobile-card-extra { animation:ui-dialog-fade .14s ease-out }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #app button,#modal button,#modal dialog,#app .slot-grid,.mobile-card-extra { animation:none; transition:none }
+}

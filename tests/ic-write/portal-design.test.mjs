@@ -22,7 +22,7 @@ test('soft login and maintenance palettes match across all themes, mobile layout
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());
-   if(url.origin==='https://orl-design.invalid'&&['/assets/orl-logo.png','/assets/maintenance-ent-doctor.png'].includes(url.pathname)){
+   if(url.origin==='https://orl-design.invalid'&&['/assets/orl-logo-web.png','/assets/maintenance-ent-doctor.png'].includes(url.pathname)){
     await route.fulfill({contentType:'image/png',body:await readFile(new URL('../../docs'+url.pathname,import.meta.url))});
    }else{remote.push(url.href);await route.abort()}
   });

@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-30 — 098
+
+- Admin and Webmaster can close a saved browser OT List directly. Closing during Save waits for confirmation. Later edits and unsuccessful saves stay in the editor for review, with a retry option for the paramedic selection. A second tap during Save sends no extra draft.
+- Navigation and common actions use local line icons. The sign-in, sidebar and maintenance screens load a smaller logo. OT print images and the A4 layout are preserved.
+- Slot, account and block edits keep the list position and briefly highlight the updated record when visible. Common save forms indicate progress and prevent repeat submissions. Loading placeholders, touch feedback and short transitions respect reduced motion.
+
 ## 2026-12-30 — 097
 
 - Submit Request keeps patient information, clinical information and the medical team together on one page. Diagnosis and Surgery / Procedure expand as you type. Field messages guide you to the first invalid entry. Failed saves keep the current form available for review, including the existing protected save recovery checks.

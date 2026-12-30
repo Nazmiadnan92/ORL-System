@@ -11,7 +11,7 @@
   const tableHeader=`<tr><th rowspan="4" scope="col">No</th><th>Nama Pesakit</th><th rowspan="4" scope="col">Umur</th><th>Wad</th><th rowspan="2">Diagnosis Utama +</th><th rowspan="4" scope="col">Prosedur</th><th>Catatan Khas</th><th>Jangka Masa</th><th rowspan="2">Pakar Bedah&nbsp;/</th><th rowspan="4" scope="col">Sub</th></tr><tr><th>Nombor IC</th><th>Jantina</th><th>Special</th><th>(HHMMH)</th></tr><tr><th>MRN</th><th>Berat</th><th rowspan="2">Diagnosis Lain</th><th>Perioperative</th><th>GA/LA</th><th rowspan="2">Pegawai<br>Perubatan</th></tr><tr><th></th><th>Badan</th><th>(Remarks)</th><th>Darah</th></tr>`;
   const uuid=value=>/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value||'');
   const allowed=()=>['ADMIN','WEBMASTER'].includes(user?.role)&&protectedIcEnabled()&&/\S/.test(token);
-  const control=session=>allowed()&&uuid(session.session_id)?`<button class="mini" onclick="orlOtListPilot.open('${session.session_id}')">Open OT List</button>`:'';
+  const control=session=>allowed()&&uuid(session.session_id)?`<button class="mini" onclick="orlOtListPilot.open('${session.session_id}')">${window.orlUi?.icon?.('audit')||''}Open OT List</button>`:'';
   const patients=session=>session.slots.filter(slot=>uuid(slot.request_id)&&slot.patient_name&&slot.ot_hold!==true
     &&!['CANCELLED','REJECTED'].includes(slot.request_status)&&['CONFIRMED','RESERVED'].includes(slot.status));
   const option=(value,label=value)=>`<option value="${esc(value)}">${esc(label)}</option>`;
@@ -146,7 +146,14 @@
     const args={p_session_token:owner,p_session_id:sessionId,p_generation:generation};
     modal('<section id="otPilot" class="ot-pilot"><h2>OT List</h2><p role="status">Loading OT List…</p></section>');
     const root=$('#otPilot'),current=()=>root.isConnected&&!$('#modal').hidden&&allowed()&&token===owner;
-    let session,snapshot,busy=false;
+    let session,snapshot,busy=false,saving=false,closeRequested=false;
+    // The outer popup and the native editor share one pending close request.
+    root.deferClose=()=>{
+      if(saving){closeRequested=true;return true}
+      const editor=root.querySelector('#otPilotEditor[open]');
+      if(!editor?.dismissEdit)return false;
+      editor.dismissEdit(true);return true;
+    };
     function verified(data){
       if(data?.generation!==generation||data.session_id!==sessionId||!Number.isSafeInteger(data.revision)||!data.content?.cases)throw Error('OT List could not be verified. Reopen and try again.');
       return data;
@@ -161,16 +168,30 @@
       if(!day)throw Error('OT date changed. Reload the schedule.');
       snapshot=verified(draft);session=day;return true;
     }
-    async function save(field,value,requestId=null){
+    async function save(field,value,requestId=null,readEdits){
       if(busy||!current())return false;
-      busy=true;
-      root.querySelector('[role="status"]').textContent='Saving…';
+      saving=busy=true;
+      const submitted=readEdits?.();
+      message('Saving…');
       try{
         const saved=await rpc('orl_ot_list_draft_save',{...args,p_revision:snapshot.revision,p_field:field,p_request_id:requestId,p_value:value});
         if(!current())return false;
-        snapshot=verified(saved);render();message('Saved');return true;
-      }catch(error){if(current())message(error.message);return false}
-      finally{busy=false}
+        snapshot=verified(saved);
+        if(readEdits&&readEdits()!==submitted){
+          message('Saved. You have newer changes. Save again to keep them.');return false;
+        }
+        if(typeof modalDirty!=='undefined')modalDirty=false;
+        if(closeRequested){closeModal();window.toast?.('OT List saved.');return true}
+        render();message('Saved');
+        if(requestId)window.orlUi?.highlight?.(root.querySelector('[data-case="'+requestId+'"]')?.closest('tr'));
+        return true;
+      }catch(error){
+        if(current()){
+          if(field==='paramedic'&&typeof modalDirty!=='undefined')modalDirty=true;
+          message(error.message+' Your edits are still here. Check the connection and '+(field==='paramedic'?'press Retry Save.':'try Save again.'));
+        }
+        return false;
+      }finally{busy=saving=closeRequested=false}
     }
     const message=value=>{root.querySelector('[role="status"]').textContent=value};
     function render(){
@@ -183,7 +204,17 @@
         preview.scrollLeft=scrollLeft;
       }
       const medic=root.querySelector('#otPilotMedic');medic.value=draft.paramedic;
-      medic.onchange=async()=>{medic.disabled=true;await save('paramedic',medic.value);medic.disabled=false};
+      const retry=document.createElement('button');
+      retry.type='button';retry.className='secondary';retry.hidden=true;retry.textContent='Retry Save';
+      medic.closest('label').after(retry);
+      retry.onclick=medic.onchange=async()=>{
+        if(busy)return;
+        medic.disabled=retry.disabled=true;
+        const actions=root.querySelectorAll('#otPilotNote,#otPilotPrint,[data-case]');
+        actions.forEach(button=>button.disabled=true);
+        retry.hidden=await save('paramedic',medic.value,null,()=>medic.value);
+        medic.disabled=retry.disabled=false;
+      };
       root.querySelector('#otPilotNote').onclick=()=>edit();
       root.querySelectorAll('[data-case]').forEach(button=>{button.onclick=()=>edit(button.dataset.case)});
       root.querySelector('#otPilotPrint').onclick=authorizePrint;
@@ -192,6 +223,7 @@
       if(busy||!current())return;
       if(!patients(session).length){message('No patients on this OT List.');return}
       const dialog=root.querySelector('#otPilotEditor');
+      dialog.oncancel=null;delete dialog.dismissEdit;
       dialog.innerHTML='<h3>Print OT List with full IC</h3><p>This print authorization is recorded in Audit Log. Handle the printed list securely.</p><form><label>Current ORL password<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label><label class="confirm-check"><input type="checkbox" required> I am authorized to print this OT List with full IC / Passport.</label><p role="alert" class="ot-pilot-error"></p><div class="ot-pilot-toolbar"><button type="button" class="secondary">Cancel</button><button type="submit" class="primary">Authorize &amp; Print</button></div></form>';
       const form=dialog.querySelector('form'),button=form.querySelector('.primary'),password=form.elements.password;
       form.querySelector('.secondary').onclick=()=>dialog.close();
@@ -272,7 +304,33 @@
         }
       }
       if(patient)form.querySelector('.ot-pilot-team').append(teamEditor('Pakar Bedah',team.specialists,specialists),teamEditor('Pegawai Perubatan',team.officers,officers));
-      form.querySelector('[data-dismiss]').onclick=()=>dialog.close();
+      const readEdits=()=>JSON.stringify([team,remark.value,...Array.from(form.querySelectorAll('input,select'),el=>el.value)]);
+      const initial=readEdits();
+      let failed=false;
+      const close=document.createElement('button');
+      close.type='button';close.className='ot-editor-close';close.textContent='×';
+      close.setAttribute('aria-label','Close OT List');
+      dialog.prepend(close);
+      dialog.dismissEdit=all=>{
+        if(saving){closeRequested ||= all;return}
+        const dismiss=()=>{dialog.close();if(all)closeModal()};
+        if(!failed&&readEdits()===initial)return dismiss();
+        if(dialog.querySelector('[data-unsaved]'))return;
+        const warning=document.createElement('section');
+        warning.dataset.unsaved='';warning.setAttribute('role','alertdialog');
+        warning.innerHTML='<h3>You have unsaved changes.</h3><div class="actions"><button type="button" class="secondary">Continue Editing</button><button type="button" class="danger">Discard Changes</button></div>';
+        const [keep,discard]=warning.querySelectorAll('button');
+        form.hidden=close.hidden=true;dialog.append(warning);
+        keep.onclick=()=>{warning.remove();form.hidden=close.hidden=false;remark.focus()};
+        discard.onclick=dismiss;keep.focus();
+      };
+      close.onclick=()=>dialog.dismissEdit(true);
+      dialog.oncancel=event=>{
+        event.preventDefault();
+        const keep=dialog.querySelector('[data-unsaved] button');
+        if(keep)keep.click();else dialog.dismissEdit(false);
+      };
+      form.querySelector('[data-dismiss]').onclick=()=>dialog.dismissEdit(false);
       form.onsubmit=async event=>{
         event.preventDefault();if(busy)return;
         let layout=null;
@@ -287,9 +345,17 @@
           const duration=start?`${start}-${end}`:savedRange?'':previousDuration;
           layout={...otherFields,duration};
         }
-        const button=form.querySelector('.primary');button.disabled=true;
-        const ok=patient?await save('case',{...team,remark:remark.value,layout,sourceVersion:patient._ic_edit_version},requestId):await save('note',remark.value);
-        if(!ok&&form.isConnected){form.querySelector('.ot-pilot-error').textContent=root.querySelector('[role="status"]').textContent;button.disabled=false}
+        const button=form.querySelector('.primary');button.disabled=true;button.textContent='Saving…';
+        form.querySelector('.ot-pilot-error').textContent='';
+        const ok=patient
+          ?await save('case',{...team,remark:remark.value,layout,sourceVersion:patient._ic_edit_version},requestId,readEdits)
+          :await save('note',remark.value,null,readEdits);
+        if(!ok&&form.isConnected){
+          failed=true;
+          button.textContent='Save';
+          form.querySelector('.ot-pilot-error').textContent=root.querySelector('[role="status"]').textContent;
+          button.disabled=false;
+        }
       };
       dialog.showModal();
     }

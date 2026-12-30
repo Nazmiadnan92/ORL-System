@@ -23,7 +23,7 @@
   const doc=root.document,overlay=doc.createElement('section');overlay.className='maintenance-screen';overlay.hidden=true;
   overlay.setAttribute('aria-label','ORL system status');
   overlay.innerHTML=`<div class="maintenance-shell">
-   <div class="maintenance-brand"><img src="assets/orl-logo.png" alt="" width="44" height="56"><div><strong>ORL OT MANAGEMENT</strong><span>Operating Theatre Portal</span></div><span class="maintenance-brand-caption">ORL CLINIC · EAR, NOSE &amp; THROAT</span></div>
+   <div class="maintenance-brand"><img src="assets/orl-logo-web.png" alt="" width="44" height="56"><div><strong>ORL OT MANAGEMENT</strong><span>Operating Theatre Portal</span></div><span class="maintenance-brand-caption">ORL CLINIC · EAR, NOSE &amp; THROAT</span></div>
    <div class="maintenance-card">
     <div class="maintenance-detail">
      <span class="maintenance-notice-badge"></span>
