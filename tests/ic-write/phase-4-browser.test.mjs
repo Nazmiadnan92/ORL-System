@@ -112,6 +112,44 @@ test('OT List protects only unsaved edits, including a close during Save',async(
       }
     }
     assert.equal(await page.evaluate(()=>attempts),30);
+    // An uncommitted custom name must never disappear behind a successful Save.
+    for(const role of ['ADMIN','WEBMASTER']){
+      for(const width of [360,820,1366]){
+        await page.setViewportSize({width,height:844});
+        await page.evaluate(role=>{user.role=role;stored.content.cases={}},role);
+        await open();await edit();
+        const before=await page.evaluate(()=>attempts);
+        const pickers=editor.locator('.ot-pilot-picker');
+        for(const i of [0,1]){
+          const picker=pickers.nth(i),custom=picker.locator('input');
+          const name='Dr Demo '+i;
+          await custom.fill(name);
+          await save.click();
+          assert.equal(await page.evaluate(()=>attempts),before);
+          assert.ok(await custom.evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
+          assert.equal(await custom.inputValue(),name);
+          if(i===0)await custom.press('Enter');
+          else await picker.locator('button').click();
+          await custom.fill(name);
+          await picker.locator('button').click();
+          assert.equal(await custom.inputValue(),name);
+          await custom.clear();
+        }
+        if(width===360){
+          const input=pickers.first().locator('input');
+          for(let i=1;i<6;i++){await input.fill('Dr Test '+i);await input.press('Enter')}
+          await input.fill('Dr Extra');await input.press('Enter');await save.click();
+          assert.equal(await input.inputValue(),'Dr Extra');
+          assert.equal(await page.evaluate(()=>attempts),before);
+          await input.clear();
+        }
+        await save.click();await editor.waitFor({state:'hidden'});await close.click();
+        await open();await edit();
+        assert.deepEqual(await editor.locator('.ot-pilot-team fieldset').evaluateAll(els=>els.map(el=>el.querySelector('button').textContent)),['Dr Demo 0 ×','Dr Demo 1 ×']);
+        await editor.locator('[data-dismiss]').click();
+        await close.click();
+      }
+    }
     await open();
     await page.evaluate(()=>window.failSave=true);
     await page.locator('#otPilotMedic').selectOption({index:2});

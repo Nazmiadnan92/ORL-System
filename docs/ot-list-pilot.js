@@ -131,13 +131,49 @@
     const list=block.querySelector('.ot-pilot-chips'),select=block.querySelector('select'),input=block.querySelector('input');
     const draw=()=>{list.replaceChildren();names.forEach((name,i)=>{
       const chip=document.createElement('button');chip.type='button';chip.className='mini';chip.textContent=name+' ×';chip.setAttribute('aria-label','Remove '+name);
-      chip.onclick=()=>{names.splice(i,1);draw()};list.append(chip);
+      chip.onclick=()=>{names.splice(i,1);clearError();draw()};list.append(chip);
     });};
-    const add=value=>{const name=value.trim();if(name&&!names.includes(name)&&names.length<6){names.push(name);draw()}};
-    select.onchange=()=>{add(select.value);select.value=''};
-    block.querySelector('.ot-pilot-picker button').onclick=()=>{add(input.value);input.value=''};
-    input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();add(input.value);input.value=''}};
-    draw();return block;
+    const error=document.createElement('p');
+    error.className='ot-pilot-error';error.hidden=true;error.setAttribute('aria-live','polite');
+    error.id='team-error-'+label.replace(/\s+/g,'-');
+    input.setAttribute('aria-describedby',error.id);
+    select.setAttribute('aria-describedby',error.id);
+    block.append(error);
+    function clearError(){
+      error.hidden=true;error.textContent='';
+      input.removeAttribute('aria-invalid');
+      select.removeAttribute('aria-invalid');
+    }
+    function warn(control,text){
+      error.hidden=false;error.textContent=text;
+      control.setAttribute('aria-invalid','true');
+      control.focus();
+    }
+    function add(control){
+      clearError();
+      const name=control.value.trim();
+      if(!name)return;
+      if(names.includes(name))return warn(control,'This name is already listed. Clear the field or choose a different name.');
+      if(names.length>=6)return warn(control,'Maximum 6 names. Remove a name before adding another.');
+      names.push(name);
+      control.value='';
+      draw();
+    }
+    input.oninput=clearError;
+    select.onchange=()=>add(select);
+    block.querySelector('.ot-pilot-picker button').onclick=()=>add(input);
+    input.onkeydown=event=>{
+      if(event.key==='Enter'&&!event.isComposing){event.preventDefault();add(input)}
+    };
+    function checkPendingName(){
+      const pending=[input,select].find(el=>el.value.trim());
+      if(!pending)return true;
+      if(!pending.hasAttribute('aria-invalid')){
+        warn(pending,'Press Add or Enter to include this name, or clear it before saving.');
+      }else pending.focus();
+      return false;
+    }
+    draw();return {block,checkPendingName};
   }
   async function open(sessionId){
     const selection=(window._schedule||[]).find(day=>day.session_id===sessionId);
@@ -303,7 +339,11 @@
           previous.append(title,body);hint.after(previous);
         }
       }
-      if(patient)form.querySelector('.ot-pilot-team').append(teamEditor('Pakar Bedah',team.specialists,specialists),teamEditor('Pegawai Perubatan',team.officers,officers));
+      const groups=patient?[
+        teamEditor('Pakar Bedah',team.specialists,specialists),
+        teamEditor('Pegawai Perubatan',team.officers,officers)
+      ]:[];
+      for(const group of groups)form.querySelector('.ot-pilot-team').append(group.block);
       const readEdits=()=>JSON.stringify([team,remark.value,...Array.from(form.querySelectorAll('input,select'),el=>el.value)]);
       const initial=readEdits();
       let failed=false;
@@ -335,25 +375,28 @@
         event.preventDefault();if(busy)return;
         let layout=null;
         if(patient){
+          for(const group of groups){
+            if(!group.checkPendingName())return;
+          }
           const values=Object.fromEntries(Object.keys(layoutFields).map(key=>[key,form.elements[key].value.trim()]));
           const {startTime,endTime,...otherFields}=values;
           const start=startTime.toUpperCase(),end=endTime.toUpperCase();
           if((start||end)&&(!clockTime.test(start)||!clockTime.test(end))){
-            form.querySelector('.ot-pilot-error').textContent='Isi kedua-dua waktu dalam format HHMMH, contohnya 0800H dan 1300H.';
+            form.querySelector('[role="alert"]').textContent='Isi kedua-dua waktu dalam format HHMMH, contohnya 0800H dan 1300H.';
             form.elements[clockTime.test(start)?'endTime':'startTime'].focus();return;
           }
           const duration=start?`${start}-${end}`:savedRange?'':previousDuration;
           layout={...otherFields,duration};
         }
         const button=form.querySelector('.primary');button.disabled=true;button.textContent='Saving…';
-        form.querySelector('.ot-pilot-error').textContent='';
+        form.querySelector('[role="alert"]').textContent='';
         const ok=patient
           ?await save('case',{...team,remark:remark.value,layout,sourceVersion:patient._ic_edit_version},requestId,readEdits)
           :await save('note',remark.value,null,readEdits);
         if(!ok&&form.isConnected){
           failed=true;
           button.textContent='Save';
-          form.querySelector('.ot-pilot-error').textContent=root.querySelector('[role="status"]').textContent;
+          form.querySelector('[role="alert"]').textContent=root.querySelector('[role="status"]').textContent;
           button.disabled=false;
         }
       };

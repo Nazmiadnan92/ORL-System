@@ -205,7 +205,9 @@
     button.addEventListener('click', () => {
       if (!allowed() || user.role !== responseRole || !topicForRole(original) || !document.getElementById('modal').hidden) return sync();
       reset();
-      if (topic.run) topic.run();
+      if (topic.run) {
+        if (typeof guardRequestExit !== 'function' || !guardRequestExit(topic.run)) topic.run();
+      }
       else go(topic.page);
     });
     answer.append(button);

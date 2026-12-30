@@ -32,7 +32,7 @@ test('Submit Request and Management search adapt by role and retain the filtered
         if(name==='orl_get_booking_moves')return [];
         if(name==='orl_list_users')return [{username:'demo',id,display_name:'Test User',role:'STAFF',is_active:true}];
         if(name==='orl_list_holidays')return [{id,holiday_date:'2027-02-03',title:'Demo',description:'Block'}];
-        if(name==='orl_find_patient_search')return [];
+        if(name==='orl_find_patient_search')return args.p_search==='QA-OT'?[{...entries[0],ot_date:'2099-03-01'}]:[];
         return [];
       };
       show();
@@ -49,6 +49,7 @@ test('Submit Request and Management search adapt by role and retain the filtered
         await page.waitForFunction(()=>$('#requestCount').textContent==='36 results');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         await page.evaluate(()=>go('submit'));
+        assert.equal(await page.locator('[data-leave]').count(),0);
         const form=page.locator('#requestForm');
         await form.locator('button.primary').last().click();
         assert.equal(await page.evaluate(()=>document.activeElement.name),'patient_name');
@@ -58,6 +59,20 @@ test('Submit Request and Management search adapt by role and retain the filtered
           assert.ok(await form.locator('[name="'+field+'"]').evaluate(el=>el.scrollHeight<=el.clientHeight+2));
         }
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        await form.locator('[name=surgery]').blur();
+        const draft=await form.evaluate(f=>[...new FormData(f)]);
+        await page.locator('#nav [data-page=dashboard]').evaluate(button=>button.click());
+        await page.locator('[data-stay]').click();
+        assert.deepEqual(await form.evaluate(f=>[...new FormData(f)]),draft);
+        await page.locator('#quickSearchButton').click();
+        await page.fill('#quickQuery','QA-OT');
+        await page.keyboard.press('Enter');
+        await page.locator('[data-quick-view]').first().click();
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await form.evaluate(f=>[...new FormData(f)]),draft);
+        await page.evaluate(()=>go('submit'));
+        await page.locator('[data-leave]').click();
+        assert.equal(await form.locator('[name=diagnosis]').inputValue(),'');
       }
     }
     // External identifier and save errors use the real form with synthetic, offline-only handlers.
@@ -94,6 +109,10 @@ test('Submit Request and Management search adapt by role and retain the filtered
     assert.equal(await page.evaluate(()=>window.writes),1);
     await page.evaluate(()=>user.role='WEBMASTER');
     await page.evaluate(()=>go('management'));
+    await page.locator('[data-stay]').click();
+    assert.deepEqual(await form.evaluate(f=>[...new FormData(f)]),before);
+    await page.evaluate(()=>go('management'));
+    await page.locator('[data-leave]').click();
     await page.locator('#rs').selectOption('postpone');
     await page.locator('#rq').fill('Demo Record');
     await page.keyboard.press('Enter');

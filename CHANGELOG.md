@@ -2,6 +2,11 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 099
+
+- OT List checks both medical team sections before saving. If a custom name is still waiting, Save returns to that field. Add or Enter adds the name. Duplicate names and the six-name limit keep the text visible for correction.
+- Submit Request now asks before clearing an edited form during in-app navigation, including Quick Search and ORL Assistant shortcuts. Stay on Form, Escape and the close button keep the current entries. Leave and Discard continues to the selected destination. The draft stays in the open form only.
+
 ## 2026-12-30 — 098
 
 - Admin and Webmaster can close a saved browser OT List directly. Closing during Save waits for confirmation. Later edits and unsuccessful saves stay in the editor for review, with a retry option for the paramedic selection. A second tap during Save sends no extra draft.

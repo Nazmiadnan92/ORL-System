@@ -336,7 +336,37 @@ function requestedOtDateLabel(r){
 }
 function requestSlotCard(r,admin){if(!r.ot_date)return unassignedSlotLabel(r);const state=requestManagementStatus(r),tone=r.ot_hold===true||state==='PENDING'?'pending':['SCHEDULED','APPROVED'].includes(state)?'approved':state==='CANCELLED'?'cancelled':'neutral',type=r.slot_type==='SPECIAL'?'Special':'Main';return `<button type="button" class="request-slot-card ${tone}" onclick="jumpToRequest('${r.ot_date}','${r.id}')" title="View patient in OT Schedule"><span>${globalThis.orlUi?.icon?.('schedule')||''}${formatSystemDate(r.ot_date)}</span><small>${type} Slot ${esc(r.slot_number)}</small></button>${requestedOtDateLabel(r)}`}
 function admissionDate(ot,holidays=[]){let d=new Date(ot+'T12:00:00');d.setDate(d.getDate()-2);const blocked=new Set(holidays.map(x=>x.holiday_date));while([5,6].includes(d.getDay())||blocked.has(d.toISOString().slice(0,10)))d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)}
-function go(page,...args){if(window.orlMaintenance?.blocked()){window.orlMaintenance.paint();return}if(user?.must_change_password){showRequiredPasswordChange();return}currentPage=page;$$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#pageTitle').textContent=$(`#nav [data-page="${page}"]`)?.textContent.replace(/^[^A-Za-z]+/,'')||'';document.body.classList.remove('menu-open');return ({dashboard,schedule,submit,requests,account,management,postponed,deletions,holidays,users,audit,settings,database,statistics}[page]||dashboard)(...args)}
+// Keep an unfinished full-page request in its original form, never in persistent storage.
+function guardRequestExit(leave){
+  const form=$('#content #requestForm');
+  if(!form?.hasUnsavedInput?.())return false;
+  if(form.querySelector('button.primary[type="submit"]')?.disabled){
+    toast('Please wait for the submission result before leaving.');return true;
+  }
+  const owner=token;
+  document.body.classList.remove('menu-open');
+  modal(`<h2>Leave Submit Request?</h2>
+    <p>Your entries have not been saved. Leaving will clear this form.</p>
+    <div class="actions">
+      <button type="button" class="secondary" data-stay>Stay on Form</button>
+      <button type="button" class="danger" data-leave>Leave and Discard</button>
+    </div>`);
+  const stay=$('#modalBody [data-stay]');
+  stay.onclick=closeModal;
+  $('#modalBody [data-leave]').onclick=()=>{
+    closeModal();
+    if(!form.isConnected||owner!==token)return;
+    delete form.hasUnsavedInput;
+    leave();
+  };
+  stay.focus();
+  return true;
+}
+function go(page,...args){
+  if(window.orlMaintenance?.blocked()){window.orlMaintenance.paint();return}
+  if(user?.must_change_password){showRequiredPasswordChange();return}
+  if(guardRequestExit(()=>go(page,...args)))return;
+  currentPage=page;$$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#pageTitle').textContent=$(`#nav [data-page="${page}"]`)?.textContent.replace(/^[^A-Za-z]+/,'')||'';document.body.classList.remove('menu-open');return ({dashboard,schedule,submit,requests,account,management,postponed,deletions,holidays,users,audit,settings,database,statistics}[page]||dashboard)(...args)}
 function malaysiaToday(){
   const values=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
   return {year:+values.year,month:+values.month,day:+values.day,iso:`${values.year}-${values.month}-${values.day}`};
@@ -747,7 +777,10 @@ async function refreshManagementEdit(id){
   await drawRequests(currentPage==='management',saved);
   return true;
 }
-function jumpToRequest(date,requestId=''){if(!date){toast('This request has no OT slot yet.');return}const d=new Date(date+'T12:00:00'),owner=token,loading=go('schedule',d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');Promise.resolve(loading).then(loaded=>{if(!loaded)return;setTimeout(()=>{if(token!==owner||currentPage!=='schedule'||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(!card)return;if(!card.classList.contains('open'))card.querySelector('.session-toggle')?.click();const row=requestId?[...card.querySelectorAll('[data-request-id]')].find(x=>x.dataset.requestId===requestId):null,target=row||card;target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});if(row){row.classList.remove('request-jump-highlight');void row.offsetWidth;row.classList.add('request-jump-highlight');setTimeout(()=>row.classList.remove('request-jump-highlight'),2600)}},120)})}
+function jumpToRequest(date,requestId=''){
+  if(!date){toast('This request has no OT slot yet.');return}
+  if(guardRequestExit(()=>jumpToRequest(date,requestId)))return;
+  const d=new Date(date+'T12:00:00'),owner=token,loading=go('schedule',d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');Promise.resolve(loading).then(loaded=>{if(!loaded)return;setTimeout(()=>{if(token!==owner||currentPage!=='schedule'||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(!card)return;if(!card.classList.contains('open'))card.querySelector('.session-toggle')?.click();const row=requestId?[...card.querySelectorAll('[data-request-id]')].find(x=>x.dataset.requestId===requestId):null,target=row||card;target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});if(row){row.classList.remove('request-jump-highlight');void row.offsetWidth;row.classList.add('request-jump-highlight');setTimeout(()=>row.classList.remove('request-jump-highlight'),2600)}},120)})}
 async function openEditFromRequest(requestId,date){if(!date){toast('This request has no OT date. Reload the list before editing.');return}const d=new Date(date+'T12:00:00'),owner=token,source=$('#requestRows'),read=Symbol('request edit');window._requestEditRead=read;const stillCurrent=()=>token===owner&&source?.isConnected&&$('#requestRows')===source&&window._requestEditRead===read;try{const rows=await rpc('orl_get_schedule',{p_session_token:owner,p_year:d.getFullYear(),p_month:d.getMonth()+1});if(!stillCurrent())return;const slot=rows.flatMap(x=>x.slots).find(x=>x.request_id===requestId);window._schedule=rows;window._scheduleYM={year:d.getFullYear(),month:d.getMonth()+1};if(slot)editSlot(slot.id);else toast('The OT slot changed. Reload the list before editing.')}catch(e){if(stillCurrent())toast(e.message)}}
 let reviewBusy=false;
 function protectedReviewSelection(id,fromSchedule=false){
@@ -1773,6 +1806,9 @@ function submit(){
   const c=$('#content');
   c.innerHTML=head('Submit Request','Age is calculated automatically from a valid Malaysian IC. Tick Cancer case only if applicable.')+requestFormMarkup('Confirm and Choose Slot','card',protectedIcEnabled());
   const form=$('#requestForm');bindRequestForm(form);
+  const values=()=>JSON.stringify([...new FormData(form)]);
+  const initial=values();
+  form.hasUnsavedInput=()=>values()!==initial;
 }
 function directRequestAllowed(sl,s){return s.status==='ACTIVE'&&!isPastOtDate(s.ot_date)&&sl.status==='AVAILABLE'&&(user.role!=='STAFF'||sl.type==='MAIN')}
 function canRequestOtDate(day){
@@ -1962,6 +1998,7 @@ async function reloadSchedule(options={}){
 function openExistingRequest(date){
   const mrn=$('#requestForm')?.elements.mrn?.value.trim()||'';if(!$('#modal').hidden)closeModal();
   if(date){jumpToRequest(date);return}
+  if(guardRequestExit(()=>openExistingRequest(date)))return;
   go('dashboard');setTimeout(()=>{const input=$('#patientMrn');if(input){input.value=mrn;findPatient({preventDefault(){}})}},200);
 }
 
