@@ -9,7 +9,7 @@ test('popup dismiss protection and Quick Patient Search use the existing session
  const browser=await chromium.launch({executablePath:'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',headless:true});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  await page.setContent('<button id="quickSearchButton" onclick="openQuickPatientSearch()">Search</button><div id="modal" class="modal" hidden><div class="dialog"><button class="close" onclick="closeModal()">×</button><div id="modalBody"></div></div></div><div id="toast"></div>');
+  await page.setContent('<button id="quickSearchButton" onclick="openQuickPatientSearch()">Search</button><div id="modal" class="modal" hidden><div class="dialog" tabindex="-1"><button class="close" onclick="closeModal()">×</button><div id="modalBody"></div></div></div><div id="toast"></div>');
   for(const file of ['styles.css','schedule.css','mobile.css'])await page.addStyleTag({content:await readFile(new URL('../../docs/'+file,import.meta.url),'utf8')});
   await page.evaluate(()=>{
    window.$=s=>document.querySelector(s);window.token='synthetic';window.user={role:'STAFF'};
@@ -52,6 +52,24 @@ test('popup dismiss protection and Quick Patient Search use the existing session
   assert.equal(await page.locator('#modal').isHidden(),true);
   await page.evaluate(()=>toast('Patient cancelled; record retained.'));
   assert.match(await page.locator('#toast').textContent(),/Cancellation request sent for Admin\/Webmaster review/);
+  await page.locator('#quickSearchButton').focus();
+  await page.keyboard.press('Enter');
+  for(const key of ['Tab','Tab','Tab','Shift+Tab','Shift+Tab','Shift+Tab']){
+    await page.keyboard.press(key);
+    assert.ok(await page.evaluate(()=>document.activeElement.closest('#modal')!==null));
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'quickSearchButton');
+  await page.evaluate(()=>modal('<input id="draft">'));
+  await page.locator('#draft').fill('Keep my edits');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.evaluate(()=>!!document.activeElement.closest('#modalDiscard')));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#draft').inputValue(),'Keep my edits');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Discard Changes'}).click();
+  assert.equal(await page.locator('#modal').isHidden(),true);
   await page.locator('#quickSearchButton').click();
   await page.locator('#quickPatientSearch input').fill('AS0000001');
   await page.locator('#quickPatientSearch button').click();

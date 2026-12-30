@@ -49,7 +49,7 @@ test('Staff views Special slots, patients and availability without Special reque
   });
   await draw();
   assert.match(await page.locator('#monthSummary').innerText(),/Special: 2 Available/);
-  assert.match(await page.locator('.session-summary').innerText(),/Special: 2 Available/);
+  assert.match(await page.locator('.session-summary').innerText(),/Special: 2 Available \/ 6 Total/);
   await page.locator('#specialDays summary').click();
   assert.match(await page.locator('#specialDays').innerText(),/Special: 2 Available/);
   assert.equal(await page.locator('.collapsed-slot.special-slot').count(),6);

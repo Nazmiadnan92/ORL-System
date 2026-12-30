@@ -1,5 +1,18 @@
-/* Mobile layout only. Desktop presentation remains unchanged. */
-@media (max-width:800px){
+/* Switch to the drawer before the sidebar crowds the patient tables. */
+@media (max-width:1100px){
+  aside{transform:translateX(-100%);z-index:10;overflow-y:auto}
+  body.menu-open aside{transform:none}
+  main{margin-left:0;min-width:0}
+  #menu{display:inline-block;min-width:44px;min-height:44px;border:0;background:none;font-size:20px}
+  #who{display:none}
+  .toolbar input.grow{flex:1 1 260px;min-width:0}
+}
+@media (min-width:951px) and (max-width:1100px){
+  body.menu-open{overflow:hidden}
+  body.menu-open::after{content:"";position:fixed;inset:0;background:#10283b99;z-index:8}
+  #content{padding:18px}
+}
+@media (max-width:950px){
   body{font-size:15px;overflow-x:hidden}
   body.menu-open{overflow:hidden}
   body.menu-open::after{content:"";position:fixed;inset:0;background:#10283b99;z-index:8}
@@ -74,9 +87,9 @@
   .post-date .slots{grid-template-columns:repeat(3,1fr)}
 }
 
-@media (max-width:800px){body[data-theme] .brand{background:var(--nav-start)}}
+@media (max-width:950px){body[data-theme] .brand{background:var(--nav-start)}}
 
-@media (max-width:800px){
+@media (max-width:950px){
   .collapsed-slots{position:relative}
   .collapsed-slots .collapsed-slot.has-preview{position:static}
   .collapsed-slots .collapsed-slot.has-preview .slot-preview-card{
@@ -89,7 +102,7 @@
 }
 
 /* Keep compact screens usable when a data table is wider than the viewport. */
-@media (max-width:800px){
+@media (max-width:950px){
   .table-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid var(--line);background:white;border-radius:10px}
   .table-wrap table{display:table;min-width:750px;width:100%}
   .table-wrap thead{display:table-header-group}
@@ -102,7 +115,7 @@
 
 /* The extra information stays available in compact mobile cards. */
 .mobile-card-toggle{display:none}
-@media (max-width:800px){
+@media (max-width:1100px){
   #content .table-wrap.mobile-records,#modal .table-wrap.mobile-records{max-height:none;overflow:visible;border:0;background:transparent}
   #content .mobile-records table,#modal .mobile-records table{display:block;width:100%;min-width:0;table-layout:auto}
   .table-wrap.mobile-records thead{display:none}
@@ -142,14 +155,14 @@
 }
 
 /* Keep related actions together on management cards. */
-@media (max-width:800px){
+@media (max-width:1100px){
   #content .mobile-records :is(td[data-label="Actions"],td[data-label=""]):has(button ~ button),
   .mobile-records :is(td[data-label="Actions"],td[data-label=""]) .actions:has(button ~ button),
   .user-account-actions:has(button ~ button){display:flex;flex-direction:column;align-items:stretch;gap:6px}
   .mobile-records :is(td[data-label="Actions"],td[data-label=""]):has(button ~ button) button,
   .user-account-actions:has(button ~ button) button{width:100%;min-width:0;max-width:100%;white-space:normal}
 }
-@media (min-width:360px) and (max-width:800px){
+@media (min-width:360px) and (max-width:1100px){
   #content .mobile-records tbody tr:has(> :is(td[data-label="Actions"],td[data-label=""]) button ~ button),
   #content .user-role-section tbody tr:has(> :is(td[data-label="Actions"],td[data-label=""]) button ~ button){
     display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,34%);gap:8px 12px;align-items:start;

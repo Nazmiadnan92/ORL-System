@@ -164,13 +164,53 @@ function toast(s){
   toastTimer=setTimeout(()=>box.classList.remove('show'),3200);
 }
 let modalDirty=false;
+let modalTrigger=null;
+
+function handleDialogKey(event){
+  if(event.defaultPrevented||event.isComposing||document.querySelector('#idleSessionWarning:not([hidden])'))return;
+  const discard=$('#modalDiscard');
+  if(event.key==='Escape'){
+    event.preventDefault();
+    // Use the existing click guards for unsaved edits and writes in progress.
+    (discard?.querySelector('button')||$('#modal .close'))?.click();
+    return;
+  }
+  if(event.key!=='Tab')return;
+  const region=discard||$('#modal .dialog');
+  const controls=[...region.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex],[contenteditable="true"]')]
+    .filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+  const first=controls[0],last=controls[controls.length-1];
+  const active=document.activeElement;
+  if(!controls.includes(active)||active===(event.shiftKey?first:last)){
+    event.preventDefault();
+    (event.shiftKey?last:first)?.focus();
+  }
+}
+
+function setDialogBackground(inactive){
+  for(const element of document.querySelectorAll('#app,#login')){
+    element.inert=inactive;
+  }
+}
 function modal(html){
   $('#modalDiscard')?.remove();
   const staff=user?.role==='STAFF';
   const cancelHelp=staff?'Cancel = sent to Admin/Webmaster for review; slot releases after approval':'Cancel = OT slot released immediately; cancellation record retained';
   $('#modalBody').innerHTML=html.replace('Cancel = record retained with red background',cancelHelp);
   modalDirty=false;
-  $('#modal').hidden=false;
+  const popup=$('#modal');
+  const dialog=popup.querySelector('.dialog');
+  dialog.inert=false;
+  if(popup.hidden){
+    modalTrigger=document.activeElement;
+    setDialogBackground(true);
+    popup.addEventListener('keydown',handleDialogKey);
+  }
+  popup.hidden=false;
+  const heading=$('#modalBody').querySelector('h1,h2,h3');
+  dialog.setAttribute('aria-label',heading?.textContent.trim()||'ORL OMS');
+  dialog.scrollTop=0;
+  dialog.focus({preventScroll:true});
   const form=$('#editSlotForm'),select=form?.querySelector('[name="action"]');
   if(form&&select&&staff){
     const remark=form.querySelector('[name="remark"]')?.closest('.field');
@@ -184,7 +224,12 @@ function modal(html){
 function closeModal(){
   if(window._icRevealHide)window._icRevealHide();
   $('#modalDiscard')?.remove();
+  $('#modal .dialog').inert=false;
   $('#modalBody').textContent='';modalDirty=false;$('#modal').hidden=true;
+  $('#modal').removeEventListener('keydown',handleDialogKey);
+  setDialogBackground(false);
+  if(modalTrigger?.isConnected)modalTrigger.focus({preventScroll:true});
+  modalTrigger=null;
 }
 function guardModalClose(event){
   const button=event.target.closest('button');
@@ -194,11 +239,14 @@ function guardModalClose(event){
   if($('#modalDiscard'))return;
   const overlay=document.createElement('div');
   overlay.id='modalDiscard';overlay.className='modal-discard';
-  overlay.innerHTML='<section role="alertdialog" aria-label="Unsaved changes"><h3>You have unsaved changes.</h3><p>Discard changes?</p><div class="actions"><button type="button" class="secondary">Continue Editing</button><button type="button" class="danger">Discard Changes</button></div></section>';
+  overlay.innerHTML='<section role="alertdialog" aria-modal="true" aria-label="Unsaved changes"><h3>You have unsaved changes.</h3><p>Discard changes?</p><div class="actions"><button type="button" class="secondary">Continue Editing</button><button type="button" class="danger">Discard Changes</button></div></section>';
   $('#modal').append(overlay);
   const [keep,discard]=overlay.querySelectorAll('button');
-  keep.onclick=()=>{overlay.remove();button.focus()};
-  discard.onclick=()=>{overlay.remove();modalDirty=false;if(button.isConnected)button.click()};
+  const dialog=$('#modal .dialog');
+  dialog.inert=true;
+  const resume=()=>{dialog.inert=false;overlay.remove()};
+  keep.onclick=()=>{resume();button.focus()};
+  discard.onclick=()=>{resume();modalDirty=false;if(button.isConnected)button.click()};
   keep.focus();
 }
 function markModalDirty(event){
@@ -280,7 +328,7 @@ async function schedule(year,month){
   const current=malaysiaToday(),saved=savedScheduleView(),y=Number(year)||saved?.year||current.year,m=Number(month)||saved?.month||current.month,c=$('#content'),owner=token;
   rememberScheduleView(y,m);
   window._schedule=[];window._specialOtDays=[];window._holidays=[];
-  c.innerHTML=head('OT Schedule')+`<div class="schedule-navigation card"><div class="year-navigation"><span class="schedule-label">Year</span><div class="year-boxes">${scheduleYearBoxes(y)}</div></div><div class="schedule-shortcuts"><button class="secondary" onclick="showCurrentScheduleMonth()">Today / Current Month</button><button id="nearestAvailableBtn" class="primary" onclick="findNearestAvailableSlot(this)">Nearest Available Slot</button></div><div class="schedule-info">OT Days: <b>Sunday & Wednesday</b> &nbsp;|&nbsp; Main Slots: <b>${y===2026?10:5}</b> &nbsp;|&nbsp; Special Slots: <b>2</b></div></div><div id="monthTabs" class="month-tabs"></div><div id="specialDays"></div><div id="scheduleList" class="schedule old-style"><div class="card empty ui-loading-card" role="status">Loading…</div></div>`;
+  c.innerHTML=head('OT Schedule')+`<div class="schedule-navigation card"><div class="year-navigation"><span class="schedule-label">Year</span><div class="year-boxes">${scheduleYearBoxes(y)}</div></div><div class="schedule-shortcuts"><button class="secondary" onclick="showCurrentScheduleMonth()">Today / Current Month</button><button id="nearestAvailableBtn" class="primary" onclick="findNearestAvailableSlot(this)">Nearest Available Slot</button></div><div class="schedule-info">OT Days: <b>Sunday & Wednesday</b> · Check each date for available and total slots.</div></div><div id="monthTabs" class="month-tabs"></div><div id="specialDays"></div><div id="scheduleList" class="schedule old-style"><div class="card empty ui-loading-card" role="status">Loading…</div></div>`;
   c.insertAdjacentHTML('beforeend',scheduleMonthFooter(y,m));
   $$('#content .admin').forEach(x=>x.hidden=user.role==='STAFF');
   const list=$('#scheduleList'),read=Symbol('schedule read');
@@ -377,7 +425,14 @@ async function clearSlot(id){
   if(!expected||(protectedMode&&(selected._ic_review_owner!==owner||selected._ic_clearConsumed||!generation))){
     toast('Reload the schedule and select the patient again.');return;
   }
-  if(!confirm('Unassign this patient from the OT slot? The request will remain Approved without a slot.'))return;
+  const day=window._schedule.find(session=>session.slots?.includes(selected));
+  const slotName=selected.type==='SPECIAL'?'Special':'Main';
+  const label=selected.number&&day?.ot_date
+    ?slotName+' Slot '+selected.number+' on '+formatSystemDate(day.ot_date)
+    :'this OT slot';
+  const message='Remove this patient from '+label+'?\n\n'+
+    'The patient record will be kept. The request will remain APPROVED without a slot and can be assigned again.';
+  if(!confirm(message))return;
   try{
     if(token!==owner)throw Error('Please sign in again.');
     clearSlotBusy=true;
@@ -857,7 +912,19 @@ async function streamBytes(bytes,mode){const stream=new Blob([bytes]).stream().p
 async function decodeBackup(file,passphrase){const raw=new Uint8Array(await file.arrayBuffer());if(raw.length<36||new TextDecoder().decode(raw.slice(0,8))!=='ORLOMS1G')throw new Error('This is not a valid ORL encrypted backup.');try{const salt=raw.slice(8,24),iv=raw.slice(24,36),key=await backupKey(passphrase,salt),compressed=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,raw.slice(36)),plain=await streamBytes(new Uint8Array(compressed),'gunzip');return JSON.parse(new TextDecoder().decode(plain))}catch{throw new Error('Incorrect backup passphrase or damaged backup file.')}}
 function secureDatabaseAction(title,warning,action,closeFirst=true){modal(`<h2>🔐 ${title}</h2><div class="security-warning">${esc(warning)}</div><form id="securityForm"><div class="field"><label>Confirm Webmaster Password<input name="password" type="password" autocomplete="current-password" required></label></div><label class="confirm-check"><input type="checkbox" required> I understand and confirm this action.</label><div class="actions"><button class="danger">Confirm</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>`);$('#securityForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent='Processing…';try{if(closeFirst)closeModal();await action(new FormData(e.target).get('password'))}catch(x){toast(x.message);b.disabled=false;b.textContent='Confirm'}}}
 function labelResponsiveTables(root=document){root.querySelectorAll('table').forEach(table=>{const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());table.querySelectorAll('tbody tr').forEach(row=>[...row.children].forEach((cell,i)=>{if(cell.tagName==='TD')cell.dataset.label=labels[i]||''}))})}
-const tableObserver=new MutationObserver(()=>labelResponsiveTables($('#content')));tableObserver.observe($('#content'),{childList:true,subtree:true});window.addEventListener('resize',()=>labelResponsiveTables($('#content')));document.addEventListener('click',e=>{if(innerWidth<=800&&document.body.classList.contains('menu-open')&&!e.target.closest('aside')&&!e.target.closest('#menu'))document.body.classList.remove('menu-open')});
+const compactNavigation=matchMedia('(max-width: 1100px)');
+function syncMenu(){
+  const open=document.body.classList.contains('menu-open');
+  $('aside').inert=compactNavigation.matches&&!open;
+  $('#menu').setAttribute('aria-expanded',String(open));
+}
+new MutationObserver(syncMenu).observe(document.body,{attributes:true,attributeFilter:['class']});
+compactNavigation.addEventListener('change',()=>{
+  document.body.classList.remove('menu-open');
+  syncMenu();
+});
+syncMenu();
+const tableObserver=new MutationObserver(()=>labelResponsiveTables($('#content')));tableObserver.observe($('#content'),{childList:true,subtree:true});window.addEventListener('resize',()=>labelResponsiveTables($('#content')));document.addEventListener('click',e=>{if(innerWidth<=1100&&document.body.classList.contains('menu-open')&&!e.target.closest('aside')&&!e.target.closest('#menu'))document.body.classList.remove('menu-open')});
 function showRequiredPasswordChange(){
   if(user.role==='STAFF'){showStaffPinSetup();return}
   const cached=localStorage.getItem('orl_theme_'+user.username.toLowerCase());applyTheme(cached||'OCEAN');
@@ -933,9 +1000,15 @@ function scheduleMonthTabs(counts,year,selectedMonth){
   }).join('');
 }
 function sessionAvailability(session){
-  if(isPastOtDate(session.ot_date))return '<span class="past-notice">Past date · closed to new requests</span>';const count=type=>session.status==='ACTIVE'?session.slots.filter(sl=>sl.type===type&&sl.status==='AVAILABLE'&&!sl.request_id).length:0;
-  const main=count('MAIN');
-  return `<span class="main-availability ${main>0?'has-space':'no-space'}">Main: ${main} Available</span><span>Special: ${count('SPECIAL')} Available</span>`;
+  if(isPastOtDate(session.ot_date))return '<span class="past-notice">Past date · closed to new requests</span>';
+  function availability(type,label){
+    const slots=session.slots.filter(slot=>slot.type===type);
+    const available=session.status==='ACTIVE'
+      ?slots.filter(slot=>slot.status==='AVAILABLE'&&!slot.request_id).length:0;
+    const tone=type==='MAIN'?'main-availability '+(available?'has-space':'no-space'):'';
+    return '<span class="'+tone+'">'+label+': '+available+' Available / '+slots.length+' Total</span>';
+  }
+  return availability('MAIN','Main')+availability('SPECIAL','Special');
 }
 function specialDayAvailability(day){
   if(isPastOtDate(day.date))return '<span class="special-availability past-notice">PAST · No new requests</span>';const badge=(text,kind)=>`<span class="special-availability ${kind}">${esc(text)}</span>`;
@@ -1256,7 +1329,7 @@ function slotCard(sl,s,admin){
   const postponed=sl.postpone_count?`<span class="badge patient-postpone">🔁 Postponed ×${esc(sl.postpone_count)}</span>`:'';
   const reassignable=admin&&(!completed||(user?.role==='WEBMASTER'&&protectedIcEnabled()&&isPastOtDate(s.ot_date)&&!!sl.request_id&&['RESERVED','CONFIRMED'].includes(sl.status)&&sl.deletion_status===''));
   let actions='';
-  if(filled){actions=`${admin&&pendingApproval&&!held&&!completed?`<button class="approve-slot mini" onclick="approveSlotRequest('${sl.request_id}')">✓ Approve</button>`:''}${admin&&protectedIcEnabled()?`<button class="reveal-ic mini" onclick="revealPatientIc('${sl.request_id}','${sl._ic_generation}')">🔐 Reveal IC</button>`:''}${!completed?`<button class="postpone-slot mini" onclick="changeOtDate('${sl.id}')">Change OT Date</button>`:''}${reassignable?`<button class="mini" onclick="reassignSlot('${s.session_id}','${sl.id}')">↔ Reassign</button>`:''}${!completed&&!isPastOtDate(s.ot_date)?`<button class="mini" onclick="editSlot('${sl.id}')">Edit</button>`:''}${canCancelScheduledCase(sl,s)?`<button class="danger mini" onclick="cancelScheduledCase('${sl.id}')">${user.role==='STAFF'?'Request Cancel':'Cancel'}</button>`:''}${otLifecycleActions(sl,s,admin)}${user?.role==='WEBMASTER'&&!held&&!completed?`<button type="button" class="danger mini" title="Delete from this slot" onclick="clearSlot('${sl.id}')">Delete</button>`:''}`}
+  if(filled){actions=`${admin&&pendingApproval&&!held&&!completed?`<button class="approve-slot mini" onclick="approveSlotRequest('${sl.request_id}')">✓ Approve</button>`:''}${admin&&protectedIcEnabled()?`<button class="reveal-ic mini" onclick="revealPatientIc('${sl.request_id}','${sl._ic_generation}')">🔐 Reveal IC</button>`:''}${!completed?`<button class="postpone-slot mini" onclick="changeOtDate('${sl.id}')">Change OT Date</button>`:''}${reassignable?`<button class="mini" onclick="reassignSlot('${s.session_id}','${sl.id}')">↔ Reassign</button>`:''}${!completed&&!isPastOtDate(s.ot_date)?`<button class="mini" onclick="editSlot('${sl.id}')">Edit</button>`:''}${canCancelScheduledCase(sl,s)?`<button class="danger mini" onclick="cancelScheduledCase('${sl.id}')">${user.role==='STAFF'?'Request Cancel':'Cancel'}</button>`:''}${otLifecycleActions(sl,s,admin)}${user?.role==='WEBMASTER'&&!held&&!completed?`<button type="button" class="mini remove-slot" title="Delete from this slot" aria-label="Delete from slot and keep the approved request" onclick="clearSlot('${sl.id}')">Delete</button>`:''}`}
   else{
     if(pick)actions+=`<button class="primary mini" onclick="assignSlot('${sl.id}')">Assign OT Slot</button>`;
     else if(directRequestAllowed(sl,s))actions+=`<button class="primary mini request-slot" onclick="requestSlot('${sl.id}')">＋ Request OT Slot</button>`;

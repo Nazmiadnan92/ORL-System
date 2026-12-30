@@ -85,6 +85,18 @@ test('Management lists render readable mobile cards with reachable actions and r
     await page.evaluate(()=>go('management'));
     await page.getByRole('button',{name:'Confirm',exact:true}).waitFor();
     await assertCards('Request Management');
+    for(const width of [801,820,950,951,1024,1100]){
+      await page.setViewportSize({width,height:900});
+      assert.ok(await page.locator('#rq').evaluate(input=>input.clientWidth>=240));
+      assert.equal(await page.locator('#requestRows').evaluate(box=>box.scrollWidth<=box.clientWidth+1),true);
+      assert.ok(await page.locator('aside').evaluate(el=>el.inert));
+    }
+    await page.locator('#menu').click();
+    assert.ok(await page.locator('aside').evaluate(el=>!el.inert));
+    await page.setViewportSize({width:1280,height:900});
+    await page.waitForFunction(()=>!matchMedia('(max-width: 1100px)').matches&&!document.body.classList.contains('menu-open'));
+    await page.setViewportSize({width:820,height:900});
+    await page.waitForFunction(()=>document.querySelector('aside').inert);
     await page.setViewportSize({width:390,height:844});
     const requestCard=page.locator('#requestRows tbody tr').first();
     await requestCard.getByRole('button',{name:'View Details'}).click();

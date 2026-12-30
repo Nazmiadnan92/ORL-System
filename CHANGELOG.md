@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-30 — 095
+
+- OT Schedule now shows available and total Main and Special slots per date. Webmaster Delete has a red outline and identifies the slot and date before removal. The confirmation explains that the patient record is kept and the request stays approved.
+- Management cards and the collapsible menu now cover tablet widths up to 1100 px. Wider search fields and clearer navigation and action colours improve readability across all 14 themes.
+- Dialogs keep keyboard focus inside, return it to the opener on close and route Escape through the existing unsaved-change and busy-state checks.
+
 ## 2026-12-29 — 094
 
 - Adjusted OT List print widths and padding to keep No and Sleep Surgery legible on narrower AirPrint pages. The print size stays at 10 pt. Added desktop and mobile print checks for reduced printable widths.
