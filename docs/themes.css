@@ -55,9 +55,10 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
 }
 #app.tron-art .brand { background:var(--grid-night) }
 #app.tron-art #nav {
+  --city-height:315px;
   background:linear-gradient(90deg,#02111ff5,#02111fce 43%,#02111f99 68%,#02111f22),
     linear-gradient(var(--grid-night) calc(50% - 156px),transparent calc(50% - 74px),transparent calc(50% + 46px),var(--grid-night) calc(50% + 153px)),
-    url(assets/tron-city.webp) 51% center / auto 315px no-repeat;
+    url(assets/tron-city.webp) 51% center / auto var(--city-height) no-repeat;
 }
 #app.tron-art #nav button { padding-block:9px; text-shadow:0 1px 3px #000 }
 #app.tron-art #nav button:hover { background:#12465ecc }
@@ -149,18 +150,19 @@ body #app.tron-art header :is(#quickSearchButton,#logout) { background:#03121ddd
   #app.tron-art #nav::after {
     content:"";
     position:absolute;
-    right:0;
-    top:calc(50% + 7px);
-    width:24%;
-    height:45px;
+    /* The road crosses the right edge at 81% of the centred skyline.
+       Align both tyre contact points to that slope, independently of badges. */
+    right:6px;
+    top:calc(50% + var(--city-height) * .31);
+    width:min(24%,76px);
+    aspect-ratio:480 / 284;
+    transform:translateY(-84%) rotate(16deg);
     z-index:-1;
     pointer-events:none;
     background:url(assets/tron-rider.svg) center / contain no-repeat;
     -webkit-mask-image:linear-gradient(90deg,#000 83%,transparent);
     mask-image:linear-gradient(90deg,#000 83%,transparent);
   }
-  /* Keep the request counter clear of the rider on narrow drawers. */
-  #app.tron-art #nav:has([data-page="management"] .nav-badge)::after { top:calc(50% - 39px) }
 }
 @media(max-width:359px) {
   body #app.tron-art header { padding-inline:6px; gap:3px }

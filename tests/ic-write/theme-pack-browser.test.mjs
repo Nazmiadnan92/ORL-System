@@ -74,6 +74,28 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
         await page.evaluate(role=>{user.role=role;applyTheme('TRON')},role);
         assert.deepEqual(await artwork(),role==='WEBMASTER'?(width<=950?mobile:desktop):plain,role+' '+width);
       }
+      if(width<=950){
+        const positions=await page.locator('#nav').evaluate(nav=>{
+          const rider=()=>{
+            const style=getComputedStyle(nav,'::after');
+            // The wheel contact line is 84% down the rotated artwork.
+            const y=parseFloat(style.top)+new DOMMatrix(style.transform).m42+parseFloat(style.height)*.84;
+            return y-nav.getBoundingClientRect().height/2;
+          };
+          const badge=document.createElement('i');
+          badge.className='nav-badge';
+          badge.textContent='1';
+          const before=rider();
+          nav.querySelector('[data-page="management"]').append(badge);
+          const after=rider();
+          const fits=nav.parentElement.scrollWidth<=nav.parentElement.clientWidth;
+          badge.remove();
+          if(!fits)throw Error('TRON drawer overflows horizontally');
+          return [before,after];
+        });
+        assert.ok(Math.abs(positions[0]-98)<1,'TRON road height at '+width);
+        assert.equal(positions[0],positions[1],'TRON rider stays on the road when a counter appears at '+width);
+      }
       const layout=await page.evaluate(()=>{
         const bar=document.querySelector('#app header'),bike=getComputedStyle(document.querySelector('#pageTitle'),'::after');
         const bikeRight=parseFloat(bike.left)+parseFloat(bike.width);
