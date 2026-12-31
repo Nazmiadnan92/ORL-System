@@ -3,11 +3,14 @@
   display:grid;
   gap:10px 16px;
   grid-template-columns:minmax(260px,1fr) auto;
-  align-items:end;
+  align-items:center;
   margin:16px 0;
 }
-#dashboard .dashboard-search{display:flex;align-items:end;margin:0;padding:0;gap:8px}
-.dashboard-search label{min-width:0;flex:1}
+#dashboard .dashboard-search{display:flex;align-items:center;margin:0;padding:0;gap:8px}
+/* Give the label and hint equal line boxes so the input is centred in the row. */
+#dashboard .dashboard-search .management-search :is(label,small){line-height:20px}
+#dashboard .dashboard-search>button.primary{align-self:center;margin:0;flex:none;min-height:44px}
+#dashboard .dashboard-links button{min-height:44px}
 .dashboard-links{display:flex;gap:8px;flex-wrap:wrap}
 #patientResults{grid-column:1/-1;min-width:0}
 #patientResults:empty{display:none}
@@ -41,7 +44,6 @@
   #dashboard .dashboard-search{flex-wrap:nowrap}
   #dashboard .dashboard-search button{width:auto}
   .dashboard-links{display:grid;grid-template-columns:1fr 1fr}
-  .dashboard-links button{min-height:44px}
   .dashboard-links button:nth-child(3){grid-column:1/-1}
   #dashboard .dashboard-actions:has(>button:last-child:nth-child(3)) button:last-child{grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center}
   #dashboardMatches .dashboard-match{flex-direction:column}

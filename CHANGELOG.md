@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 102
+
+- Dashboard now aligns the patient search field, Find Patient and the OT shortcuts in one row on wide screens. On smaller screens the shortcuts sit below the search hint. The existing theme colours and role-specific actions are preserved.
+
 ## 2026-12-31 — 101
 
 - Request Management and My Requests count bookings and move requests separately. Each move shows its original requested dates and the latest accessible OT slot and booking status. An approved move is labelled when the booking subsequently changed slots. A missing or inaccessible current booking cannot be inferred from the old destination.
