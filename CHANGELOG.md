@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 103
+
+- Change OT Date now shows the original date and slot above two full-size buttons for Fast Track and Postpone. Each option shows its date boundary and the buttons stack on phones.
+
 ## 2026-12-31 — 102
 
 - Dashboard now aligns the patient search field, Find Patient and the OT shortcuts in one row on wide screens. On smaller screens the shortcuts sit below the search hint. The existing theme colours and role-specific actions are preserved.

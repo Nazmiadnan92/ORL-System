@@ -585,9 +585,27 @@ async function cancelScheduledCase(id){
   finally{cancelCaseBusy=false}
 }
 function changeOtDate(id){
-  const selected=(window._schedule||[]).flatMap(day=>day.slots).find(slot=>slot.id===id);
+  const day=(window._schedule||[]).find(d=>d.slots.some(slot=>slot.id===id));
+  const selected=day?.slots.find(slot=>slot.id===id);
   if(!selected?.request_id||['COMPLETED','CANCELLED'].includes(selected.request_status)){toast('Reload the schedule and select an active case.');return}
-  modal(`<h2>Change OT Date</h2><div class="actions"><button type="button" class="mini" onclick="postponeSlot('${esc(id)}','EARLIER')">Move Earlier (Fast Track)</button><button type="button" class="mini" onclick="postponeSlot('${esc(id)}','LATER')">Move Later (Postpone)</button></div>`);
+  const original=new Date(day.ot_date+'T12:00:00');
+  const date=original.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const slotType=selected.type==='SPECIAL'?'Special':'Main';
+  const choice=(direction,label,action,when)=>`
+    <button type="button" class="ot-date-option ${direction.toLowerCase()}" onclick="postponeSlot('${esc(id)}','${direction}')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12h16m-7-7 7 7-7 7"/>
+      </svg>
+      <span><strong>${label} <span>(${action})</span></strong><small>${when} ${date}</small></span>
+    </button>`;
+  modal(`<div id="otDateChoice">
+    <h2>Change OT Date</h2>
+    <p>Original OT date <b>${date}</b> · ${slotType} Slot ${esc(selected.number)}</p>
+    <div class="ot-date-options">
+      ${choice('EARLIER','Move Earlier','Fast Track','Before')}
+      ${choice('LATER','Move Later','Postpone','After')}
+    </div>
+  </div>`);
 }
 function postponeSlot(id,direction='LATER'){const all=(window._schedule||[]).flatMap(x=>x.slots),x=all.find(s=>s.id===id),session=(window._schedule||[]).find(s=>s.slots.some(a=>a.id===id)),y=window._scheduleYM.year,staff=user.role==='STAFF',crossOwner=staff&&x?.created_by!==user.user_id;if(!x?.request_id||!session||!['EARLIER','LATER'].includes(direction)||['COMPLETED','CANCELLED'].includes(x.request_status))return;const earlier=direction==='EARLIER';modal(`<h2>${earlier?'Move Earlier (Fast Track)':'Move Later (Postpone)'}</h2><div class="card">Original slot: <b>${session.ot_date} — ${x.type} Slot ${x.number}</b></div><form id="postponeForm">${staff?`<p class="edit-permission-note">${crossOwner?'This request was created by another user. You can move it to an available Main slot. Patient details stay unchanged, and the new slot requires Admin approval.':'Staff may edit Surgery / Procedure and Diagnosis only. The new Main slot requires Admin approval.'}</p>`:''}<h3>Patient Details${crossOwner?' (read-only)':staff?'':' (editable)'}</h3><div class="grid">${field('Patient IC','patient_ic')}${ageFields(staff)}${field('MRN','mrn')}${protectedIcEnabled()?patientSourceFields(x,!staff):''}${field('Patient Name','patient_name')}${field('Surgery / Procedure','surgery')}${field('Diagnosis','diagnosis')}${field('Doctor','doctor')}${field('Specialist','specialist')}${field('Sub-specialty','sub_specialty')}${field('Phone','phone')}<div class="field wide"><label>Remark<textarea name="remark"></textarea></label></div></div><h3>Move To New Date</h3><div class="toolbar"><label>New Year<select id="postYear">${[2026,2027,2028,2029,2030,2031].map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></label><label>New Month<select id="postMonth">${months.map((v,i)=>`<option value="${i+1}">${v}</option>`).join('')}</select></label></div><div class="field"><label>${earlier?"Fast Track Reason":"Postpone Reason"}<input name="reason" maxlength="4096" required></label></div><div id="postSlots" class="card empty">Choose year and month.</div></form>`);['patient_ic','mrn','patient_name','surgery','diagnosis','doctor','specialist','sub_specialty','phone','remark'].forEach(k=>{$(`#postponeForm [name="${k}"]`).value=x[k]||''});const ageForm=$('#postponeForm');ageForm._postponeMoveOnly=crossOwner;ageForm._moveDirection=direction;ageForm._originalOtDate=session.ot_date;if(staff){for(const key of ['patient_ic','mrn','patient_name','surgery','diagnosis','doctor','specialist','sub_specialty','phone','remark'])ageForm.elements[key].readOnly=crossOwner||!['surgery','diagnosis'].includes(key);ageForm.elements.patient_ic.value=maskPatientIc(x.patient_ic);window._postponePatientIc=x.patient_ic}else window._postponePatientIc=null;ageForm.elements.age.value=x.age??'';ageForm.elements.age_months.value=x.age_months??'';if(!staff)bindAgeToIc(ageForm,new Date(session.ot_date+'T12:00:00'));bindClinicalFormatting(ageForm);configureProtectedIcForm(ageForm,x,!staff);bindPatientSource(ageForm,!staff);$('#postMonth').value=window._scheduleYM.month;$('#postYear').onchange=loadPostponeSlots;$('#postMonth').onchange=loadPostponeSlots;window._postponeFrom=id;window._postponeExpected=x.request_id;loadPostponeSlots()}
 function allowedMoveDate(form,date){

@@ -199,3 +199,24 @@ input::placeholder,textarea::placeholder{color:#595f69;opacity:1}
 @media (prefers-reduced-motion:reduce) {
   #app button,#modal button,#modal dialog,#app .slot-grid,.mobile-card-extra { animation:none; transition:none }
 }
+
+#modal > .dialog:has(#otDateChoice) { width:min(540px,100%) }
+#otDateChoice p { margin:0 0 18px; font-size:14px; line-height:1.5 }
+#otDateChoice p b { margin-left:4px; white-space:nowrap }
+.ot-date-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+#otDateChoice .ot-date-option {
+  display:flex; align-items:center; gap:12px; text-align:left;
+  padding:16px; border:1px solid #84c8bb; border-radius:10px;
+  background:#e7f7f2; color:#09594e; line-height:1.35; cursor:pointer;
+}
+#otDateChoice .later { background:#fff2e3; border-color:#edb778; color:#8b420d }
+.ot-date-option svg { flex:none }
+.ot-date-option.earlier svg { transform:rotate(180deg) }
+.ot-date-option strong { display:block; font-size:16px }
+.ot-date-option strong span { display:block; font-size:14px; font-weight:600 }
+.ot-date-option small { display:block; margin-top:6px; font-size:13px; font-weight:400 }
+#otDateChoice button:is(:hover,:focus-visible) { border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor }
+@media (max-width:540px) {
+  .ot-date-options { grid-template-columns:1fr; gap:10px }
+  #otDateChoice .ot-date-option { padding:12px 14px }
+}

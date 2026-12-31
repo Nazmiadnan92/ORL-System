@@ -71,8 +71,27 @@ test('past OT uses Malaysia midnight, keeps history and browser OT List access, 
     const direction=mode=>dates.filter(date=>allowedMoveDate({_moveDirection:mode,_originalOtDate:'2026-10-09'},date));
     return {choices:changeMarkup,earlier:direction('EARLIER'),later:direction('LATER')};
   });
-  assert.match(movement.choices,/Move Earlier \(Fast Track\)/);
-  assert.match(movement.choices,/Move Later \(Postpone\)/);
+  assert.match(movement.choices,/9 Oct 2026.*Main Slot 2/);
+  await page.evaluate(()=>{
+    window.postponeSlot=(id,mode)=>{window.choice=[id,mode]};
+    _schedule[2].slots[1].request_id='synthetic-special';
+    changeOtDate('2026-10-09-2');
+    document.body.insertAdjacentHTML('beforeend',changeMarkup);
+  });
+  const picker=page.locator('#otDateChoice');
+  assert.match(await picker.innerText(),/Special Slot 1/);
+  for(const [width,stack] of [[1180,false],[768,false],[320,true]]){
+    await page.setViewportSize({width,height:844});
+    const [first,last]=await picker.locator('button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
+    assert.equal(first.top!==last.top,stack);
+    assert.ok(last.right<=width);
+  }
+  await picker.getByRole('button',{name:'Move Earlier (Fast Track) Before 9 Oct 2026'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.choice),['2026-10-09-2','EARLIER']);
+  await picker.getByRole('button',{name:'Move Later (Postpone) After 9 Oct 2026'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.choice),['2026-10-09-2','LATER']);
+  await page.evaluate(()=>{ $('#otDateChoice').remove(); _schedule[2].slots[1].request_id=null });
+  await page.setViewportSize({width:1180,height:1000});
   assert.deepEqual(movement.earlier,['2026-10-08']);
   assert.deepEqual(movement.later,['2026-10-10']);
   await page.evaluate(()=>{
