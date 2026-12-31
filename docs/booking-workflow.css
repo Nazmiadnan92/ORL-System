@@ -15,3 +15,9 @@
 .booking-moves article small{display:block;margin:5px 0}
 .booking-outcome{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
 .booking-duplicate-actions{display:flex;flex-wrap:wrap;gap:6px}
+
+.request-summary{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.request-summary #moveCount:not(:empty){border-inline-start:1px solid var(--line);padding-inline-start:12px}
+.booking-moves .move-current{margin:10px 0;padding:9px 12px;border-inline-start:3px solid var(--navy);border-radius:7px;background:var(--pale);color:var(--ink);overflow-wrap:anywhere}
+.booking-moves .move-current span:first-child{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.booking-moves .move-current small{margin:3px 0 0;color:inherit}

@@ -44,9 +44,9 @@ test('Submit Request and Management search adapt by role and retain the filtered
         await page.evaluate(async role=>{user.role=role;$('#role').textContent=role;await go(role==='STAFF'?'requests':'management')},role);
         await page.locator('#rq').fill('nowhere');
         await page.keyboard.press('Enter');
-        await page.waitForFunction(()=>$('#requestCount').textContent==='0 results');
+        await page.waitForFunction(()=>$('#requestCount').textContent==='0 booking requests');
         await page.locator('.search-clear').first().click();
-        await page.waitForFunction(()=>$('#requestCount').textContent==='36 results');
+        await page.waitForFunction(()=>$('#requestCount').textContent==='36 booking requests');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         await page.evaluate(()=>go('submit'));
         assert.equal(await page.locator('[data-leave]').count(),0);
@@ -122,7 +122,7 @@ test('Submit Request and Management search adapt by role and retain the filtered
     assert.ok(await page.evaluate(()=>Math.abs(window.scrollY-window.startY)<8));
     assert.equal(await page.inputValue('#rq'),'Demo Record');
     assert.equal(await page.inputValue('#rs'),'postpone');
-    assert.equal(await page.locator('#requestCount').innerText(),'35 results');
+    assert.equal(await page.locator('#requestCount').innerText(),'35 booking requests');
     await page.evaluate(()=>go('users'));
     await page.locator('#userQuery').fill('absent');
     await page.keyboard.press('Enter');
@@ -147,6 +147,34 @@ test('Submit Request and Management search adapt by role and retain the filtered
     await page.locator('#patientResults .empty').waitFor();
     await page.locator('#patientSearch .search-clear').click();
     assert.equal(await page.locator('#patientResults').innerText(),'');
+    // The booking has moved again since approval. Its current slot is outside the
+    // booking filter and deliberately beyond the first page.
+    await page.evaluate(async()=>{
+      const previous=window.rpc;
+      const single={...entries[0],request_number:'DEMO-MOVE',status:'SCHEDULED',ot_date:'2099-07-21',
+        assigned_slot_id:crypto.randomUUID(),slot_type:'MAIN',slot_number:2,_ic_generation:crypto.randomUUID()};
+      const move={id:crypto.randomUUID(),request_id:single.id,request_number:single.request_number,patient_name:'Test Move',
+        status:'APPROVED',from_date:'2099-07-21',target_date:'2098-12-20',target_slot_id:crypto.randomUUID(),generation:single._ic_generation,action:'REASSIGN'};
+      window.testMove=move;window.testBooking=single;window.beforeMoveRpc=previous;
+      window.rpc=async(name,args)=>name==='orl_get_requests'?[single]:name==='orl_booking_move_list'?[move]:previous(name,args);
+      await go('management');
+      $('#rf').value='APPROVED';await drawRequests(true);
+    });
+    const moves=page.locator('#bookingMoves .move-current');
+    assert.equal(await page.locator('#requestCount').innerText(),'0 booking requests');
+    assert.equal(await page.locator('#moveCount').innerText(),'1 move request');
+    assert.match(await moves.innerText(),/Main Slot 2/);
+    assert.match(await moves.innerText(),/SCHEDULED/);
+    assert.match(await moves.innerText(),/changed after/);
+    assert.match(await page.locator('#bookingMoves').innerText(),/APPROVED/);
+    assert.equal(await page.locator('#bookingMoves button').count(),0);
+    await page.evaluate(async()=>{testBooking.slot_type='SPECIAL';testBooking.assigned_slot_id=testMove.target_slot_id;await drawRequests(true)});
+    assert.match(await moves.innerText(),/Special Slot 2/);
+    assert.doesNotMatch(await moves.innerText(),/changed after/);
+    await page.evaluate(async()=>{testBooking._ic_generation=crypto.randomUUID();await drawRequests(true)});
+    assert.match(await moves.innerText(),/unavailable/);
+    assert.doesNotMatch(await moves.innerText(),/Slot 2/);
+    await page.evaluate(()=>window.rpc=beforeMoveRpc);
     // Keep the same filtered snapshot across pages and management edits.
     await page.evaluate(async()=>{
       const sample=entries[0];
@@ -165,7 +193,7 @@ test('Submit Request and Management search adapt by role and retain the filtered
     assert.equal(await rows.count(),7);
     await page.fill('#rq','QA-106');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(()=>$('#requestCount').textContent==='1 result');
+    await page.waitForFunction(()=>$('#requestCount').textContent==='1 booking request');
     assert.equal(await page.locator('.request-paging').count(),0);
     for(const role of ['STAFF','ADMIN','WEBMASTER']){
       await page.setViewportSize({width:360,height:844});

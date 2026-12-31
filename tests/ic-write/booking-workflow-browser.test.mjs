@@ -147,6 +147,6 @@ test('booking UI: snapshots, same-date rejection, date-only Staff proposals, exp
   assert.equal(historical.length,1);assert.equal(historical[0].args.p_ot_date,'2025-12-10');
   assert.equal(historical[0].args.p_request_id,await page.evaluate(()=>rid));
   const index=await readFile(new URL('../../docs/index.html',import.meta.url),'utf8');
-  assert.match(index,/booking-workflow\.js\?v=\d+[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=001/);
+  assert.match(index,/booking-workflow\.js\?v=\d+[^\n]*app\.js\?v=\d+/);assert.match(index,/booking-workflow\.css\?v=002/);
  }finally{await browser.close()}
 });

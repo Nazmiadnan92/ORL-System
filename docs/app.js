@@ -713,7 +713,7 @@ async function assignSlot(id){
   }finally{assignSlotBusy=false}
 }
 async function requests(){return requestList(false)}async function management(){return requestList(true)}
-async function requestList(admin){const c=$('#content'),filterStatuses=['PENDING','APPROVED','REJECTED','SCHEDULED','OT_HOLD','COMPLETED','CANCELLED'];c.innerHTML=head(admin?'Request Management':'My Requests',admin?'Review, approve, reject, sort and manage requests.':'Track your submitted OT requests.')+`<div class="toolbar"><label>Status<select id="rf"><option value="">All</option>${filterStatuses.map(x=>`<option value="${x}" ${admin&&x==='PENDING'?'selected':''}>${x==='OT_HOLD'?'OT HOLD':x==='SCHEDULED'?'SCHEDULED (incl. OT HOLD)':caseStatusLabel({status:x})}</option>`).join('')}</select></label><label>Sort<select id="rs"><option value="date">Date entered</option><option value="ot_date">OT Date</option><option value="postpone">Postponed count</option></select></label>${managementSearch('rq','Search requests and moves','Name, MRN, request number or surgery')}<button class="primary" onclick="drawRequests(${admin});loadBookingMoves()">Apply</button></div><div class="request-page-tools"><div id="requestCount" role="status"></div><div id="requestAssistant"></div></div><div id="requestRows" class="card empty">Loading…</div><section id="bookingMoves" class="card booking-moves"></section>`;await Promise.all([drawRequests(admin),loadBookingMoves()])}
+async function requestList(admin){const c=$('#content'),filterStatuses=['PENDING','APPROVED','REJECTED','SCHEDULED','OT_HOLD','COMPLETED','CANCELLED'];c.innerHTML=head(admin?'Request Management':'My Requests',admin?'Review, approve, reject, sort and manage requests.':'Track your submitted OT requests.')+`<div class="toolbar"><label>Status<select id="rf"><option value="">All</option>${filterStatuses.map(x=>`<option value="${x}" ${admin&&x==='PENDING'?'selected':''}>${x==='OT_HOLD'?'OT HOLD':x==='SCHEDULED'?'SCHEDULED (incl. OT HOLD)':caseStatusLabel({status:x})}</option>`).join('')}</select></label><label>Sort<select id="rs"><option value="date">Date entered</option><option value="ot_date">OT Date</option><option value="postpone">Postponed count</option></select></label>${managementSearch('rq','Search requests and moves','Name, MRN, request number or surgery')}<button class="primary" onclick="drawRequests(${admin})">Apply</button></div><div class="request-page-tools"><div role="status" class="request-summary"><span id="requestCount"></span><span id="moveCount"></span></div><div id="requestAssistant"></div></div><div id="requestRows" class="card empty">Loading…</div><section id="bookingMoves" class="card booking-moves"></section>`;await drawRequests(admin)}
 function requestManagementActions(r,admin){
   admin=admin&&['ADMIN','WEBMASTER'].includes(user?.role);
   const held=r.ot_hold===true,completed=r.status==='COMPLETED';
@@ -727,11 +727,21 @@ async function drawRequests(admin,restore=null){
   const q=$('#rq').value.trim().toLowerCase(),f=$('#rf').value,sortBy=$('#rs').value;
   try{
   window._reviewRows=[];
-  let rows=await rpc('orl_get_requests',{p_session_token:owner});
+  $('#requestCount').textContent='Loading booking requests…';
+  const readRows=rpc('orl_get_requests',{p_session_token:owner});
+  // The move history needs the full, authorized list, including bookings outside this filter.
+  const moves=loadBookingMoves(readRows);
+  let [rows]=await Promise.all([readRows,moves]);
   if(!valid())return;
   window._reviewRows=rows;
   rows=rows.filter(r=>r.status!=='DRAFT'&&(!f||(f==='OT_HOLD'?r.ot_hold===true:requestManagementStatus(r)===f))&&(!q||managementMatches(q,r.patient_name,r.mrn,r.external_mrn,r.request_number,r.surgery)));rows.sort(sortBy==='postpone'?(a,b)=>b.postpone_count-a.postpone_count:sortBy==='ot_date'?(a,b)=>(a.ot_date||'9999-12-31').localeCompare(b.ot_date||'9999-12-31'):(a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  managementCount('requestCount',rows.length);
+  $('#requestCount').textContent=rows.length+' booking request'+(rows.length===1?'':'s');
+  if(!rows.length){
+    for(const pager of box.parentElement.querySelectorAll('.request-paging'))pager.remove();
+    box.className='card empty';
+    box.textContent='No booking requests match these filters.';
+    return;
+  }
   // Filter and sort the complete result once. Page changes reuse the same read.
   const pageSize=50,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   const savedIndex=restore?rows.findIndex(row=>row.id===restore.id):-1;
@@ -781,7 +791,7 @@ async function drawRequests(admin,restore=null){
   }catch(e){
     if(valid()){
       box.textContent=e.message;
-      $('#requestCount').textContent='';
+      $('#requestCount').textContent='Booking requests unavailable';
     }
   }
 }

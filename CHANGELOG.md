@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 101
+
+- Request Management and My Requests count bookings and move requests separately. Each move shows its original requested dates and the latest accessible OT slot and booking status. An approved move is labelled when the booking subsequently changed slots. A missing or inaccessible current booking cannot be inferred from the old destination.
+
 ## 2026-12-31 — 100
 
 - OT List reads back the draft after an interrupted save and can confirm a matching newer version without resending. Conflicting edits stay in the editor alongside a review of the saved version.

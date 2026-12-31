@@ -215,19 +215,43 @@ async function bookingCommit(c,choice){
     out.textContent=e.message+' Close this form and refresh Request Management / My Requests to check the result before another action. Do not repeat the submission blindly.';
   }
 }
-async function loadBookingMoves(){
+function bookingCurrentSlot(move,row){
+  // A historical request can outlive the original booking or a database restore.
+  if(!move.request_id||!row||row.status==='DRAFT'||(move.generation&&row._ic_generation&&move.generation!==row._ic_generation)){
+    return 'Current OT slot: unavailable';
+  }
+  const state=typeof caseStatusLabel==='function'?caseStatusLabel(row):row.status;
+  const heading='<span>Current OT slot</span>';
+  const badge=state?' '+status(state):'';
+  if(!row.assigned_slot_id)return heading+'Not assigned'+badge;
+  if(!row.ot_date||!row.slot_number||!['MAIN','SPECIAL'].includes(row.slot_type))return heading+'Unavailable'+badge;
+  const slot=row.slot_type==='SPECIAL'?'Special':'Main';
+  const changed=move.status==='APPROVED'&&move.target_slot_id&&move.target_slot_id!==row.assigned_slot_id;
+  return `${heading}<strong>${esc(formatSystemDate(row.ot_date))} · ${slot} Slot ${esc(row.slot_number)}</strong>${badge}
+    ${changed?'<small>Booking changed after this move was approved.</small>':''}`;
+}
+async function loadBookingMoves(bookings=[]){
   const box=$('#bookingMoves'),owner=token;if(!box)return;
   const read=++bookingMoveRead,filter=$('#rf')?.value||'',query=$('#rq')?.value.trim().toLowerCase()||'';
   const current=()=>read===bookingMoveRead&&token===owner&&box.isConnected;
+  const count=$('#moveCount');
+  if(count)count.textContent='';
   bookingMoves=[];bookingMoveOwner=null;box.textContent='Loading move requests…';
   try{
-    const moves=await rpc('orl_booking_move_list',{p_session_token:owner});
+    const [moves,requests]=await Promise.all([
+      rpc('orl_booking_move_list',{p_session_token:owner}),
+      Promise.resolve(bookings).catch(()=>[])
+    ]);
     if(!current())return;
     if(!Array.isArray(moves))throw Error('Unable to read move requests.');
     const rows=moves.filter(v=>(!filter||v.status===filter)&&(!query||managementMatches(query,v.patient_name,v.mrn,v.request_number,v.surgery)));
+    const byId=new Map();
+    for(const row of requests)if(row.id)byId.set(row.id,row);
     bookingMoves=rows;bookingMoveOwner=owner;
-    box.innerHTML='<h3>Move Requests ('+rows.length+')</h3><p>Existing bookings remain in place until approval. Earlier = Fast Track; later = Postpone.</p>'+rows.map(v=>`<article>${bookingPatient(v)}<b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
-  }catch(e){if(current())box.textContent='Move requests unavailable: '+e.message}
+    if(count)count.textContent=rows.length+' move request'+(rows.length===1?'':'s');
+    const explanation=rows.length?'<p>The status below refers to the move request. Check Current OT slot for the latest booking.</p>':'';
+    box.innerHTML='<h3>Move Requests ('+rows.length+')</h3>'+explanation+rows.map(v=>`<article>${bookingPatient(v)}<small>Requested move</small><b>${esc(formatSystemDate(v.from_date))} → ${esc(formatSystemDate(v.target_date))}</b> · ${esc(v.action)} · ${status(v.status)}<div class="move-current">${bookingCurrentSlot(v,byId.get(v.request_id))}</div><small>Requested by ${esc(v.requested_by_name)} · ${esc(v.reason)}</small>${v.reviewed_by_name?`<small>Reviewed by ${esc(v.reviewed_by_name)}</small>`:''}${bookingAdmin()&&v.status==='PENDING'&&bookingUuid(v.id)?`<button type="button" class="mini" onclick="reviewBookingMove('${v.id}')">Review &amp; Choose Slot</button>`:''}</article>`).join('')+(rows.length?'':'<p>No move requests.</p>');
+  }catch(e){if(current()){if(count)count.textContent='Move requests unavailable';box.textContent='Move requests unavailable: '+e.message}}
 }
 function reviewBookingMove(id){
   if(!bookingAdmin()||bookingMoveOwner!==token)return;
