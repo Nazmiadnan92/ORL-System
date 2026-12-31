@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 107
+
+- The Webmaster TRON theme now pairs a sharper city skyline with a small neon motorcycle in the top bar and the mobile menu. The illustration blends behind the navigation without adding a footer below the last link.
+
 ## 2026-12-31 — 106
 
 - Simplified the Webmaster TRON sidebar by removing the rider illustration below the menu. The subtle city background and illustrated top bar remain.

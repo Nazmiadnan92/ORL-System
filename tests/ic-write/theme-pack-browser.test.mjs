@@ -18,8 +18,8 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       if(url.origin!==origin)return route.abort();
       if(name==='config.js')return route.fulfill({contentType:'text/javascript',body:'window.ORL_CONFIG={supabaseUrl:location.origin,supabaseAnonKey:"synthetic"}'});
       if(name==='rest/v1/rpc/orl_maintenance_status')return route.fulfill({json:{enabled:false,message:'',revision:1,expected_end:null}});
-      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.png)$/.test(name))return route.abort();
-      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png'}[name.split('.').at(-1)];
+      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.(?:png|webp|svg))$/.test(name))return route.abort();
+      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png',webp:'image/webp',svg:'image/svg+xml'}[name.split('.').at(-1)];
       return route.fulfill({contentType:type,body:await readFile(new URL('../../docs/'+name,import.meta.url))});
     });
     await page.goto(origin+'/');await page.waitForFunction(()=>window.orlMaintenance?.state()?.enabled===false);
@@ -51,24 +51,43 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       assert.equal(overflow,false,`Theme picker at ${width}px`);
       assert.equal(await page.locator('.theme-options').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<=800?2:3);
     }
-    const artwork=()=>page.evaluate(()=>['#nav','header'].map(selector=>
-      getComputedStyle(document.querySelector('#app '+selector),selector==='header'?'::before':null).backgroundImage.includes('tron-sky.png')
-    ));
-    assert.deepEqual(await artwork(),[true,true]);
-    for(const role of ['STAFF','ADMIN','WEBMASTER']){
-      await page.evaluate(role=>{user.role=role;applyTheme('TRON')},role);
-      assert.deepEqual(await artwork(),[role==='WEBMASTER',role==='WEBMASTER'],role);
-    }
-    for(const [width,height] of [[390,844],[1280,720]]){
-      await page.setViewportSize({width,height});
-      const footerContent=await page.locator('#app aside').evaluate(drawer=>getComputedStyle(drawer,'::after').content);
-      assert.equal(footerContent,'none');
+    const artwork=()=>page.evaluate(()=>{
+      const painted=(selector,pseudo,file)=>getComputedStyle(document.querySelector(selector),pseudo).backgroundImage.includes(file);
+      return [
+        painted('#nav',null,'tron-city.webp'),
+        painted('header',innerWidth<=950?null:'::before','tron-city.webp'),
+        painted('#pageTitle','::after','tron-rider.svg'),
+        painted('#nav','::after','tron-rider.svg')
+      ];
+    });
+    const plain=[false,false,false,false],mobile=[true,true,true,true],desktop=[true,true,true,false];
+    const themed=await page.evaluate(()=>Promise.all(['tron-city.webp','tron-rider.svg'].map(async file=>{
+      const img=new Image();
+      img.src='assets/'+file;
+      await img.decode();
+      return img.naturalWidth;
+    })));
+    assert.ok(themed[0]>=1600 && themed[1]>0);
+    for(const width of [320,390,768,950,951,1101,1280]){
+      await page.setViewportSize({width,height:width<=950?844:720});
+      for(const role of ['STAFF','ADMIN','WEBMASTER']){
+        await page.evaluate(role=>{user.role=role;applyTheme('TRON')},role);
+        assert.deepEqual(await artwork(),role==='WEBMASTER'?(width<=950?mobile:desktop):plain,role+' '+width);
+      }
+      const layout=await page.evaluate(()=>{
+        const bar=document.querySelector('#app header'),bike=getComputedStyle(document.querySelector('#pageTitle'),'::after');
+        const bikeRight=parseFloat(bike.left)+parseFloat(bike.width);
+        const searchLeft=document.querySelector('#quickSearchButton').getBoundingClientRect().left-bar.getBoundingClientRect().left;
+        return {overflow:bar.scrollWidth>bar.clientWidth,footer:getComputedStyle(document.querySelector('aside'),'::after').content,
+          safe:bike.pointerEvents==='none'&&(innerWidth<=950||bikeRight<=searchLeft)};
+      });
+      assert.deepEqual(layout,{overflow:false,footer:'none',safe:true},'TRON controls '+width);
     }
     const accents=new Set();
     for(const [index,id] of ids.entries()){
       await choices.nth(index).click();
       await page.waitForFunction(id=>document.body.dataset.theme===id&&document.querySelector('.theme-option[aria-pressed="true"]')?.getAttribute('onclick')===`saveTheme('${id}')`,id);
-      assert.deepEqual(await artwork(),[id==='TRON',id==='TRON'],id);
+      assert.deepEqual(await artwork(),id==='TRON'?desktop:plain,id);
       const colours=await page.evaluate(()=>{
         const swatch=document.createElement('span');document.body.append(swatch);
         const colour=variable=>{swatch.style.color=`var(${variable})`;return getComputedStyle(swatch).color};

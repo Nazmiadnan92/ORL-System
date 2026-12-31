@@ -55,9 +55,9 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
 }
 #app.tron-art .brand { background:var(--grid-night) }
 #app.tron-art #nav {
-  background:linear-gradient(90deg,#02111fef,#02111fb5 74%,#02111f55),
-    linear-gradient(var(--grid-night) calc(50% - 93px),transparent 49%,var(--grid-night) calc(50% + 93px)),
-    url(assets/tron-sky.png) right 32% center / auto 185px no-repeat;
+  background:linear-gradient(90deg,#02111ff5,#02111fce 43%,#02111f99 68%,#02111f22),
+    linear-gradient(var(--grid-night) calc(50% - 156px),transparent calc(50% - 74px),transparent calc(50% + 46px),var(--grid-night) calc(50% + 153px)),
+    url(assets/tron-city.webp) 51% center / auto 315px no-repeat;
 }
 #app.tron-art #nav button { padding-block:9px; text-shadow:0 1px 3px #000 }
 #app.tron-art #nav button:hover { background:#12465ecc }
@@ -69,9 +69,6 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
   font-weight:700;
 }
 #app.tron-art #nav button.active:focus-visible { outline-color:#031b2c }
-@media(max-width:950px) {
-  #app.tron-art #nav { padding-bottom:0 }
-}
 @media(min-width:951px) and (max-height:1020px) {
   #app.tron-art .brand { padding:12px }
   #app.tron-art #nav { padding-top:0 }
@@ -84,32 +81,91 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
   #app.tron-art #nav button { padding-block:5px }
 }
 body #app.tron-art header {
-  background:linear-gradient(transparent 62%,var(--grid-night) 64%,transparent 83%),
-    url(assets/tron-trail.png) center bottom / 100% 36% no-repeat,var(--grid-night);
+  --rider-left:41%;
+  --rider-height:54px;
+  background:var(--grid-night);
   border-color:#29c8e4;
   text-shadow:0 1px 3px #00101b;
 }
 body #app.tron-art header::before {
   content:"";
   position:absolute;
-  inset:0 auto 0 14%;
-  width:clamp(220px,32%,370px);
+  inset:0 auto 0 11%;
+  width:39%;
   pointer-events:none;
-  background:linear-gradient(transparent 61%,var(--grid-night) 80%,transparent 81%),
-    url(assets/tron-sky.png) center 74% / cover no-repeat;
-  clip-path:inset(0 0 20%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 70%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 25%,#000 70%,transparent);
+  background:linear-gradient(90deg,var(--grid-night),transparent 26%,transparent 70%,var(--grid-night)),
+    url(assets/tron-city.webp) center 19% / 100% 145% no-repeat;
   z-index:-1;
 }
-@media(max-width:1150px) {
-  body #app.tron-art header::before { left:14%; opacity:.48 }
+/* Leave the rider a clear lane between the page title and account controls. */
+#app.tron-art #pageTitle,
+#app.tron-art #who {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#app.tron-art #pageTitle { max-width:calc(var(--rider-left) - 32px) }
+#app.tron-art #who { max-width:clamp(80px,calc(59vw - 653px),200px) }
+#app.tron-art header::after,
+#app.tron-art #pageTitle::after {
+  content:"";
+  position:absolute;
+  left:var(--rider-left);
+  bottom:0;
+  height:var(--rider-height);
+  pointer-events:none;
+  z-index:-1;
+}
+#app.tron-art #pageTitle::after {
+  width:92px;
+  background:url(assets/tron-rider.svg) left bottom / contain no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);
+  mask-image:linear-gradient(90deg,#000 84%,transparent);
+}
+#app.tron-art header::after {
+  width:min(220px,45%);
+  bottom:1px;
+  background:linear-gradient(178deg,transparent 57%,#00dbff59 60%,transparent 63%),
+    linear-gradient(178deg,transparent 68%,#26efff 69%,transparent 72%),
+    linear-gradient(178deg,transparent 72%,#00acff80 76%,transparent 85%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 28%,transparent);
 }
 body #app.tron-art header #role { color:white; background:#071c2bdb }
 body #app.tron-art header :is(#quickSearchButton,#logout) { background:#03121ddd; border-color:#87b9cf }
 @media(max-width:950px) {
-  body #app.tron-art header { background-size:auto,auto 18px }
-  body #app.tron-art header::before { left:5%; opacity:.4 }
+  body #app.tron-art header {
+    --rider-left:43%;
+    --rider-height:35px;
+    height:82px;
+    padding-bottom:21px;
+    background:linear-gradient(#02111fbf,#02111fbb 55%,transparent 90%),
+      url(assets/tron-city.webp) center 61% / 100% auto no-repeat,var(--grid-night);
+  }
+  body #app.tron-art header::before { display:none }
+  #app.tron-art #pageTitle { max-width:none }
+  #app.tron-art #pageTitle::after { width:60px }
+  #app.tron-art #nav { position:relative; isolation:isolate; padding-bottom:0 }
+  #app.tron-art #nav::after {
+    content:"";
+    position:absolute;
+    right:0;
+    top:calc(50% + 7px);
+    width:24%;
+    height:45px;
+    z-index:-1;
+    pointer-events:none;
+    background:url(assets/tron-rider.svg) center / contain no-repeat;
+    -webkit-mask-image:linear-gradient(90deg,#000 83%,transparent);
+    mask-image:linear-gradient(90deg,#000 83%,transparent);
+  }
+  /* Keep the request counter clear of the rider on narrow drawers. */
+  #app.tron-art #nav:has([data-page="management"] .nav-badge)::after { top:calc(50% - 39px) }
+}
+@media(max-width:359px) {
+  body #app.tron-art header { padding-inline:6px; gap:3px }
+  #app.tron-art header > div { gap:4px }
+  body #app.tron-art header #role { padding-inline:4px }
 }
 
 /* Scope the dark workspace to the dashboard, including its expanded lists. */
