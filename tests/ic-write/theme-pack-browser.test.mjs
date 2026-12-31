@@ -51,10 +51,19 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       assert.equal(overflow,false,`Theme picker at ${width}px`);
       assert.equal(await page.locator('.theme-options').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<=800?2:3);
     }
+    const artwork=()=>page.evaluate(()=>['aside','header'].map(selector=>
+      getComputedStyle(document.querySelector('#app '+selector),selector==='aside'?'::after':'::before').backgroundImage.includes('tron-')
+    ));
+    assert.deepEqual(await artwork(),[true,true]);
+    for(const role of ['STAFF','ADMIN','WEBMASTER']){
+      await page.evaluate(role=>{user.role=role;applyTheme('TRON')},role);
+      assert.deepEqual(await artwork(),[role==='WEBMASTER',role==='WEBMASTER'],role);
+    }
     const accents=new Set();
     for(const [index,id] of ids.entries()){
       await choices.nth(index).click();
       await page.waitForFunction(id=>document.body.dataset.theme===id&&document.querySelector('.theme-option[aria-pressed="true"]')?.getAttribute('onclick')===`saveTheme('${id}')`,id);
+      assert.deepEqual(await artwork(),[id==='TRON',id==='TRON'],id);
       const colours=await page.evaluate(()=>{
         const swatch=document.createElement('span');document.body.append(swatch);
         const colour=variable=>{swatch.style.color=`var(${variable})`;return getComputedStyle(swatch).color};

@@ -38,3 +38,117 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
 .theme-panel .theme-option.selected{background:var(--pale);border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
 .theme-panel .theme-option.selected::after{content:'✓';flex:none;color:var(--navy);font-weight:750}
 @media(max-width:800px){.theme-panel .theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Webmaster TRON preview. Keep art inside the signed-in navigation. */
+#app.tron-art {
+  --grid-night:#02111f;
+  --grid-panel:#0b2031;
+  --grid-edge:#376580;
+  --grid-cyan:#45f4ff;
+}
+#app.tron-art aside {
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  background:var(--grid-night);
+  border-right:1px solid var(--grid-edge);
+}
+#app.tron-art .brand { background:var(--grid-night) }
+#app.tron-art #nav {
+  background:linear-gradient(90deg,#02111fef,#02111fb5 74%,#02111f55),
+    linear-gradient(var(--grid-night) calc(50% - 93px),transparent 49%,var(--grid-night) calc(50% + 93px)),
+    url(assets/tron-sky.png) right 32% center / auto 185px no-repeat;
+}
+#app.tron-art #nav button { padding-block:9px; text-shadow:0 1px 3px #000 }
+#app.tron-art #nav button:hover { background:#12465ecc }
+#app.tron-art #nav button.active {
+  background:var(--grid-cyan);
+  color:#001321;
+  border-left-color:var(--grid-cyan);
+  text-shadow:none;
+  font-weight:700;
+}
+#app.tron-art #nav button.active:focus-visible { outline-color:#031b2c }
+/* Let the menu take priority on short displays and in landscape drawers. */
+#app.tron-art aside::after {
+  content:"";
+  margin-top:auto;
+  flex:0 1 auto;
+  min-height:132px;
+  aspect-ratio:265 / 276;
+  background:linear-gradient(var(--grid-night),transparent 18%),
+    url(assets/tron-cycle.png) center bottom / contain no-repeat;
+}
+@media(min-width:951px) and (max-height:1020px) {
+  #app.tron-art .brand { padding:12px }
+  #app.tron-art #nav { padding-top:0 }
+  #app.tron-art #nav > span { padding-block:10px 4px }
+  #app.tron-art #nav button { padding-block:7px }
+  #app.tron-art aside::after {
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 23%,#000 77%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 23%,#000 77%,transparent);
+  }
+}
+@media(min-width:951px) and (max-height:840px) {
+  #app.tron-art .brand { padding-block:7px }
+  #app.tron-art #nav > span { padding-block:6px 3px }
+  #app.tron-art #nav button { padding-block:5px }
+}
+body #app.tron-art header {
+  background:linear-gradient(transparent 62%,var(--grid-night) 64%,transparent 83%),
+    url(assets/tron-trail.png) center bottom / 100% 36% no-repeat,var(--grid-night);
+  border-color:#29c8e4;
+  text-shadow:0 1px 3px #00101b;
+}
+body #app.tron-art header::before {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 14%;
+  width:clamp(220px,32%,370px);
+  pointer-events:none;
+  background:linear-gradient(transparent 61%,var(--grid-night) 80%,transparent 81%),
+    url(assets/tron-sky.png) center 74% / cover no-repeat;
+  clip-path:inset(0 0 20%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 70%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 25%,#000 70%,transparent);
+  z-index:-1;
+}
+@media(max-width:1150px) {
+  body #app.tron-art header::before { left:14%; opacity:.48 }
+}
+body #app.tron-art header #role { color:white; background:#071c2bdb }
+body #app.tron-art header :is(#quickSearchButton,#logout) { background:#03121ddd; border-color:#87b9cf }
+@media(max-width:950px) {
+  body #app.tron-art header { background-size:auto,auto 18px }
+  body #app.tron-art header::before { left:5%; opacity:.4 }
+}
+
+/* Scope the dark workspace to the dashboard, including its expanded lists. */
+#app.tron-art main:has(#dashboard) { min-height:100vh; background:var(--grid-night) }
+#app.tron-art #content:has(>#dashboard) > :is(.title,.sub),
+.tron-art #dashboard > :not(.dashboard-tools),
+.tron-art #dashboard :is(.dashboard-links,.dashboard-search,.patient-search-summary,.empty) {
+  --ink:#f5faff;
+  color-scheme:dark;
+  --navy:var(--ink);
+  --muted:#bcd3e1;
+  --blue:var(--grid-cyan);
+  --line:var(--grid-edge);
+  --pale:#103348;
+  color:var(--ink);
+}
+.tron-art #dashboard :is(.card,.dashboard-next,.dashboard-list button,.dashboard-special button,.dashboard-links .secondary) {
+  background:var(--grid-panel);
+  color:var(--ink);
+  border-color:var(--line);
+}
+.tron-art #dashboard .dashboard-action b { color:#ffdc72 }
+.tron-art #dashboard .dashboard-action { border-left-color:var(--grid-cyan) }
+.tron-art #dashboard .dashboard-links .secondary { border-color:var(--grid-cyan) }
+.tron-art #dashboard :is(.dashboard-links button,.dashboard-next,.dashboard-list button,.dashboard-special button):hover {
+  background:var(--pale);
+}
+.tron-art #dashboard :is(button,summary,input):focus-visible { outline:3px solid var(--grid-cyan) }
+.tron-art #dashboard .patient-search-results { color:var(--ink); color-scheme:light }
+.tron-art #dashboard .dashboard-search input { background:#051827; color:var(--ink); border-color:#719cb2 }
+.tron-art #dashboard .dashboard-search input::placeholder { color:var(--muted) }

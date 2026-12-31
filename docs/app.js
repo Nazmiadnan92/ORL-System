@@ -1109,7 +1109,12 @@ async function account(){
   }catch(e){c.innerHTML=head('Account Settings')+`<div class="card empty">${esc(e.message)}<br>Account Settings package 044 must be installed first.</div>`}
 }
 function themeOption(t,selected){return `<button type="button" class="theme-option ${t.id===selected?'selected':''}" aria-pressed="${t.id===selected}" onclick="saveTheme('${t.id}')">${esc(t.name)}</button>`}
-function applyTheme(theme){const chosen=themes.some(t=>t.id===theme)?theme:(legacyThemeMap.get(theme)||'TRON');document.body.dataset.theme=chosen;if(user?.username)localStorage.setItem('orl_theme_'+user.username.toLowerCase(),chosen)}
+function applyTheme(theme){
+  const chosen=themes.some(t=>t.id===theme)?theme:(legacyThemeMap.get(theme)||'TRON');
+  document.body.dataset.theme=chosen;
+  $('#app').classList.toggle('tron-art',user?.role==='WEBMASTER'&&chosen==='TRON');
+  if(user?.username)localStorage.setItem('orl_theme_'+user.username.toLowerCase(),chosen)
+}
 async function loadAccountTheme(){const cached=localStorage.getItem('orl_theme_'+user.username.toLowerCase());applyTheme(cached||'OCEAN');try{const rows=await rpc('orl_get_account_settings',{p_session_token:token});if(rows[0]){user.theme=rows[0].theme||'OCEAN';applyTheme(user.theme)}}catch{}}
 async function saveTheme(theme){try{const saved=await rpc('orl_update_theme',{p_session_token:token,p_theme:theme});user.theme=saved;applyTheme(saved);toast('Colour theme saved.');account()}catch(e){toast(e.message)}}
 async function changeOwnPassword(e){

@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 104
+
+- Webmaster accounts using TRON now see the illustrated sidebar and header after sign-in, with a dark dashboard and cyan controls. The artwork stays within the navigation on desktop and mobile.
+
 ## 2026-12-31 — 103
 
 - Change OT Date now shows the original date and slot above two full-size buttons for Fast Track and Postpone. Each option shows its date boundary and the buttons stack on phones.
