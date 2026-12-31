@@ -136,7 +136,7 @@
     root.classList.remove('assistant-scrolling');
   }
   document.addEventListener('scroll', event => {
-    if (root.hidden || !panel.hidden || root.contains(document.activeElement)) return;
+    if (root.hidden || root.classList.contains('assistant-docked') || !panel.hidden || root.contains(document.activeElement)) return;
     if (event.target !== document && !event.target.closest('main')) return;
     if (!revealTimer) root.classList.add('assistant-scrolling');
     clearTimeout(revealTimer);
@@ -247,6 +247,20 @@
   form.onsubmit = ask;
   root.querySelector('.assistant-ask').onclick = ask;
   input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) ask(event); });
+  // In request lists the right-hand column is used for actions on every card.
+  // Keep the launcher in the filter row, including when scroll has stopped.
+  function positionLauncher(){
+    const dock=document.getElementById('requestAssistant');
+    const host=dock||app;
+    if(root.parentElement!==host)host.append(root);
+    root.classList.toggle('assistant-docked',!!dock);
+    revealLauncher();
+  }
+  const content=document.getElementById('content');
+  if(content){
+    new MutationObserver(positionLauncher).observe(content,{childList:true});
+    positionLauncher();
+  }
   const observer = new MutationObserver(sync);
   observer.observe(app, { attributes: true, attributeFilter: ['hidden'] });
   observer.observe(document.getElementById('role'), { childList: true, subtree: true });

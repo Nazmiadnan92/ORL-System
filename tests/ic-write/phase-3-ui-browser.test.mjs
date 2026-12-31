@@ -147,6 +147,37 @@ test('Submit Request and Management search adapt by role and retain the filtered
     await page.locator('#patientResults .empty').waitFor();
     await page.locator('#patientSearch .search-clear').click();
     assert.equal(await page.locator('#patientResults').innerText(),'');
+    // Keep the same filtered snapshot across pages and management edits.
+    await page.evaluate(async()=>{
+      const sample=entries[0];
+      entries=Array.from({length:107},(_,i)=>({...sample,id:crypto.randomUUID(),patient_name:'Demo '+i,mrn:'QA-'+i}));
+      await go('management');
+    });
+    await page.selectOption('#rf','');
+    await page.evaluate(()=>drawRequests(true));
+    const rows=page.locator('#requestRows tbody tr');
+    assert.equal(await rows.count(),50);
+    await page.locator('.request-paging').first().getByText('Next').click();
+    assert.equal(await rows.first().getAttribute('data-management-id'),await page.evaluate(()=>entries[50].id));
+    await page.evaluate(()=>refreshManagementEdit(entries[55].id));
+    assert.equal(await rows.nth(5).getAttribute('data-management-id'),await page.evaluate(()=>entries[55].id));
+    await page.locator('.request-paging').last().getByText('Next').click();
+    assert.equal(await rows.count(),7);
+    await page.fill('#rq','QA-106');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>$('#requestCount').textContent==='1 result');
+    assert.equal(await page.locator('.request-paging').count(),0);
+    for(const role of ['STAFF','ADMIN','WEBMASTER']){
+      await page.setViewportSize({width:360,height:844});
+      await page.evaluate(async role=>{user.role=role;show();await go(role==='STAFF'?'requests':'management')},role);
+      await page.click('#menu');
+      await page.waitForFunction(()=>$('#nav').contains(document.activeElement));
+      await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(()=>$('#nav').contains(document.activeElement)),true);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>document.activeElement.id==='menu'&&$('aside').inert);
+      assert.equal(await page.locator('#requestAssistant .assistant-launch').count(),1);
+    }
     assert.deepEqual(faults,[]);
   }finally{await browser.close()}
 });

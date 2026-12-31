@@ -2,6 +2,13 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 100
+
+- OT List reads back the draft after an interrupted save and can confirm a matching newer version without resending. Conflicting edits stay in the editor alongside a review of the saved version.
+- Phone and tablet OT List previews show a masked card for each patient. View A4 layout switches back to the full sheet. A4 landscape printing keeps the sign-off with the last case where space permits.
+- The mobile navigation drawer keeps keyboard focus in the menu. Escape closes the drawer and returns focus to the menu button.
+- My Requests and Request Management render up to 50 records at a time, with controls above and below the list. Search and sorting cover the full result set. Editing restores the position of the matching request. ORL Assistant sits above the records to leave the action buttons accessible.
+
 ## 2026-12-31 — 099
 
 - OT List checks both medical team sections before saving. If a custom name is still waiting, Save returns to that field. Add or Enter adds the name. Duplicate names and the six-name limit keep the text visible for correction.

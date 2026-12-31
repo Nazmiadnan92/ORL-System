@@ -713,7 +713,7 @@ async function assignSlot(id){
   }finally{assignSlotBusy=false}
 }
 async function requests(){return requestList(false)}async function management(){return requestList(true)}
-async function requestList(admin){const c=$('#content'),filterStatuses=['PENDING','APPROVED','REJECTED','SCHEDULED','OT_HOLD','COMPLETED','CANCELLED'];c.innerHTML=head(admin?'Request Management':'My Requests',admin?'Review, approve, reject, sort and manage requests.':'Track your submitted OT requests.')+`<div class="toolbar"><label>Status<select id="rf"><option value="">All</option>${filterStatuses.map(x=>`<option value="${x}" ${admin&&x==='PENDING'?'selected':''}>${x==='OT_HOLD'?'OT HOLD':x==='SCHEDULED'?'SCHEDULED (incl. OT HOLD)':caseStatusLabel({status:x})}</option>`).join('')}</select></label><label>Sort<select id="rs"><option value="date">Date entered</option><option value="ot_date">OT Date</option><option value="postpone">Postponed count</option></select></label>${managementSearch('rq','Search requests and moves','Name, MRN, request number or surgery')}<button class="primary" onclick="drawRequests(${admin});loadBookingMoves()">Apply</button></div><div id="requestCount" role="status"></div><div id="requestRows" class="card empty">Loading…</div><section id="bookingMoves" class="card booking-moves"></section>`;await Promise.all([drawRequests(admin),loadBookingMoves()])}
+async function requestList(admin){const c=$('#content'),filterStatuses=['PENDING','APPROVED','REJECTED','SCHEDULED','OT_HOLD','COMPLETED','CANCELLED'];c.innerHTML=head(admin?'Request Management':'My Requests',admin?'Review, approve, reject, sort and manage requests.':'Track your submitted OT requests.')+`<div class="toolbar"><label>Status<select id="rf"><option value="">All</option>${filterStatuses.map(x=>`<option value="${x}" ${admin&&x==='PENDING'?'selected':''}>${x==='OT_HOLD'?'OT HOLD':x==='SCHEDULED'?'SCHEDULED (incl. OT HOLD)':caseStatusLabel({status:x})}</option>`).join('')}</select></label><label>Sort<select id="rs"><option value="date">Date entered</option><option value="ot_date">OT Date</option><option value="postpone">Postponed count</option></select></label>${managementSearch('rq','Search requests and moves','Name, MRN, request number or surgery')}<button class="primary" onclick="drawRequests(${admin});loadBookingMoves()">Apply</button></div><div class="request-page-tools"><div id="requestCount" role="status"></div><div id="requestAssistant"></div></div><div id="requestRows" class="card empty">Loading…</div><section id="bookingMoves" class="card booking-moves"></section>`;await Promise.all([drawRequests(admin),loadBookingMoves()])}
 function requestManagementActions(r,admin){
   admin=admin&&['ADMIN','WEBMASTER'].includes(user?.role);
   const held=r.ot_hold===true,completed=r.status==='COMPLETED';
@@ -732,7 +732,46 @@ async function drawRequests(admin,restore=null){
   window._reviewRows=rows;
   rows=rows.filter(r=>r.status!=='DRAFT'&&(!f||(f==='OT_HOLD'?r.ot_hold===true:requestManagementStatus(r)===f))&&(!q||managementMatches(q,r.patient_name,r.mrn,r.external_mrn,r.request_number,r.surgery)));rows.sort(sortBy==='postpone'?(a,b)=>b.postpone_count-a.postpone_count:sortBy==='ot_date'?(a,b)=>(a.ot_date||'9999-12-31').localeCompare(b.ot_date||'9999-12-31'):(a,b)=>new Date(b.created_at)-new Date(a.created_at));
   managementCount('requestCount',rows.length);
-  box.outerHTML=`<div id="requestRows" class="table-wrap mobile-records"><table><thead><tr><th>Request</th><th>Patient / MRN</th><th>Surgery</th><th class="request-slot-column">OT Slot</th><th>Postponed</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(r=>`<tr data-management-id="${esc(r.id)}"><td data-label="Request" class="mobile-card-extra"><button class="request-link" onclick="jumpToRequest('${r.ot_date||''}')">${esc(r.request_number)}</button><br><small>${new Date(r.created_at).toLocaleString()}</small></td><td data-label="Patient / MRN">${esc(r.patient_name)}<br><small>${esc(patientMrnText(r))}</small>${externalPatientBadge(r)}</td><td data-label="Surgery">${esc(r.surgery)}<br><small>${esc(patientNameCase(r.doctor))}</small></td><td data-label="OT Slot" class="request-slot-column">${requestSlotCard(r,admin)}</td><td data-label="Postponed">${r.postpone_count||0}</td><td data-label="Status">${status(caseStatusLabel(r))}</td><td data-label="Actions"><div class="actions">${requestManagementActions(r,admin)}</div></td><td class="mobile-card-toggle"><button type="button" class="mobile-card-details-button" data-mobile-card-details aria-expanded="false">View Details</button></td></tr>`).join('')}</tbody></table></div>`;
+  // Filter and sort the complete result once. Page changes reuse the same read.
+  const pageSize=50,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+  const savedIndex=restore?rows.findIndex(row=>row.id===restore.id):-1;
+  const page=restore?(savedIndex>=0?Math.floor(savedIndex/pageSize):restore.pageIndex||0):0;
+  let activeList=box;
+  function showPage(index,move=false){
+    const list=activeList;
+    if(owner!==token||!list.isConnected||list!==$('#requestRows')||(list!==box&&list._read))return;
+    index=Math.min(Math.max(0,index),totalPages-1);
+    for(const pager of list.parentElement.querySelectorAll('.request-paging'))pager.remove();
+    const first=index*pageSize,visible=rows.slice(first,first+pageSize);
+    list.outerHTML=`<div id="requestRows" class="table-wrap mobile-records"><table><thead><tr><th>Request</th><th>Patient / MRN</th><th>Surgery</th><th class="request-slot-column">OT Slot</th><th>Postponed</th><th>Status</th><th>Actions</th></tr></thead><tbody>${visible.map(r=>`<tr data-management-id="${esc(r.id)}"><td data-label="Request" class="mobile-card-extra"><button class="request-link" onclick="jumpToRequest('${r.ot_date||''}')">${esc(r.request_number)}</button><br><small>${new Date(r.created_at).toLocaleString()}</small></td><td data-label="Patient / MRN">${esc(r.patient_name)}<br><small>${esc(patientMrnText(r))}</small>${externalPatientBadge(r)}</td><td data-label="Surgery">${esc(r.surgery)}<br><small>${esc(patientNameCase(r.doctor))}</small></td><td data-label="OT Slot" class="request-slot-column">${requestSlotCard(r,admin)}</td><td data-label="Postponed">${r.postpone_count||0}</td><td data-label="Status">${status(caseStatusLabel(r))}</td><td data-label="Actions"><div class="actions">${requestManagementActions(r,admin)}</div></td><td class="mobile-card-toggle"><button type="button" class="mobile-card-details-button" data-mobile-card-details aria-expanded="false">View Details</button></td></tr>`).join('')}</tbody></table></div>`;
+    const table=$('#requestRows');
+    activeList=table;
+    table.dataset.pageIndex=index;
+    if(totalPages===1)return;
+    const controls=document.createElement('div');
+    controls.className='request-paging';
+    controls.setAttribute('role','group');controls.setAttribute('aria-label','Request pages');
+    controls.innerHTML=`<button class="secondary" type="button" ${index===0?'disabled':''}>Previous</button>
+      <span role="status">${first+1}–${first+visible.length} of ${rows.length}</span>
+      <button class="secondary" type="button" ${index===totalPages-1?'disabled':''}>Next</button>`;
+    const [prev,next]=controls.querySelectorAll('button');
+    prev.onclick=()=>showPage(index-1,true);
+    next.onclick=()=>showPage(index+1,true);
+    table.before(controls);
+    const bottom=controls.cloneNode(true);
+    bottom.querySelector('span').removeAttribute('role');
+    const [back,forward]=bottom.querySelectorAll('button');
+    back.onclick=prev.onclick;
+    forward.onclick=next.onclick;
+    table.after(bottom);
+    if(move){
+      const range=controls.querySelector('span');
+      range.tabIndex=-1;
+      range.focus({preventScroll:true});
+      controls.scrollIntoView({block:'start'});
+    }
+  }
+  showPage(page);
   if(restore){
     const refreshed=$('#requestRows');
     // Let mobile table labels settle before measuring the replacement row.
@@ -753,7 +792,7 @@ function requestPosition(id){
   const index=items.findIndex(row=>row.dataset.managementId===id);
   if(index<0)return null;
   const row=items[index];
-  return {list,id,index,expanded:row.classList.contains('mobile-card-expanded'),left:list.scrollLeft,
+  return {list,id,index,pageIndex:Number(list.dataset.pageIndex),expanded:row.classList.contains('mobile-card-expanded'),left:list.scrollLeft,
     top:list.scrollTop,page:window.scrollY,offset:row.getBoundingClientRect().top};
 }
 function restoreRequestPosition(saved){
@@ -1320,11 +1359,34 @@ async function decodeBackup(file,passphrase){const raw=new Uint8Array(await file
 function secureDatabaseAction(title,warning,action,closeFirst=true){modal(`<h2>${globalThis.orlUi?.icon?.('lock')||''}${title}</h2><div class="security-warning">${esc(warning)}</div><form id="securityForm"><div class="field"><label>Confirm Webmaster Password<input name="password" type="password" autocomplete="current-password" required></label></div><label class="confirm-check"><input type="checkbox" required> I understand and confirm this action.</label><div class="actions"><button class="danger">Confirm</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>`);$('#securityForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.textContent='Processing…';try{if(closeFirst)closeModal();await action(new FormData(e.target).get('password'))}catch(x){toast(x.message);b.disabled=false;b.textContent='Confirm'}}}
 function labelResponsiveTables(root=document){root.querySelectorAll('table').forEach(table=>{const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());table.querySelectorAll('tbody tr').forEach(row=>[...row.children].forEach((cell,i)=>{if(cell.tagName==='TD')cell.dataset.label=labels[i]||''}))})}
 const compactNavigation=matchMedia('(max-width: 1100px)');
-function syncMenu(){
-  const open=document.body.classList.contains('menu-open');
-  $('aside').inert=compactNavigation.matches&&!open;
-  $('#menu').setAttribute('aria-expanded',String(open));
+function menuButtons(){
+  return Array.from(document.querySelectorAll('#nav button:not(:disabled)')).filter(button=>button.getClientRects().length);
 }
+function syncMenu(){
+  const aside=$('aside'),trigger=$('#menu');
+  const open=compactNavigation.matches&&document.body.classList.contains('menu-open');
+  const opening=open&&trigger.getAttribute('aria-expanded')!=='true';
+  const restoreFocus=!open&&aside.contains(document.activeElement);
+  aside.inert=compactNavigation.matches&&!open;
+  trigger.setAttribute('aria-expanded',String(open));
+  if(opening){
+    const items=menuButtons();
+    (items.find(el=>el.classList.contains('active'))||items[0])?.focus({preventScroll:true});
+  }else if(restoreFocus&&compactNavigation.matches)trigger.focus({preventScroll:true});
+}
+document.addEventListener('keydown',event=>{
+  if(!compactNavigation.matches||!document.body.classList.contains('menu-open')||
+      event.defaultPrevented||event.isComposing||!$('#modal').hidden||document.querySelector('#idleWarning:not([hidden])'))return;
+  if(event.key==='Escape'){
+    event.preventDefault();document.body.classList.remove('menu-open');$('#menu').focus();return;
+  }
+  if(event.key!=='Tab'||event.altKey||event.ctrlKey||event.metaKey)return;
+  const items=menuButtons(),i=items.indexOf(document.activeElement);
+  if(i<0||(event.shiftKey?i===0:i===items.length-1)){
+    event.preventDefault();
+    (event.shiftKey?items.at(-1):items[0])?.focus();
+  }
+});
 new MutationObserver(syncMenu).observe(document.body,{attributes:true,attributeFilter:['class']});
 compactNavigation.addEventListener('change',()=>{
   document.body.classList.remove('menu-open');

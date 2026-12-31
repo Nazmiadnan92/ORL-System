@@ -83,7 +83,8 @@
         .ot-pilot-paper thead{display:table-header-group}
         .ot-pilot-paper tbody{display:table-row-group}
         .ot-pilot-paper tr{page-break-inside:avoid}
-        .ot-pilot-paper footer{page-break-inside:avoid}
+        .ot-pilot-paper tbody tr:last-child{break-after:avoid-page;page-break-after:avoid}
+        .ot-pilot-paper footer{break-before:avoid-page;page-break-inside:avoid}
         .ot-print-toolbar{display:none}
         .ot-print-page{margin:0 auto;width:100%;max-width:297mm;padding:6mm 9mm;box-sizing:border-box}
       }
@@ -204,15 +205,52 @@
       if(!day)throw Error('OT date changed. Reload the schedule.');
       snapshot=verified(draft);session=day;return true;
     }
+    // Verify the outcome of a lost reply without issuing a second write.
+    async function saveOrCheck(field,value,requestId){
+      try{
+        return verified(await rpc('orl_ot_list_draft_save',{...args,p_revision:snapshot.revision,p_field:field,p_request_id:requestId,p_value:value}));
+      }catch(error){
+        if(!current())throw error;
+        let latest;
+        try{latest=verified(await rpc('orl_ot_list_draft',args))}catch{throw error}
+        if(!current()||latest.revision<=snapshot.revision)throw error;
+        const actual=requestId?latest.content.cases[requestId]:latest.content[field];
+        const matches=requestId?actual&&actual.remark===value.remark
+          &&['specialists','officers'].every(key=>JSON.stringify(actual[key])===JSON.stringify(value[key]))
+          &&Object.entries(value.layout||{}).every(([k,v])=>(actual.layout?.[k]??'')===v)
+          :actual===value;
+        if(matches)return latest;
+        const conflict=Error('OT List changed. Compare your edits with the saved version below. Review the latest list before saving.');
+        conflict.latest=actual??'';
+        throw conflict;
+      }
+    }
+    function showConflict(entry){
+      const host=root.querySelector('#otPilotEditor[open] form')||root.querySelector('[role="status"]');
+      const review=document.createElement('details');
+      const heading=document.createElement('summary'),body=document.createElement('p');
+      heading.textContent='Review saved version';
+      body.textContent=typeof entry==='string'?entry||'(Blank)':[
+        'Pakar Bedah: '+(entry.specialists||[]).join(', '),
+        'Pegawai Perubatan: '+(entry.officers||[]).join(', '),
+        'Catatan Khas: '+(entry.remark||''),
+        ...Object.entries(entry.layout||{}).map(([key,text])=>key+': '+text)
+      ].join('\n');
+      review.append(heading,body);
+      host.querySelector('[data-review-saved]')?.remove();
+      review.dataset.reviewSaved='';
+      if(host.tagName==='FORM')host.querySelector('[role=alert]').after(review);
+      else host.append(review);
+    }
     async function save(field,value,requestId=null,readEdits){
       if(busy||!current())return false;
       saving=busy=true;
       const submitted=readEdits?.();
       message('Saving…');
       try{
-        const saved=await rpc('orl_ot_list_draft_save',{...args,p_revision:snapshot.revision,p_field:field,p_request_id:requestId,p_value:value});
+        const saved=await saveOrCheck(field,value,requestId);
         if(!current())return false;
-        snapshot=verified(saved);
+        snapshot=saved;
         if(readEdits&&readEdits()!==submitted){
           message('Saved. You have newer changes. Save again to keep them.');return false;
         }
@@ -224,21 +262,38 @@
       }catch(error){
         if(current()){
           if(field==='paramedic'&&typeof modalDirty!=='undefined')modalDirty=true;
-          message(error.message+' Your edits are still here. Check the connection and '+(field==='paramedic'?'press Retry Save.':'try Save again.'));
+          if(error&&Object.hasOwn(error,'latest')){message(error.message);showConflict(error.latest)}
+          else message(error.message+' Your edits are still here. Check the connection and '+(field==='paramedic'?'press Retry Save.':'try Save again.'));
         }
         return false;
       }finally{busy=saving=closeRequested=false}
     }
     const message=value=>{root.querySelector('[role="status"]').textContent=value};
+    let widePreview=false;
     function render(){
       const draft=snapshot.content;
       const {scrollTop=0,scrollLeft=0}=root.querySelector('.ot-pilot-preview')||{};
-      root.innerHTML=`<style>${paperCss}</style><h2>OT List</h2><p>${esc(formatSystemDate(session.ot_date))} · IC masked</p><div class="ot-pilot-toolbar"><label>Paramedik <select id="otPilotMedic">${option('','Select a name')}${medics.map(name=>option(name)).join('')}</select></label><button type="button" class="secondary" id="otPilotNote">Edit remark OT</button><button type="button" class="primary" id="otPilotPrint">Print A4 Landscape</button></div><p role="status" aria-live="polite"></p><div class="ot-pilot-preview">${paper(session,draft,true)}</div><dialog id="otPilotEditor"></dialog>`;
-      if(scrollTop||scrollLeft){
-        const preview=root.querySelector('.ot-pilot-preview');
-        preview.scrollTop=scrollTop;
-        preview.scrollLeft=scrollLeft;
+      root.innerHTML=`<style>${paperCss}</style><h2>OT List</h2><p>${esc(formatSystemDate(session.ot_date))} · IC masked</p><div class="ot-pilot-toolbar"><label>Paramedik <select id="otPilotMedic">${option('','Select a name')}${medics.map(name=>option(name)).join('')}</select></label><button type="button" class="secondary" id="otPilotNote">Edit remark OT</button><button type="button" class="primary" id="otPilotPrint">Print A4 Landscape</button></div><p role="status" aria-live="polite"></p><button type="button" class="secondary" id="otPreviewMode"></button><div class="ot-pilot-preview">${paper(session,draft,true)}</div><dialog id="otPilotEditor"></dialog>`;
+      const sheet=root.querySelector('.ot-pilot-preview'),mode=root.querySelector('#otPreviewMode');
+      const labels=['No','Nama Pesakit / IC / MRN','Umur','Wad / Jantina / Berat Badan','Diagnosis','Prosedur','Catatan Khas','Jangka Masa / GA/LA / Darah','Pakar Bedah / Pegawai Perubatan','Sub'];
+      for(const row of sheet.querySelectorAll('tbody tr')){
+        if(row.cells.length!==labels.length)continue;
+        Array.from(row.cells).forEach((cell,i)=>cell.dataset.fieldLabel=labels[i]);
+        for(const [index,keys] of [[3,['Wad','Jantina','Berat badan']],[7,['Jangka masa','GA/LA','Darah']]]){
+          const cell=row.cells[index];
+          cell.removeAttribute('data-field-label');
+          Array.from(cell.children).forEach((element,i)=>element.dataset.fieldLabel=keys[i]);
+        }
       }
+      mode.hidden=!sheet.querySelector('[data-case]');
+      function setView(){
+        sheet.classList.toggle('show-sheet',widePreview||mode.hidden);
+        mode.textContent=widePreview?'Mobile view':'View A4 layout ↔';
+        mode.setAttribute('aria-pressed',String(widePreview));
+      }
+      mode.onclick=()=>{widePreview=!widePreview;setView();sheet.scrollLeft=0};
+      setView();
+      sheet.scrollTop=scrollTop;sheet.scrollLeft=scrollLeft;
       const medic=root.querySelector('#otPilotMedic');medic.value=draft.paramedic;
       const retry=document.createElement('button');
       retry.type='button';retry.className='secondary';retry.hidden=true;retry.textContent='Retry Save';

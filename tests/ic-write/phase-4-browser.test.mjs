@@ -41,6 +41,7 @@ test('OT List protects only unsaved edits, including a close during Save',async(
         if(args.p_field==='case')stored.content.cases[args.p_request_id]=args.p_value;
         else stored.content[args.p_field]=args.p_value;
         stored.revision++;
+        if(window.lostReply)throw Error('No reply');
         return structuredClone(stored);
       };
       window.attempts=0;
@@ -160,6 +161,28 @@ test('OT List protects only unsaved edits, including a close during Save',async(
     await page.locator('#otPilot [role=status]',{hasText:'Saved'}).waitFor();
     await close.click();
     assert.equal(await page.locator('#modal').isHidden(),true);
+    // A committed save with a lost response should be verified, never replayed.
+    await page.setViewportSize({width:390,height:844});
+    await open();
+    assert.equal(await page.locator('.ot-pilot-preview').evaluate(box=>box.scrollWidth<=box.clientWidth),true);
+    await page.click('#otPreviewMode');
+    assert.ok(await page.locator('.ot-pilot-preview').evaluate(box=>box.scrollWidth>box.clientWidth));
+    await page.click('#otPreviewMode');
+    await edit();
+    const previous=await page.evaluate(()=>{window.lostReply=true;return attempts});
+    await remark.fill('Synthetic recovered edit');await save.click();
+    await editor.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>attempts),previous+1);
+    await page.evaluate(()=>{window.lostReply=false;stored.revision++;stored.content.cases[patient.request_id].remark='Another change'});
+    await edit();await remark.fill('Local text');await save.click();
+    assert.equal(await remark.inputValue(),'Local text');
+    const review=editor.locator('[data-review-saved]');
+    await review.locator('summary').click();
+    assert.match(await review.innerText(),/Another change/);
+    assert.doesNotMatch(await editor.locator('[role=alert]').innerText(),/try Save again/);
+    assert.equal(await page.evaluate(()=>stored.content.cases[patient.request_id].remark),'Another change');
+    await cross.click();
+    await editor.getByText('Discard Changes').click();
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.evaluate(async()=>{
       if(themes.length!==14)throw Error('Expected 14 themes');
