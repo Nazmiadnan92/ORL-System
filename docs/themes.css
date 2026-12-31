@@ -69,29 +69,30 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
   font-weight:700;
 }
 #app.tron-art #nav button.active:focus-visible { outline-color:#031b2c }
-/* Let the menu take priority on short displays and in landscape drawers. */
+/* Reserve the complete illustration below the last menu item even in short drawers. */
 #app.tron-art aside::after {
   content:"";
   margin-top:auto;
-  flex:0 1 auto;
-  min-height:132px;
-  aspect-ratio:265 / 276;
-  background:linear-gradient(var(--grid-night),transparent 18%),
-    url(assets/tron-cycle.png) center bottom / contain no-repeat;
+  flex:none;
+  width:100%;
+  aspect-ratio:480 / 284;
+  background:linear-gradient(90deg,var(--grid-night),transparent 9%,transparent 91%,var(--grid-night)),
+    url(assets/tron-rider.svg) center bottom / contain no-repeat;
+  -webkit-mask-image:linear-gradient(transparent,#000 17%,#000 90%,transparent);
+  mask-image:linear-gradient(transparent,#000 17%,#000 90%,transparent);
+}
+@media(max-width:950px) {
+  #app.tron-art #nav { padding-bottom:0 }
 }
 @media(min-width:951px) and (max-height:1020px) {
   #app.tron-art .brand { padding:12px }
   #app.tron-art #nav { padding-top:0 }
   #app.tron-art #nav > span { padding-block:10px 4px }
   #app.tron-art #nav button { padding-block:7px }
-  #app.tron-art aside::after {
-    -webkit-mask-image:linear-gradient(90deg,transparent,#000 23%,#000 77%,transparent);
-    mask-image:linear-gradient(90deg,transparent,#000 23%,#000 77%,transparent);
-  }
 }
 @media(min-width:951px) and (max-height:840px) {
   #app.tron-art .brand { padding-block:7px }
-  #app.tron-art #nav > span { padding-block:6px 3px }
+  #app.tron-art #nav > span { padding-block:5px 2px }
   #app.tron-art #nav button { padding-block:5px }
 }
 body #app.tron-art header {

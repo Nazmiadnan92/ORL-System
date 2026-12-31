@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 105
+
+- The Webmaster TRON sidebar now shows the full rider and both wheels across the menu width. Soft lighting fades into the background, and short screens can scroll to the whole illustration below Database Management.
+
 ## 2026-12-31 — 104
 
 - Webmaster accounts using TRON now see the illustrated sidebar and header after sign-in, with a dark dashboard and cyan controls. The artwork stays within the navigation on desktop and mobile.

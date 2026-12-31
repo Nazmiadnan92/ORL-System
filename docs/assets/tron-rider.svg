@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 284">
+  <defs>
+    <linearGradient id="shell" x2=".12" y2="1">
+      <stop stop-color="#91ecff"/>
+      <stop offset=".06" stop-color="#226883"/>
+      <stop offset=".19" stop-color="#081e36"/>
+      <stop offset=".42" stop-color="#01040c"/>
+      <stop offset=".75" stop-color="#010916"/>
+      <stop offset=".93" stop-color="#0b415c"/>
+      <stop offset="1" stop-color="#031222"/>
+    </linearGradient>
+    <linearGradient id="alloy" x2=".2" y2="1">
+      <stop stop-color="#cbffff"/>
+      <stop offset=".14" stop-color="#32637e"/>
+      <stop offset=".32" stop-color="#0c243b"/>
+      <stop offset=".45" stop-color="#020814"/>
+      <stop offset=".88" stop-color="#092943"/>
+      <stop offset="1" stop-color="#2f93af"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".08" y1=".1" x2=".85" y2=".6">
+      <stop stop-color="#01050c"/>
+      <stop offset=".42" stop-color="#102e44"/>
+      <stop offset=".46" stop-color="#05131f"/>
+      <stop offset=".78" stop-color="#020912"/>
+      <stop offset="1" stop-color="#136079"/>
+    </linearGradient>
+    <linearGradient id="tube" x1=".15" y1="0" x2=".65" y2="1">
+      <stop stop-color="#1389b2"/>
+      <stop offset=".16" stop-color="#7dffff"/>
+      <stop offset=".43" stop-color="white"/>
+      <stop offset=".68" stop-color="#13daff"/>
+      <stop offset=".93" stop-color="#d5ffff"/>
+      <stop offset="1" stop-color="#0dbde7"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#04c8fc" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#008cdc" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim">
+      <stop stop-color="#010814"/>
+      <stop offset=".62" stop-color="#001121"/>
+      <stop offset=".79" stop-color="#095a86"/>
+      <stop offset=".94" stop-color="#01dfff"/>
+      <stop offset="1" stop-color="#aaffff"/>
+    </radialGradient>
+    <radialGradient id="helmet" cx=".28" cy=".16" r=".83">
+      <stop stop-color="#325c74"/>
+      <stop offset=".22" stop-color="#071b2b"/>
+      <stop offset=".72" stop-color="#01040b"/>
+      <stop offset=".92" stop-color="#052339"/>
+      <stop offset="1" stop-color="#158cb0"/>
+    </radialGradient>
+    <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <g id="wheel">
+      <ellipse rx="70" ry="77" fill="url(#shell)" stroke="#276785" stroke-width="1.4"/>
+      <ellipse rx="63" ry="73" fill="#010911" stroke="#164059" stroke-width="2"/>
+      <ellipse rx="60" ry="70" fill="url(#rim)" stroke="#0375ad" stroke-width="4"/>
+      <ellipse rx="56" ry="65" fill="none" stroke="#07ddff" stroke-width="17" filter="url(#bloom)" opacity=".74"/>
+      <ellipse rx="53" ry="62" fill="none" stroke="#09eaff" stroke-opacity=".35" stroke-width="17"/>
+      <ellipse rx="54" ry="63" fill="none" stroke="url(#tube)" stroke-width="9"/>
+      <ellipse rx="47" ry="55" fill="url(#glass)" stroke="#5cfaff" stroke-width="1.7"/>
+      <ellipse cx="5" cy="2" rx="36" ry="46" fill="#010612" stroke="#0b4861" stroke-width="3"/>
+      <path d="M-29 27A36 46 0 0 1 26-38M-53-48Q-21-95 36-61" fill="none" stroke="#2bdfff" stroke-width="1.6"/>
+      <path d="M-15 48Q-48 27-34-19" fill="none" stroke="#19a5d4" stroke-width="2"/>
+    </g>
+    <g id="rimlight" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M180 91L170 78Q185 86 195 73L221 51M217 47Q246 31 278 59L306 86 321 90"/>
+      <path d="M241 75L256 96 203 121 174 110M275 87L304 109 341 116"/>
+      <path d="M122 107Q168 91 190 122L213 151Q222 161 245 157L330 122 358 106Q401 86 430 104"/>
+      <path d="M182 211L220 217 310 193 342 169 393 153M199 198L281 181"/>
+    </g>
+  </defs>
+  <!-- Haze and light trails fade through the transparent menu background. -->
+  <ellipse cx="249" cy="92" rx="252" ry="93" fill="url(#mist)" opacity=".39"/>
+  <ellipse cx="270" cy="130" rx="273" ry="118" fill="url(#mist)" opacity=".67"/>
+  <ellipse cx="440" cy="159" rx="152" ry="78" fill="url(#mist)"/>
+  <path fill="#0baeea" opacity=".3" d="M265 158L480 55V116L311 180Z"/>
+  <path d="M312 144L480 74M324 155L480 96" stroke="#00d9ff" stroke-width="10" filter="url(#bloom)"/>
+  <path fill="#19dcff" d="M279 153L480 55 399 98ZM339 120L480 76 480 79ZM354 143L480 99 480 106Z"/>
+  <path fill="#efffff" d="M311 135L480 74 480 76ZM369 122L480 86 480 88Z"/>
+  <g transform="rotate(-6 240 231)">
+    <path d="M12 270L474 214M0 251L472 211" stroke="#00ccff" stroke-width="9" filter="url(#bloom)" opacity=".42"/>
+    <ellipse cx="233" cy="235" rx="269" ry="48" fill="url(#mist)"/>
+    <path d="M0 259L480 222 480 229ZM0 255L480 216 480 217ZM0 273L480 232 480 235Z" fill="#28efff"/>
+    <path d="M0 260L480 225 0 262ZM0 244L480 214 0 246Z" fill="#adffff"/>
+    <ellipse cx="128" cy="246" rx="98" ry="28" fill="url(#mist)"/>
+    <path d="M0 268L193 241 61 266ZM160 265L389 238 215 264ZM0 235L128 228 0 241Z" fill="#57ffff" opacity=".48" filter="url(#bloom)"/>
+    <path d="M0 267L153 248 89 260ZM115 268L420 237 252 258Z" fill="#88ffff" opacity=".71"/>
+    <ellipse cx="255" cy="225" rx="172" ry="18" fill="#000812"/>
+  </g>
+  <!-- Rear hub, drive casing and seat -->
+  <path d="M312 188Q305 102 382 100L403 102Q460 107 451 172Q444 224 392 230L351 229Z" fill="url(#shell)"/>
+  <use xlink:href="#wheel" transform="translate(382 166) rotate(11) scale(.83)"/>
+  <path d="M145 136L181 102 238 90 304 108 354 103 426 94 409 115 361 127 314 188 231 220 162 212Z" fill="url(#shell)"/>
+  <path d="M230 189L383 134 403 149 386 177 298 202 205 221Z" fill="url(#alloy)" stroke="#04253d" stroke-width="4"/>
+  <path d="M230 204L384 154 393 156 373 169 260 201Z" fill="#020e18"/>
+  <path d="M355 179L330 181 356 167 381 161Z" fill="#2bc3ed"/>
+  <path d="M294 120L357 99Q400 86 436 99L422 106 338 127Z" fill="url(#alloy)"/>
+  <path d="M387 111L428 100 416 108 389 116Z" fill="#fff"/>
+  <!-- Rider, bent knee and boot -->
+  <path d="M187 69Q228 8 287 54L328 86Q359 82 355 108L319 125 266 116 237 94 201 108Z" fill="url(#shell)" stroke="#155873" stroke-width="2"/>
+  <path d="M223 56Q251 22 301 74L327 92 312 97 285 83Z" fill="url(#alloy)"/>
+  <path d="M239 58Q260 45 280 61L312 87 290 79Z" fill="#061423"/>
+  <path d="M307 97Q351 70 350 104Q343 126 304 142L270 161 317 183 309 192 235 197Q209 192 224 163L263 121Z" fill="url(#shell)" stroke="#14516d" stroke-width="2"/>
+  <path d="M331 104Q332 120 274 141L251 159 232 161 265 126Z" fill="url(#alloy)"/>
+  <path d="M250 167L305 176 318 172 329 193 306 200 273 195 226 209 213 202Z" fill="url(#glass)" stroke="#1688a7"/>
+  <path d="M295 189L320 185M273 192L243 200" stroke="#67fdff" stroke-width="3"/>
+  <path d="M179 82L162 98 118 111 125 122 185 116 203 96Z" fill="url(#alloy)"/>
+  <!-- Front aerodynamic fairing and handlebars -->
+  <path d="M52 185Q42 108 133 94L175 85 209 98Q253 110 275 139L218 188 165 157Z" fill="url(#glass)" stroke="#178fb3" stroke-width="1.7"/>
+  <path d="M59 151Q87 75 167 90L210 127 171 149Z" fill="url(#alloy)"/>
+  <path d="M72 129Q89 100 138 94L156 104Z" fill="#010713"/>
+  <path d="M61 137L132 111 78 141Z" fill="#1ce9ff"/>
+  <path d="M62 136L103 124 80 135Z" fill="white"/>
+  <path d="M151 110Q197 100 211 119L228 146 206 168Z" fill="url(#shell)"/>
+  <path d="M79 113Q125 87 168 127L208 171 225 166 192 120Q136 73 79 113Z" fill="#51ffff"/>
+  <path d="M85 111Q142 83 175 131" fill="none" stroke="white" stroke-width="2"/>
+  <path d="M86 264Q3 244 44 155Q71 99 135 111L167 123 194 154 177 228 142 254Z" fill="url(#shell)" stroke="#25718a" stroke-width="1.6"/>
+  <path d="M40 210Q37 130 103 118Q47 139 40 210Z" fill="#25bcd9"/>
+  <use xlink:href="#wheel" transform="translate(122 188) rotate(14)"/>
+  <path d="M147 182L215 137 252 142 228 196 195 215 140 211Z" fill="url(#shell)" stroke="#0d5271" stroke-width="3"/>
+  <path d="M148 183L183 162 208 165 172 184Z" fill="#4bfeff"/>
+  <path d="M144 187L160 175 185 174 169 185Z" fill="white"/>
+  <path d="M182 191L282 157 250 192 198 208Z" fill="#03101d" stroke="#148baa" stroke-width="2"/>
+  <path d="M215 187L261 172 244 189 217 196Z" fill="url(#alloy)"/>
+  <!-- Shoulder, forearm, glove and helmet -->
+  <path d="M209 54Q233 34 253 63L273 99 209 132 167 113 173 102 211 107 231 93Z" fill="url(#shell)" stroke="#1b6889" stroke-width="2"/>
+  <path d="M224 49Q240 42 251 61L257 72 223 83Z" fill="url(#alloy)"/>
+  <path d="M251 85L259 99 210 124 195 113Z" fill="url(#alloy)"/>
+  <path d="M184 105L164 96 148 104 146 115 157 120 181 116Z" fill="url(#glass)" stroke="#4993af" stroke-width="2"/>
+  <path d="M154 105L153 114M161 102L160 115M168 102L167 114" stroke="#7deeff" stroke-width="1.6"/>
+  <path d="M169 93Q140 40 188 29Q226 23 227 58L207 86 189 99Z" fill="url(#helmet)" stroke="#72dafa" stroke-width="2"/>
+  <path d="M159 64Q170 76 205 53L197 74 169 86Z" fill="#01060c"/>
+  <path d="M161 70L172 82 196 70 203 54 207 71 186 96 171 91Z" fill="url(#alloy)"/>
+  <path d="M164 57Q179 36 211 38L213 48 198 58 184 66 160 69Z" fill="url(#glass)"/>
+  <path d="M162 59Q170 46 182 43L171 54Z" fill="#6fd7fc"/>
+  <path d="M161 68Q184 70 204 49" fill="none" stroke="#00bde7" stroke-width="2"/>
+  <path d="M167 64Q183 39 202 39L192 36Q167 39 167 64Z" fill="#70d5fd" opacity=".53"/>
+  <path d="M168 88Q161 59 179 40M216 41L224 53 217 74" stroke="#4297b1" fill="none"/>
+  <g stroke-linecap="round" fill="none">
+    <use xlink:href="#rimlight" stroke="#00c8ff" stroke-width="7" filter="url(#bloom)" opacity=".74"/>
+    <use xlink:href="#rimlight" stroke="#11caff" stroke-width="9" opacity=".22"/>
+    <use xlink:href="#rimlight" stroke="url(#tube)" stroke-width="3"/>
+    <use xlink:href="#rimlight" stroke="#eaffff" stroke-width="1"/>
+  </g>
+</svg>

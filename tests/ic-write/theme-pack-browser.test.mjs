@@ -18,8 +18,8 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       if(url.origin!==origin)return route.abort();
       if(name==='config.js')return route.fulfill({contentType:'text/javascript',body:'window.ORL_CONFIG={supabaseUrl:location.origin,supabaseAnonKey:"synthetic"}'});
       if(name==='rest/v1/rpc/orl_maintenance_status')return route.fulfill({json:{enabled:false,message:'',revision:1,expected_end:null}});
-      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.png)$/.test(name))return route.abort();
-      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png'}[name.split('.').at(-1)];
+      if(!/^(?:[a-z0-9-]+\.(?:css|html|js|mjs)|assets\/[a-z0-9-]+\.(?:png|svg))$/.test(name))return route.abort();
+      const type={css:'text/css',html:'text/html',js:'text/javascript',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml'}[name.split('.').at(-1)];
       return route.fulfill({contentType:type,body:await readFile(new URL('../../docs/'+name,import.meta.url))});
     });
     await page.goto(origin+'/');await page.waitForFunction(()=>window.orlMaintenance?.state()?.enabled===false);
@@ -58,6 +58,23 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
     for(const role of ['STAFF','ADMIN','WEBMASTER']){
       await page.evaluate(role=>{user.role=role;applyTheme('TRON')},role);
       assert.deepEqual(await artwork(),[role==='WEBMASTER',role==='WEBMASTER'],role);
+    }
+    // The full rider should remain visible below the last link when scrolled to the end.
+    for(const [width,height] of [[390,844],[1280,720]]){
+      await page.setViewportSize({width,height});
+      const bike=await page.evaluate(async()=>{
+        const drawer=document.querySelector('#app aside'),style=getComputedStyle(drawer,'::after');
+        const image=new Image();
+        image.src=style.backgroundImage.match(/url\("([^"]+)"\)/)[1];
+        await image.decode();
+        drawer.scrollTop=drawer.scrollHeight;
+        return {file:new URL(image.src).pathname,width:parseFloat(style.width),height:parseFloat(style.height),
+          available:drawer.clientWidth,belowMenu:drawer.clientHeight-document.querySelector('#nav').getBoundingClientRect().bottom};
+      });
+      assert.equal(bike.file,'/assets/tron-rider.svg');
+      assert.ok(Math.abs(bike.width-bike.available)<1);
+      assert.ok(Math.abs(bike.height-bike.width*284/480)<1);
+      assert.ok(bike.belowMenu>=bike.height-1);
     }
     const accents=new Set();
     for(const [index,id] of ids.entries()){
