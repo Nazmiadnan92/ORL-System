@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2026-12-31 — 106
+
+- Simplified the Webmaster TRON sidebar by removing the rider illustration below the menu. The subtle city background and illustrated top bar remain.
+
 ## 2026-12-31 — 105
 
 - The Webmaster TRON sidebar now shows the full rider and both wheels across the menu width. Soft lighting fades into the background, and short screens can scroll to the whole illustration below Database Management.

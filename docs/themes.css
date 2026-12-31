@@ -69,18 +69,6 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
   font-weight:700;
 }
 #app.tron-art #nav button.active:focus-visible { outline-color:#031b2c }
-/* Reserve the complete illustration below the last menu item even in short drawers. */
-#app.tron-art aside::after {
-  content:"";
-  margin-top:auto;
-  flex:none;
-  width:100%;
-  aspect-ratio:480 / 284;
-  background:linear-gradient(90deg,var(--grid-night),transparent 9%,transparent 91%,var(--grid-night)),
-    url(assets/tron-rider.svg) center bottom / contain no-repeat;
-  -webkit-mask-image:linear-gradient(transparent,#000 17%,#000 90%,transparent);
-  mask-image:linear-gradient(transparent,#000 17%,#000 90%,transparent);
-}
 @media(max-width:950px) {
   #app.tron-art #nav { padding-bottom:0 }
 }
