@@ -79,8 +79,6 @@
 #scheduleList.wb-book .slot-card-empty .slot-cell {padding:0;border:0}
 #scheduleList.wb-book .slot-card-empty .slot-cell:not(.slot-title):not(.slot-actions-cell),#scheduleList.wb-book .slot-card-empty .slot-cell:before {display:none}
 #scheduleList.wb-book .slot-card-empty .slot-title {gap:8px;align-items:center;flex-wrap:wrap;margin:0}
-.wb-book .slot-card-empty .slot-actions {display:flex;flex-wrap:wrap}
-.wb-book .slot-card-empty .slot-actions button {width:auto;min-height:38px}
 .wb-details h2 {margin:0;color:var(--navy)}
 #modal .wb-details .slot-row {
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;gap:12px;padding:0;background:transparent;
@@ -106,8 +104,6 @@
 .tron-art .wb-book .session-summary span:not(.main-availability) {color:var(--ink)}
 .tron-art .wb-book .session-controls button.mini {background:#103348;color:white}
 .tron-art .wb-book .session-controls button.danger {background:#a32030}
-.tron-art .wb-book .slot-card-empty .slot-actions button {color:#fff;background:#103348}
-.tron-art .wb-book .slot-card-empty .slot-actions .primary {background:var(--grid-cyan);color:var(--grid-night)}
 .tron-art .wb-book .slot-card-empty .slot-title {color:#123247}
 @media(max-width:1080px){
   #dashboard.wb-home .dashboard-tools {grid-template-columns:1fr}
@@ -184,7 +180,6 @@
   #modal .wb-details .slot-actions .remove-slot {grid-column-start:2}
 }
 
-#scheduleList.wb-book .session-card .slot-card-empty .slot-actions {gap:7px}
 #scheduleList.wb-book .session-controls {display:flex;align-items:start;flex-wrap:wrap;gap:8px}
 #scheduleList.wb-book .session-controls>:is(.mini,.manage-ot:not([open])) {width:auto;flex:0 1 auto}
 #scheduleList.wb-book .session-controls .manage-ot[open] {flex-basis:100%}
@@ -207,7 +202,6 @@
 .wb-book .wb-day .wb-nav button:disabled {opacity:.55}
 .wb-book .wb-case {scroll-margin:96px 0}
 .wb-book .wb-day .session-card .slot-actions {gap:8px}
-.wb-book .wb-day .slot-row.slot-card-empty .slot-actions button {min-height:44px}
 .wb-book .wb-nav {padding-bottom:5px}
 .wb-book .wb-nav span {font-size:13px;color:var(--muted)}
 .wb-book .wb-sheet .session-controls {margin-top:8px}
@@ -229,7 +223,6 @@
 .tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-title,
 .tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .muted {color:#243449}
 .tron-art #scheduleList.wb-book .slot-card-empty.closed-empty {background:#e2e8ee}
-.tron-art #scheduleList.wb-book .slot-card-empty .slot-actions .close-slot {background:#344d5f;border-color:#6f8ba0}
 .tron-art #scheduleList.wb-book .wb-case small {color:#ccdfec}
 
 .tron-art #scheduleList.wb-book .special-day .session-date {color:#d7b9ff}
@@ -240,4 +233,90 @@
 @media(max-width:480px){
   #dashboard.wb-home .wb-date input {font-size:16px}
   .wb-book .wb-filter select {font-size:16px}
+}
+
+/* Empty slots in the Webmaster daybook. Let the row show through the action gap. */
+#scheduleList.wb-book .slot-card-empty .slot-actions-cell {
+  background:transparent;
+  margin-left:auto;
+  min-width:0;
+  max-width:100%;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  --slot-accent:var(--blue);
+}
+.tron-art #scheduleList.wb-book .slot-card-empty:not(.closed-empty) .slot-actions {
+  --slot-accent:var(--grid-cyan);
+}
+.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-actions {
+  --slot-accent:#134962;
+}
+/* The classic Close Slot rule has an important solid fill. */
+#scheduleList.wb-book .slot-card-empty .slot-actions button.mini {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:0;
+  width:auto;
+  max-width:100%;
+  min-height:44px;
+  height:auto;
+  margin:0;
+  padding:0 13px;
+  border:1px solid var(--slot-accent)!important;
+  border-radius:8px;
+  background:transparent!important;
+  color:var(--slot-accent)!important;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.2;
+  white-space:normal;
+  box-shadow:none;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions button.primary {
+  background:var(--theme-action)!important;
+  color:var(--theme-action-text)!important;
+  border-color:var(--slot-accent)!important;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions .ui-icon {
+  flex:none;
+  width:16px;
+  height:16px;
+  margin:0;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions button:enabled:hover {
+  box-shadow:inset 0 0 0 1px currentColor;
+  transform:none;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions button:enabled:active {
+  box-shadow:inset 0 0 0 2px currentColor;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions button:focus-visible {
+  outline:3px solid var(--slot-accent);
+  outline-offset:2px;
+}
+#scheduleList.wb-book .slot-card-empty .slot-actions button:disabled {
+  opacity:1;
+  filter:grayscale(1);
+  cursor:not-allowed;
+  border-style:dashed!important;
+  box-shadow:none;
+}
+@media(max-width:760px) {
+  #scheduleList.wb-book .slot-card-empty .slot-actions-cell {flex:1 0 100%}
+  #scheduleList.wb-book .slot-card-empty .slot-actions {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));
+  }
+  #scheduleList.wb-book .slot-card-empty .slot-actions button.mini {
+    width:100%;
+    padding-inline:6px;
+    font-size:13px;
+  }
 }

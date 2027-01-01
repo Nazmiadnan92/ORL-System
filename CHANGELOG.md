@@ -2,6 +2,10 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2027-01-02 — 110
+
+- Refined empty-slot buttons in OT Schedule for Webmasters using Pilihan B. Request and Assign use the selected theme. Close and Reopen have outlined buttons with clearer focus and contrast. Narrow screens use equal widths and stack actions when needed.
+
 ## 2027-01-01 — 109
 
 - Added a Webmaster-only switch under Account Settings for Pilihan B. It starts off, saves only this account's layout choice in the current browser and restores the classic layout when switched off. Staff and Admin keep the existing interface.
