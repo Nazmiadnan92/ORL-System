@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2027-01-02 — 112
+
+- Restored the GTA VI pink header and original purple sidebar gradient. All 14 themes now pair a lighter top bar with a darker sidebar gradient, dark text and matching search, menu and sign-out controls.
+- TRON pairs a glacier-blue header with a petrol-to-midnight sidebar, a cyan selected menu, the ice-blue workspace and white Pilihan B panels. The navigation stays free of artwork.
+- Kept the existing account preferences, booking and clinical status colours, and Webmaster-only layout switch. The sidebar can scroll on shorter office displays.
+
 ## 2027-01-02 — 111
 
 - Refreshed all 14 account themes. The active menu, main action and selected OT date now use separate colours. Capacity and clinical status indicators keep their existing meanings.

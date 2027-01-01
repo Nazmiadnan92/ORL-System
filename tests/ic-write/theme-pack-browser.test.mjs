@@ -80,9 +80,15 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
         const header=getComputedStyle(document.querySelector('#app header'));
         const active=getComputedStyle(document.querySelector('#nav button.active'));
         const action=getComputedStyle(document.querySelector('#passwordForm button.primary'));
-        const result={date:colour('--theme-date'),active:active.color,ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:active.backgroundColor,header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
+        const sidebar=getComputedStyle(document.querySelector('#app aside'));
+        const result={gradient:sidebar.backgroundImage,date:colour('--theme-date'),active:active.color,ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:active.backgroundColor,header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
       });
       const contrast=(a,b)=>{const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+      assert.ok(colours.gradient.includes('linear-gradient(')&&colours.gradient.includes(colours.start)&&colours.gradient.includes(colours.end),id+' sidebar gradient');
+      assert.notEqual(colours.start,colours.end,id+' two sidebar tones');
+      assert.ok(contrast(colours.header,colours.start)>=3,id+' top bar and sidebar separation');
+      if(id==='GTA6')assert.deepEqual([colours.start,colours.end,colours.header],['rgb(114, 36, 109)','rgb(70, 29, 99)','rgb(243, 161, 170)']);
+      if(id==='TRON')assert.deepEqual([colours.start,colours.end,colours.header],['rgb(16, 61, 83)','rgb(2, 17, 31)','rgb(139, 233, 245)']);
       assert.ok(contrast(colours.ink,colours.bg)>=4.5,`${id} body contrast`);
       assert.ok(contrast('rgb(255,255,255)',colours.end)>=4.5,`${id} button contrast`);
       assert.ok(contrast('rgb(255,255,255)',colours.navy)>=4.5,`${id} primary contrast`);

@@ -1,78 +1,78 @@
 /* Personal colour themes inspired by game and film palettes. Clinical statuses retain their existing colours. */
 body[data-theme="CYBERPUNK"] {
   --navy:#191a2a;--blue:#005f71;--pale:#fff263;--bg:#f6f3fa;--ink:#1d1f2b;--muted:#51566b;--line:#c5cbdc;
-  --nav-start:#271638;--nav-end:#151322;--theme-header:#402362;
-  --theme-action:#17e1ed;--theme-action-text:#112431;--theme-accent:#ffee16;--theme-date:#ffe2f0;
+  --nav-start:#552595;--nav-end:#100f21;--theme-header:#ffee16;--theme-header-text:#241532;
+  --theme-action:#17e1ed;--theme-action-text:#112431;--theme-accent:#53eaff;--theme-date:#ffe2f0;
 }
 body[data-theme="GTA6"] {
   --navy:#72256e;--blue:#9b2457;--pale:#ffb9ac;--bg:#fff3f6;--ink:#34223f;--muted:#72516b;--line:#ebc3d4;
-  --nav-start:#64265d;--nav-end:#381952;--theme-header:#5f1d58;
+  --nav-start:#72246d;--nav-end:#461d63;--theme-header:#f3a1aa;--theme-header-text:#401d43;
   --theme-action:#a82070;--theme-action-text:#ffffff;--theme-accent:#ffb07f;--theme-date:#d6f5fb;
 }
 body[data-theme="BARBIE"] {
   --navy:#b41069;--blue:#aa125e;--pale:#ffd0e9;--bg:#fff1f8;--ink:#4b1e3a;--muted:#754661;--line:#eea9d2;
-  --nav-start:#9c135f;--nav-end:#700d4b;--theme-header:#95125a;
+  --nav-start:#ae0b64;--nav-end:#680c45;--theme-header:#ffb9dd;--theme-header-text:#510d37;
   --theme-action:#b90b71;--theme-action-text:#ffffff;--theme-accent:#ffc2e3;--theme-date:#eee4ff;
 }
 body[data-theme="LOTR"] {
   --navy:#30482c;--blue:#365a33;--pale:#ede0a5;--bg:#f8f5e6;--ink:#303a26;--muted:#67644a;--line:#d0c7a5;
-  --nav-start:#30482c;--nav-end:#1c311e;--theme-header:#294326;
+  --nav-start:#455c29;--nav-end:#102e24;--theme-header:#d9b866;--theme-header-text:#342816;
   --theme-action:#206345;--theme-action-text:#ffffff;--theme-accent:#e4be72;--theme-date:#f9efd4;
 }
 body[data-theme="DUNE"] {
   --navy:#8b3f24;--blue:#914624;--pale:#f3cc91;--bg:#fbefdc;--ink:#4b2f24;--muted:#72533d;--line:#e2bd8b;
-  --nav-start:#783b24;--nav-end:#4d251b;--theme-header:#723620;
+  --nav-start:#964723;--nav-end:#452619;--theme-header:#eec788;--theme-header-text:#412515;
   --theme-action:#a63d26;--theme-action-text:#ffffff;--theme-accent:#e1b56b;--theme-date:#dcf4ff;
 }
 body[data-theme="TRON"] {
   --navy:#103d53;--blue:#006e86;--pale:#b8f4fa;--bg:#edf7fa;--ink:#152e3a;--muted:#4b6671;--line:#a8d7df;
-  --nav-start:#02111f;--nav-end:#072233;--theme-header:#02111f;
+  --nav-start:#103d53;--nav-end:#02111f;--theme-header:#8be9f5;--theme-header-text:#02111f;
   --theme-action:#22e1f0;--theme-action-text:#10252e;--theme-accent:#45f4ff;--theme-date:#b8f4fa;
 }
 body[data-theme="MATRIX"] {
   --navy:#135b33;--blue:#15663a;--pale:#c0f99d;--bg:#eef8e9;--ink:#1e3026;--muted:#49604e;--line:#b9dcae;
-  --nav-start:#092417;--nav-end:#04120a;--theme-header:#082118;
+  --nav-start:#105636;--nav-end:#020b07;--theme-header:#9bf5bf;--theme-header-text:#09291d;
   --theme-action:#9fea52;--theme-action-text:#102c18;--theme-accent:#48ff84;--theme-date:#d7f7e5;
 }
 body[data-theme="INTERSTELLAR"] {
   --navy:#354a6c;--blue:#3c5f8b;--pale:#d5dfef;--bg:#eff2f7;--ink:#28354a;--muted:#586780;--line:#c4ccda;
-  --nav-start:#1d304b;--nav-end:#11192c;--theme-header:#192740;
+  --nav-start:#395370;--nav-end:#0b152c;--theme-header:#c1d4e9;--theme-header-text:#1d304b;
   --theme-action:#385c81;--theme-action-text:#ffffff;--theme-accent:#cedce8;--theme-date:#ffe4cd;
 }
 body[data-theme="HARRY_POTTER"] {
   --navy:#74273e;--blue:#843348;--pale:#efd49b;--bg:#f8f1e4;--ink:#432929;--muted:#75594e;--line:#d9bd97;
-  --nav-start:#701d35;--nav-end:#3e1824;--theme-header:#651d33;
+  --nav-start:#87203d;--nav-end:#3e0e25;--theme-header:#e9bf58;--theme-header-text:#3e1824;
   --theme-action:#146048;--theme-action-text:#ffffff;--theme-accent:#f2cb6e;--theme-date:#deeaf9;
 }
 body[data-theme="MINECRAFT"] {
   --navy:#3d6830;--blue:#376729;--pale:#cde9a8;--bg:#f1f4e7;--ink:#354127;--muted:#596644;--line:#c1d29d;
-  --nav-start:#58412d;--nav-end:#362a1d;--theme-header:#513c27;
+  --nav-start:#754c32;--nav-end:#302519;--theme-header:#91c659;--theme-header-text:#142e13;
   --theme-action:#386828;--theme-action-text:#ffffff;--theme-accent:#9cdd56;--theme-date:#d9efff;
 }
 body[data-theme="GHOST_TSUSHIMA"] {
   --navy:#a02232;--blue:#8d2633;--pale:#efc8c5;--bg:#f9f5ef;--ink:#332d2c;--muted:#695854;--line:#d8c9c1;
-  --nav-start:#3a3838;--nav-end:#1e1d1e;--theme-header:#302f30;
+  --nav-start:#514b4b;--nav-end:#151518;--theme-header:#f9f3e5;--theme-header-text:#302f30;
   --theme-action:#a02232;--theme-action-text:#ffffff;--theme-accent:#f9f1dd;--theme-date:#ffe79b;
 }
 body[data-theme="GOD_OF_WAR"] {
   --navy:#7e292c;--blue:#8e3034;--pale:#e2d2bc;--bg:#edf0f1;--ink:#31393e;--muted:#59656d;--line:#c2c9cf;
-  --nav-start:#354754;--nav-end:#202b33;--theme-header:#2c3c47;
+  --nav-start:#455f72;--nav-end:#222b32;--theme-header:#a7defb;--theme-header-text:#162e42;
   --theme-action:#8e3034;--theme-action-text:#ffffff;--theme-accent:#a6eafa;--theme-date:#dceefc;
 }
 body[data-theme="OPPENHEIMER"] {
   --navy:#884214;--blue:#8f4515;--pale:#fbc675;--bg:#faf1e3;--ink:#3b3026;--muted:#6f5949;--line:#dfc39b;
-  --nav-start:#332826;--nav-end:#171718;--theme-header:#252020;
+  --nav-start:#874327;--nav-end:#171616;--theme-header:#ff8c37;--theme-header-text:#321907;
   --theme-action:#8f411c;--theme-action-text:#ffffff;--theme-accent:#ff983e;--theme-date:#ffedc2;
 }
 body[data-theme="AVATAR"] {
   --navy:#344a9d;--blue:#286b84;--pale:#b8f4e4;--bg:#eef9fa;--ink:#24374b;--muted:#4c6879;--line:#b8dfe2;
-  --nav-start:#113951;--nav-end:#08243e;--theme-header:#10334c;
+  --nav-start:#165577;--nav-end:#06172f;--theme-header:#5aedd7;--theme-header-text:#0e3545;
   --theme-action:#6841ac;--theme-action-text:#ffffff;--theme-accent:#5cf5d7;--theme-date:#d4f6ec;
 }
 
 /* Shared semantic roles. Status badges keep the clinical and booking palette. */
 body[data-theme] {
-  --theme-header-text:#fff;--theme-accent-text:var(--ink);
+  --theme-accent-text:var(--ink);
   --portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);
   --portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted);
 }
@@ -88,27 +88,28 @@ body[data-theme] {
 #app #nav button.active:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
 #app #nav button:not(.active):focus-visible {outline:2px solid white;outline-offset:-4px}
 
-/* TRON keeps the light workspace throughout session restoration and page changes. */
-body[data-theme="TRON"] #app aside {background:var(--nav-start)}
-body[data-theme="TRON"] #app header :is(#quickSearchButton,#logout) {border-color:#87b9cf}
-body[data-theme="TRON"] #app header #role {background:var(--pale);color:var(--ink)}
+/* Keep the account menu reachable on short screens and long role menus. */
+#app aside {overflow-y:auto}
+#app aside .brand {background:var(--nav-start)}
 @media(min-width:951px) and (max-height:1020px) {
-  body[data-theme="TRON"] #app .brand {padding:12px}
-  body[data-theme="TRON"] #nav {padding-top:0}
-  body[data-theme="TRON"] #nav>span {padding-block:10px 4px}
-  body[data-theme="TRON"] #nav button {padding-block:7px}
+  body[data-theme] #app .brand {padding:12px}
+  body[data-theme] #nav {padding-top:0}
+  body[data-theme] #nav>span {padding-block:10px 4px}
+  body[data-theme] #nav button {padding-block:7px}
 }
 @media(min-width:951px) and (max-height:840px) {
-  body[data-theme="TRON"] #app .brand {padding-block:7px}
-  body[data-theme="TRON"] #nav>span {padding-block:5px 2px}
-  body[data-theme="TRON"] #nav button {padding-block:5px}
+  body[data-theme] #app .brand {padding-block:7px}
+  body[data-theme] #nav>span {padding-block:5px 2px}
+  body[data-theme] #nav button {padding-block:5px}
 }
 
 /* Header and primary actions use independent colours. */
-body[data-theme] #app header{background:var(--theme-header,#fff);color:var(--theme-header-text,var(--ink));border-bottom-color:var(--theme-accent,var(--line))}
+body[data-theme] #app header{background:var(--theme-header,#fff);color:var(--theme-header-text,var(--ink));border-bottom-color:var(--line)}
 body[data-theme] #app header #menu{color:var(--theme-header-text,var(--navy))}
 body[data-theme] #app header #quickSearchButton,body[data-theme] #app header #logout{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px}
-body[data-theme] #app header #role{background:var(--pale);color:var(--ink)}
+body[data-theme] #app header #role{background:var(--nav-end);color:#fff}
+body[data-theme] #app header :is(#quickSearchButton,#logout,#menu):hover {background:#0000000d}
+body[data-theme] #assistantPanel .assistant-heading :is(.assistant-close,.assistant-language) {border-color:currentColor}
 body[data-theme] #app header button:focus-visible{outline-color:currentColor}
 body[data-theme] #app .primary,body[data-theme] #modal .primary,body[data-theme] #login .login-card .primary{
   background:var(--theme-action,var(--navy));color:var(--theme-action-text,#fff);border-color:var(--theme-action,var(--navy));
