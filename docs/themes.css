@@ -1,24 +1,110 @@
 /* Personal colour themes inspired by game and film palettes. Clinical statuses retain their existing colours. */
-body[data-theme="CYBERPUNK"]{--navy:#191a2a;--blue:#005f71;--pale:#fff263;--bg:#f1f3f7;--ink:#1d1f2b;--muted:#51566b;--line:#c5cbdc;--nav-start:#222037;--nav-end:#0e1220;--theme-header:#54239b;--theme-header-text:#ffffff;--theme-action:#f5e400;--theme-action-text:#181825;--theme-accent:#00eaf2;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="GTA6"]{--navy:#72256e;--blue:#9b2457;--pale:#ffb9ac;--bg:#fff3f6;--ink:#34223f;--muted:#72516b;--line:#ebc3d4;--nav-start:#72246d;--nav-end:#461d63;--theme-header:#f3a1aa;--theme-header-text:#401d43;--theme-action:#a82070;--theme-action-text:#ffffff;--theme-accent:#ffb15c;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="BARBIE"]{--navy:#b41069;--blue:#aa125e;--pale:#ffd0e9;--bg:#fff1f8;--ink:#4b1e3a;--muted:#754661;--line:#eea9d2;--nav-start:#b41570;--nav-end:#801053;--theme-header:#ffb8df;--theme-header-text:#4e1838;--theme-action:#b90b71;--theme-action-text:#ffffff;--theme-accent:#dfc6ff;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="LOTR"]{--navy:#30482c;--blue:#365a33;--pale:#ede0a5;--bg:#f8f5e6;--ink:#303a26;--muted:#67644a;--line:#d0c7a5;--nav-start:#36482a;--nav-end:#202d1c;--theme-header:#d6b96f;--theme-header-text:#302619;--theme-action:#426335;--theme-action-text:#ffffff;--theme-accent:#e8ac50;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="DUNE"]{--navy:#8b3f24;--blue:#914624;--pale:#f3cc91;--bg:#fbefdc;--ink:#4b2f24;--muted:#72533d;--line:#e2bd8b;--nav-start:#874523;--nav-end:#54291a;--theme-header:#9f4e29;--theme-header-text:#ffffff;--theme-action:#e1b56b;--theme-action-text:#3a2517;--theme-accent:#f28b3a;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="TRON"]{--navy:#103d53;--blue:#006e86;--pale:#b8f4fa;--bg:#edf7fa;--ink:#152e3a;--muted:#4b6671;--line:#a8d7df;--nav-start:#123841;--nav-end:#091a24;--theme-header:#123e68;--theme-header-text:#ffffff;--theme-action:#22e1f0;--theme-action-text:#10252e;--theme-accent:#ff9d3b;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="MATRIX"]{--navy:#135b33;--blue:#15663a;--pale:#c0f99d;--bg:#eef8e9;--ink:#1e3026;--muted:#49604e;--line:#b9dcae;--nav-start:#16462c;--nav-end:#0a2215;--theme-header:#1c5d34;--theme-header-text:#ffffff;--theme-action:#9fea52;--theme-action-text:#102c18;--theme-accent:#49e3a0;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="INTERSTELLAR"]{--navy:#354a6c;--blue:#3c5f8b;--pale:#d5dfef;--bg:#eff2f7;--ink:#28354a;--muted:#586780;--line:#c4ccda;--nav-start:#37475b;--nav-end:#1a253c;--theme-header:#45617f;--theme-header-text:#ffffff;--theme-action:#b8c9da;--theme-action-text:#20324a;--theme-accent:#e5be84;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="HARRY_POTTER"]{--navy:#74273e;--blue:#843348;--pale:#efd49b;--bg:#f8f1e4;--ink:#432929;--muted:#75594e;--line:#d9bd97;--nav-start:#6b243c;--nav-end:#391c27;--theme-header:#634533;--theme-header-text:#ffffff;--theme-action:#e6be6b;--theme-action-text:#3e2a20;--theme-accent:#f06e69;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="MINECRAFT"]{--navy:#3d6830;--blue:#376729;--pale:#cde9a8;--bg:#f1f4df;--ink:#354127;--muted:#596644;--line:#c1d29d;--nav-start:#40592d;--nav-end:#332a1d;--theme-header:#467539;--theme-header-text:#ffffff;--theme-action:#9fc359;--theme-action-text:#243318;--theme-accent:#dca46b;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="GHOST_TSUSHIMA"]{--navy:#a02232;--blue:#8d2633;--pale:#efc8c5;--bg:#f9f5ef;--ink:#332d2c;--muted:#695854;--line:#d8c9c1;--nav-start:#403539;--nav-end:#1c1a1d;--theme-header:#dfd4c1;--theme-header-text:#332d2c;--theme-action:#a02232;--theme-action-text:#ffffff;--theme-accent:#d9b05b;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="GOD_OF_WAR"]{--navy:#7e292c;--blue:#8e3034;--pale:#e2d2bc;--bg:#edf0f1;--ink:#31393e;--muted:#59656d;--line:#c2c9cf;--nav-start:#384953;--nav-end:#202b33;--theme-header:#455e73;--theme-header-text:#ffffff;--theme-action:#8e3034;--theme-action-text:#ffffff;--theme-accent:#d39b55;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="OPPENHEIMER"]{--navy:#884214;--blue:#8f4515;--pale:#fbc675;--bg:#faf1e3;--ink:#3b3026;--muted:#6f5949;--line:#dfc39b;--nav-start:#46352a;--nav-end:#242122;--theme-header:#7d492c;--theme-header-text:#ffffff;--theme-action:#f0a33b;--theme-action-text:#382618;--theme-accent:#ff6347;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
-body[data-theme="AVATAR"]{--navy:#344a9d;--blue:#286b84;--pale:#b8f4e4;--bg:#eef9fa;--ink:#24374b;--muted:#4c6879;--line:#b8dfe2;--nav-start:#3c4386;--nav-end:#173d5a;--theme-header:#17646c;--theme-header-text:#ffffff;--theme-action:#5341a7;--theme-action-text:#ffffff;--theme-accent:#64f6d1;--portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);--portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted)}
+body[data-theme="CYBERPUNK"] {
+  --navy:#191a2a;--blue:#005f71;--pale:#fff263;--bg:#f6f3fa;--ink:#1d1f2b;--muted:#51566b;--line:#c5cbdc;
+  --nav-start:#271638;--nav-end:#151322;--theme-header:#402362;
+  --theme-action:#17e1ed;--theme-action-text:#112431;--theme-accent:#ffee16;--theme-date:#ffe2f0;
+}
+body[data-theme="GTA6"] {
+  --navy:#72256e;--blue:#9b2457;--pale:#ffb9ac;--bg:#fff3f6;--ink:#34223f;--muted:#72516b;--line:#ebc3d4;
+  --nav-start:#64265d;--nav-end:#381952;--theme-header:#5f1d58;
+  --theme-action:#a82070;--theme-action-text:#ffffff;--theme-accent:#ffb07f;--theme-date:#d6f5fb;
+}
+body[data-theme="BARBIE"] {
+  --navy:#b41069;--blue:#aa125e;--pale:#ffd0e9;--bg:#fff1f8;--ink:#4b1e3a;--muted:#754661;--line:#eea9d2;
+  --nav-start:#9c135f;--nav-end:#700d4b;--theme-header:#95125a;
+  --theme-action:#b90b71;--theme-action-text:#ffffff;--theme-accent:#ffc2e3;--theme-date:#eee4ff;
+}
+body[data-theme="LOTR"] {
+  --navy:#30482c;--blue:#365a33;--pale:#ede0a5;--bg:#f8f5e6;--ink:#303a26;--muted:#67644a;--line:#d0c7a5;
+  --nav-start:#30482c;--nav-end:#1c311e;--theme-header:#294326;
+  --theme-action:#206345;--theme-action-text:#ffffff;--theme-accent:#e4be72;--theme-date:#f9efd4;
+}
+body[data-theme="DUNE"] {
+  --navy:#8b3f24;--blue:#914624;--pale:#f3cc91;--bg:#fbefdc;--ink:#4b2f24;--muted:#72533d;--line:#e2bd8b;
+  --nav-start:#783b24;--nav-end:#4d251b;--theme-header:#723620;
+  --theme-action:#a63d26;--theme-action-text:#ffffff;--theme-accent:#e1b56b;--theme-date:#dcf4ff;
+}
+body[data-theme="TRON"] {
+  --navy:#103d53;--blue:#006e86;--pale:#b8f4fa;--bg:#edf7fa;--ink:#152e3a;--muted:#4b6671;--line:#a8d7df;
+  --nav-start:#02111f;--nav-end:#072233;--theme-header:#02111f;
+  --theme-action:#22e1f0;--theme-action-text:#10252e;--theme-accent:#45f4ff;--theme-date:#b8f4fa;
+}
+body[data-theme="MATRIX"] {
+  --navy:#135b33;--blue:#15663a;--pale:#c0f99d;--bg:#eef8e9;--ink:#1e3026;--muted:#49604e;--line:#b9dcae;
+  --nav-start:#092417;--nav-end:#04120a;--theme-header:#082118;
+  --theme-action:#9fea52;--theme-action-text:#102c18;--theme-accent:#48ff84;--theme-date:#d7f7e5;
+}
+body[data-theme="INTERSTELLAR"] {
+  --navy:#354a6c;--blue:#3c5f8b;--pale:#d5dfef;--bg:#eff2f7;--ink:#28354a;--muted:#586780;--line:#c4ccda;
+  --nav-start:#1d304b;--nav-end:#11192c;--theme-header:#192740;
+  --theme-action:#385c81;--theme-action-text:#ffffff;--theme-accent:#cedce8;--theme-date:#ffe4cd;
+}
+body[data-theme="HARRY_POTTER"] {
+  --navy:#74273e;--blue:#843348;--pale:#efd49b;--bg:#f8f1e4;--ink:#432929;--muted:#75594e;--line:#d9bd97;
+  --nav-start:#701d35;--nav-end:#3e1824;--theme-header:#651d33;
+  --theme-action:#146048;--theme-action-text:#ffffff;--theme-accent:#f2cb6e;--theme-date:#deeaf9;
+}
+body[data-theme="MINECRAFT"] {
+  --navy:#3d6830;--blue:#376729;--pale:#cde9a8;--bg:#f1f4e7;--ink:#354127;--muted:#596644;--line:#c1d29d;
+  --nav-start:#58412d;--nav-end:#362a1d;--theme-header:#513c27;
+  --theme-action:#386828;--theme-action-text:#ffffff;--theme-accent:#9cdd56;--theme-date:#d9efff;
+}
+body[data-theme="GHOST_TSUSHIMA"] {
+  --navy:#a02232;--blue:#8d2633;--pale:#efc8c5;--bg:#f9f5ef;--ink:#332d2c;--muted:#695854;--line:#d8c9c1;
+  --nav-start:#3a3838;--nav-end:#1e1d1e;--theme-header:#302f30;
+  --theme-action:#a02232;--theme-action-text:#ffffff;--theme-accent:#f9f1dd;--theme-date:#ffe79b;
+}
+body[data-theme="GOD_OF_WAR"] {
+  --navy:#7e292c;--blue:#8e3034;--pale:#e2d2bc;--bg:#edf0f1;--ink:#31393e;--muted:#59656d;--line:#c2c9cf;
+  --nav-start:#354754;--nav-end:#202b33;--theme-header:#2c3c47;
+  --theme-action:#8e3034;--theme-action-text:#ffffff;--theme-accent:#a6eafa;--theme-date:#dceefc;
+}
+body[data-theme="OPPENHEIMER"] {
+  --navy:#884214;--blue:#8f4515;--pale:#fbc675;--bg:#faf1e3;--ink:#3b3026;--muted:#6f5949;--line:#dfc39b;
+  --nav-start:#332826;--nav-end:#171718;--theme-header:#252020;
+  --theme-action:#8f411c;--theme-action-text:#ffffff;--theme-accent:#ff983e;--theme-date:#ffedc2;
+}
+body[data-theme="AVATAR"] {
+  --navy:#344a9d;--blue:#286b84;--pale:#b8f4e4;--bg:#eef9fa;--ink:#24374b;--muted:#4c6879;--line:#b8dfe2;
+  --nav-start:#113951;--nav-end:#08243e;--theme-header:#10334c;
+  --theme-action:#6841ac;--theme-action-text:#ffffff;--theme-accent:#5cf5d7;--theme-date:#d4f6ec;
+}
 
-/* Each theme uses its signature accent on the active navigation item. */
-nav button.active{border-left-color:var(--theme-accent,#b5d1e3);color:#fff}
-nav button:hover{border-left-color:var(--theme-accent,#b5d1e3)}
+/* Shared semantic roles. Status badges keep the clinical and booking palette. */
+body[data-theme] {
+  --theme-header-text:#fff;--theme-accent-text:var(--ink);
+  --portal-bg:var(--bg);--portal-glow:var(--pale);--portal-tint:var(--pale);
+  --portal-line:var(--line);--portal-accent:var(--nav-end);--portal-ink:var(--ink);--portal-muted:var(--muted);
+}
+#app aside :is(.brand small,nav>span) {color:#e3ecf5}
+#app #nav button {color:white}
+#app #nav button:hover {border-left-color:var(--theme-accent)}
+#app #nav button.active {
+  background:var(--theme-accent);
+  color:var(--theme-accent-text);
+  border-left-color:var(--theme-accent-text);
+  font-weight:700;
+}
+#app #nav button.active:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+#app #nav button:not(.active):focus-visible {outline:2px solid white;outline-offset:-4px}
 
-/* Apply the five signature colours to separate, visible areas of the system. */
+/* TRON keeps the light workspace throughout session restoration and page changes. */
+body[data-theme="TRON"] #app aside {background:var(--nav-start)}
+body[data-theme="TRON"] #app header :is(#quickSearchButton,#logout) {border-color:#87b9cf}
+body[data-theme="TRON"] #app header #role {background:var(--pale);color:var(--ink)}
+@media(min-width:951px) and (max-height:1020px) {
+  body[data-theme="TRON"] #app .brand {padding:12px}
+  body[data-theme="TRON"] #nav {padding-top:0}
+  body[data-theme="TRON"] #nav>span {padding-block:10px 4px}
+  body[data-theme="TRON"] #nav button {padding-block:7px}
+}
+@media(min-width:951px) and (max-height:840px) {
+  body[data-theme="TRON"] #app .brand {padding-block:7px}
+  body[data-theme="TRON"] #nav>span {padding-block:5px 2px}
+  body[data-theme="TRON"] #nav button {padding-block:5px}
+}
+
+/* Header and primary actions use independent colours. */
 body[data-theme] #app header{background:var(--theme-header,#fff);color:var(--theme-header-text,var(--ink));border-bottom-color:var(--theme-accent,var(--line))}
 body[data-theme] #app header #menu{color:var(--theme-header-text,var(--navy))}
 body[data-theme] #app header #quickSearchButton,body[data-theme] #app header #logout{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px}
@@ -31,6 +117,13 @@ body[data-theme] #login .login-card .primary:hover{background:var(--theme-action
 body[data-theme] #orlAssistant .assistant-launch,body[data-theme] #assistantPanel .assistant-form button{background:var(--theme-action,var(--navy));color:var(--theme-action-text,#fff)}
 body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-header,var(--navy));color:var(--theme-header-text,#fff)}
 
+/* The OT date tint marks selection; month availability keeps its status colours. */
+#app .schedule-navigation #monthChooser summary {
+  background:var(--theme-date);color:var(--ink);border-color:var(--blue);
+}
+#app #nav .nav-badge {background:#b51834;color:#fff}
+#app #nav button.active .nav-badge {box-shadow:0 0 0 1px white}
+#app #nav button.active .ui-icon {color:inherit}
 /* Compact, name-only account theme selector. */
 .theme-panel .theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .theme-panel .theme-option{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:8px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:650;overflow-wrap:anywhere}
@@ -38,164 +131,3 @@ body[data-theme] #assistantPanel .assistant-heading{background:var(--theme-heade
 .theme-panel .theme-option.selected{background:var(--pale);border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
 .theme-panel .theme-option.selected::after{content:'✓';flex:none;color:var(--navy);font-weight:750}
 @media(max-width:800px){.theme-panel .theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* Webmaster TRON preview. Keep art inside the signed-in navigation. */
-#app.tron-art {
-  --grid-night:#02111f;
-  --grid-panel:#0b2031;
-  --grid-edge:#376580;
-  --grid-cyan:#45f4ff;
-}
-#app.tron-art aside {
-  display:flex;
-  flex-direction:column;
-  overflow-y:auto;
-  background:var(--grid-night);
-  border-right:1px solid var(--grid-edge);
-}
-#app.tron-art .brand { background:var(--grid-night) }
-#app.tron-art #nav {
-  --city-height:315px;
-  background:linear-gradient(90deg,#02111ff5,#02111fce 43%,#02111f99 68%,#02111f22),
-    linear-gradient(var(--grid-night) calc(50% - 156px),transparent calc(50% - 74px),transparent calc(50% + 46px),var(--grid-night) calc(50% + 153px)),
-    url(assets/tron-city.webp) 51% center / auto var(--city-height) no-repeat;
-}
-#app.tron-art #nav button { padding-block:9px; text-shadow:0 1px 3px #000 }
-#app.tron-art #nav button:hover { background:#12465ecc }
-#app.tron-art #nav button.active {
-  background:var(--grid-cyan);
-  color:#001321;
-  border-left-color:var(--grid-cyan);
-  text-shadow:none;
-  font-weight:700;
-}
-#app.tron-art #nav button.active:focus-visible { outline-color:#031b2c }
-@media(min-width:951px) and (max-height:1020px) {
-  #app.tron-art .brand { padding:12px }
-  #app.tron-art #nav { padding-top:0 }
-  #app.tron-art #nav > span { padding-block:10px 4px }
-  #app.tron-art #nav button { padding-block:7px }
-}
-@media(min-width:951px) and (max-height:840px) {
-  #app.tron-art .brand { padding-block:7px }
-  #app.tron-art #nav > span { padding-block:5px 2px }
-  #app.tron-art #nav button { padding-block:5px }
-}
-body #app.tron-art header {
-  --rider-left:41%;
-  --rider-height:54px;
-  background:var(--grid-night);
-  border-color:#29c8e4;
-  text-shadow:0 1px 3px #00101b;
-}
-body #app.tron-art header::before {
-  content:"";
-  position:absolute;
-  inset:0 auto 0 11%;
-  width:39%;
-  pointer-events:none;
-  background:linear-gradient(90deg,var(--grid-night),transparent 26%,transparent 70%,var(--grid-night)),
-    url(assets/tron-city.webp) center 19% / 100% 145% no-repeat;
-  z-index:-1;
-}
-/* Leave the rider a clear lane between the page title and account controls. */
-#app.tron-art #pageTitle,
-#app.tron-art #who {
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-#app.tron-art #pageTitle { max-width:calc(var(--rider-left) - 32px) }
-#app.tron-art #who { max-width:clamp(80px,calc(59vw - 653px),200px) }
-#app.tron-art header::after,
-#app.tron-art #pageTitle::after {
-  content:"";
-  position:absolute;
-  left:var(--rider-left);
-  bottom:0;
-  height:var(--rider-height);
-  pointer-events:none;
-  z-index:-1;
-}
-#app.tron-art #pageTitle::after {
-  width:92px;
-  background:url(assets/tron-rider.svg) left bottom / contain no-repeat;
-  -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);
-  mask-image:linear-gradient(90deg,#000 84%,transparent);
-}
-#app.tron-art header::after {
-  width:min(220px,45%);
-  bottom:1px;
-  background:linear-gradient(178deg,transparent 57%,#00dbff59 60%,transparent 63%),
-    linear-gradient(178deg,transparent 68%,#26efff 69%,transparent 72%),
-    linear-gradient(178deg,transparent 72%,#00acff80 76%,transparent 85%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 28%,transparent);
-}
-body #app.tron-art header #role { color:white; background:#071c2bdb }
-body #app.tron-art header :is(#quickSearchButton,#logout) { background:#03121ddd; border-color:#87b9cf }
-@media(max-width:950px) {
-  body #app.tron-art header {
-    --rider-left:43%;
-    --rider-height:35px;
-    height:82px;
-    padding-bottom:21px;
-    background:linear-gradient(#02111fbf,#02111fbb 55%,transparent 90%),
-      url(assets/tron-city.webp) center 61% / 100% auto no-repeat,var(--grid-night);
-  }
-  body #app.tron-art header::before { display:none }
-  #app.tron-art #pageTitle { max-width:none }
-  #app.tron-art #pageTitle::after { width:60px }
-  #app.tron-art #nav { position:relative; isolation:isolate; padding-bottom:0 }
-  #app.tron-art #nav::after {
-    content:"";
-    position:absolute;
-    /* The road crosses the right edge at 81% of the centred skyline.
-       Align both tyre contact points to that slope, independently of badges. */
-    right:6px;
-    top:calc(50% + var(--city-height) * .31);
-    width:min(24%,76px);
-    aspect-ratio:480 / 284;
-    transform:translateY(-84%) rotate(16deg);
-    z-index:-1;
-    pointer-events:none;
-    background:url(assets/tron-rider.svg) center / contain no-repeat;
-    -webkit-mask-image:linear-gradient(90deg,#000 83%,transparent);
-    mask-image:linear-gradient(90deg,#000 83%,transparent);
-  }
-}
-@media(max-width:359px) {
-  body #app.tron-art header { padding-inline:6px; gap:3px }
-  #app.tron-art header > div { gap:4px }
-  body #app.tron-art header #role { padding-inline:4px }
-}
-
-/* Scope the dark workspace to the dashboard, including its expanded lists. */
-#app.tron-art main:has(#dashboard) { min-height:100vh; background:var(--grid-night) }
-#app.tron-art #content:has(>#dashboard) > :is(.title,.sub),
-.tron-art #dashboard > :not(.dashboard-tools),
-.tron-art #dashboard :is(.dashboard-links,.dashboard-search,.patient-search-summary,.empty) {
-  --ink:#f5faff;
-  color-scheme:dark;
-  --navy:var(--ink);
-  --muted:#bcd3e1;
-  --blue:var(--grid-cyan);
-  --line:var(--grid-edge);
-  --pale:#103348;
-  color:var(--ink);
-}
-.tron-art #dashboard :is(.card,.dashboard-next,.dashboard-list button,.dashboard-special button,.dashboard-links .secondary) {
-  background:var(--grid-panel);
-  color:var(--ink);
-  border-color:var(--line);
-}
-.tron-art #dashboard .dashboard-action b { color:#ffdc72 }
-.tron-art #dashboard .dashboard-action { border-left-color:var(--grid-cyan) }
-.tron-art #dashboard .dashboard-links .secondary { border-color:var(--grid-cyan) }
-.tron-art #dashboard :is(.dashboard-links button,.dashboard-next,.dashboard-list button,.dashboard-special button):hover {
-  background:var(--pale);
-}
-.tron-art #dashboard :is(button,summary,input):focus-visible { outline:3px solid var(--grid-cyan) }
-.tron-art #dashboard .patient-search-results { color:var(--ink); color-scheme:light }
-.tron-art #dashboard .dashboard-search input { background:#051827; color:var(--ink); border-color:#719cb2 }
-.tron-art #dashboard .dashboard-search input::placeholder { color:var(--muted) }

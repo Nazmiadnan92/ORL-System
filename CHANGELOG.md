@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2027-01-02 — 111
+
+- Refreshed all 14 account themes. The active menu, main action and selected OT date now use separate colours. Capacity and clinical status indicators keep their existing meanings.
+- Removed TRON city and motorcycle artwork from navigation and the dark overrides from the Webmaster Dashboard and Pilihan B schedule. TRON uses an ice-blue workspace, white date and case panels, and plain midnight-blue navigation for every role.
+- Existing saved preferences, legacy names and the Webmaster layout switch continue to work without a database migration.
+
 ## 2027-01-02 — 110
 
 - Refined empty-slot buttons in OT Schedule for Webmasters using Pilihan B. Request and Assign use the selected theme. Close and Reopen have outlined buttons with clearer focus and contrast. Narrow screens use equal widths and stack actions when needed.

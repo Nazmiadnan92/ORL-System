@@ -51,71 +51,36 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       assert.equal(overflow,false,`Theme picker at ${width}px`);
       assert.equal(await page.locator('.theme-options').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<=800?2:3);
     }
-    const artwork=()=>page.evaluate(()=>{
-      const painted=(selector,pseudo,file)=>getComputedStyle(document.querySelector(selector),pseudo).backgroundImage.includes(file);
-      return [
-        painted('#nav',null,'tron-city.webp'),
-        painted('header',innerWidth<=950?null:'::before','tron-city.webp'),
-        painted('#pageTitle','::after','tron-rider.svg'),
-        painted('#nav','::after','tron-rider.svg')
-      ];
+    const navigation=()=>page.evaluate(()=>{
+      const image=(selector,pseudo)=>getComputedStyle(document.querySelector(selector),pseudo).backgroundImage;
+      const drawer=document.querySelector('aside'),bar=document.querySelector('#app header');
+      const surfaces=[image('aside'),image('#nav'),image('#nav','::after'),image('#app header'),
+        image('#app header','::before'),image('#app header','::after'),image('#pageTitle','::after')];
+      return {
+        images:surfaces.filter(s=>s.includes('url(')),
+        overflow:bar.scrollWidth>bar.clientWidth+1||drawer.scrollWidth>drawer.clientWidth+1,
+        base:getComputedStyle(document.body).backgroundColor
+      };
     });
-    const plain=[false,false,false,false],mobile=[true,true,true,true],desktop=[true,true,true,false];
-    const themed=await page.evaluate(()=>Promise.all(['tron-city.webp','tron-rider.svg'].map(async file=>{
-      const img=new Image();
-      img.src='assets/'+file;
-      await img.decode();
-      return img.naturalWidth;
-    })));
-    assert.ok(themed[0]>=1600 && themed[1]>0);
     for(const width of [320,390,768,950,951,1101,1280]){
       await page.setViewportSize({width,height:width<=950?844:720});
       for(const role of ['STAFF','ADMIN','WEBMASTER']){
         await page.evaluate(role=>{user.role=role;applyTheme('TRON')},role);
-        assert.deepEqual(await artwork(),role==='WEBMASTER'?(width<=950?mobile:desktop):plain,role+' '+width);
+        assert.deepEqual(await navigation(),{images:[],overflow:false,base:'rgb(237, 247, 250)'},role+' '+width);
       }
-      if(width<=950){
-        const positions=await page.locator('#nav').evaluate(nav=>{
-          const rider=()=>{
-            const style=getComputedStyle(nav,'::after');
-            // The wheel contact line is 84% down the rotated artwork.
-            const y=parseFloat(style.top)+new DOMMatrix(style.transform).m42+parseFloat(style.height)*.84;
-            return y-nav.getBoundingClientRect().height/2;
-          };
-          const badge=document.createElement('i');
-          badge.className='nav-badge';
-          badge.textContent='1';
-          const before=rider();
-          nav.querySelector('[data-page="management"]').append(badge);
-          const after=rider();
-          const fits=nav.parentElement.scrollWidth<=nav.parentElement.clientWidth;
-          badge.remove();
-          if(!fits)throw Error('TRON drawer overflows horizontally');
-          return [before,after];
-        });
-        assert.ok(Math.abs(positions[0]-98)<1,'TRON road height at '+width);
-        assert.equal(positions[0],positions[1],'TRON rider stays on the road when a counter appears at '+width);
-      }
-      const layout=await page.evaluate(()=>{
-        const bar=document.querySelector('#app header'),bike=getComputedStyle(document.querySelector('#pageTitle'),'::after');
-        const bikeRight=parseFloat(bike.left)+parseFloat(bike.width);
-        const searchLeft=document.querySelector('#quickSearchButton').getBoundingClientRect().left-bar.getBoundingClientRect().left;
-        return {overflow:bar.scrollWidth>bar.clientWidth,footer:getComputedStyle(document.querySelector('aside'),'::after').content,
-          safe:bike.pointerEvents==='none'&&(innerWidth<=950||bikeRight<=searchLeft)};
-      });
-      assert.deepEqual(layout,{overflow:false,footer:'none',safe:true},'TRON controls '+width);
     }
-    const accents=new Set();
+    const accents=new Set(),dates=new Set();
     for(const [index,id] of ids.entries()){
       await choices.nth(index).click();
       await page.waitForFunction(id=>document.body.dataset.theme===id&&document.querySelector('.theme-option[aria-pressed="true"]')?.getAttribute('onclick')===`saveTheme('${id}')`,id);
-      assert.deepEqual(await artwork(),id==='TRON'?desktop:plain,id);
+      assert.deepEqual((await navigation()).images,[],id);
       const colours=await page.evaluate(()=>{
         const swatch=document.createElement('span');document.body.append(swatch);
         const colour=variable=>{swatch.style.color=`var(${variable})`;return getComputedStyle(swatch).color};
         const header=getComputedStyle(document.querySelector('#app header'));
+        const active=getComputedStyle(document.querySelector('#nav button.active'));
         const action=getComputedStyle(document.querySelector('#passwordForm button.primary'));
-        const result={ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:colour('--theme-accent'),header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
+        const result={date:colour('--theme-date'),active:active.color,ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:active.backgroundColor,header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
       });
       const contrast=(a,b)=>{const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
       assert.ok(contrast(colours.ink,colours.bg)>=4.5,`${id} body contrast`);
@@ -125,11 +90,15 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
       assert.ok(contrast('rgb(255,255,255)',colours.blue)>=4.5,`${id} link contrast`);
       assert.ok(contrast(colours.headerText,colours.header)>=4.5,`${id} header contrast`);
       assert.ok(contrast(colours.actionText,colours.action)>=4.5,`${id} action contrast`);
-      assert.equal(new Set([colours.end,colours.header,colours.action,colours.bg,colours.accent]).size,5,`${id} five distinct visible colours`);
+      assert.equal(new Set([colours.date,colours.header,colours.action,colours.bg,colours.accent]).size,5,`${id} five distinct visible colours`);
+      assert.ok(contrast(colours.active,colours.accent)>=4.5,id+' active navigation contrast');
+      assert.ok(contrast(colours.ink,colours.date)>=4.5,id+' OT date contrast');
+      dates.add(colours.date);
       accents.add(colours.accent);
       assert.equal(await page.evaluate(()=>localStorage.getItem('orl_theme_synthetic')),id);
     }
     assert.deepEqual(await page.evaluate(()=>themeWrites),ids);
+    assert.equal(dates.size,ids.length,'Each theme has a distinct OT selection colour');
     assert.equal(accents.size,ids.length,'Each theme has a distinct navigation accent');
     await page.evaluate(()=>{user.role='STAFF';return go('account')});
     assert.equal(await page.locator('.theme-option[aria-pressed="true"]').innerText(),'Avatar');

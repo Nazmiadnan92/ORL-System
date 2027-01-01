@@ -1113,7 +1113,6 @@ function themeOption(t,selected){return `<button type="button" class="theme-opti
 function applyTheme(theme){
   const chosen=themes.some(t=>t.id===theme)?theme:(legacyThemeMap.get(theme)||'TRON');
   document.body.dataset.theme=chosen;
-  $('#app').classList.toggle('tron-art',user?.role==='WEBMASTER'&&chosen==='TRON');
   if(user?.username)localStorage.setItem('orl_theme_'+user.username.toLowerCase(),chosen)
 }
 async function loadAccountTheme(){const cached=localStorage.getItem('orl_theme_'+user.username.toLowerCase());applyTheme(cached||'OCEAN');try{const rows=await rpc('orl_get_account_settings',{p_session_token:token});if(rows[0]){user.theme=rows[0].theme||'OCEAN';applyTheme(user.theme)}}catch{}}

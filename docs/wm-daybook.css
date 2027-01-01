@@ -16,9 +16,6 @@
 #dashboard.wb-home .dashboard-links button {flex:1}
 #dashboard.wb-home .dashboard-pending {margin-bottom:12px}
 #dashboard.wb-home .wb-date label {color:var(--ink)}
-.tron-art #dashboard.wb-home .wb-date {color:var(--ink);--ink:#f5faff}
-.tron-art #dashboard.wb-home .wb-date input {background:var(--grid-panel);border-color:var(--grid-edge);color:var(--ink);color-scheme:dark}
-.tron-art #dashboard.wb-home .wb-date button {background:var(--grid-panel);border-color:var(--grid-cyan);color:var(--ink)}
 .wb-tools .schedule-info {display:none}
 .wb-tools .wb-date {align-items:center}
 .wb-tools .wb-date label {display:flex;align-items:center;gap:8px}
@@ -30,7 +27,7 @@
   gap:16px;align-items:start;
   scroll-margin-top:76px;
   --wb-panel:white;
-  --wb-tint:var(--pale);
+  --wb-tint:var(--bg);
 }
 .wb-book :is(.wb-register,.wb-day) {
   min-width:0;background:var(--wb-panel);border:1px solid var(--line);border-radius:12px;
@@ -48,10 +45,17 @@
   box-shadow:none;transform:none;white-space:normal;overflow-wrap:anywhere;
 }
 .wb-dates button {border-left:4px solid transparent;font-variant-numeric:tabular-nums;font-weight:500}
-.wb-dates button[aria-pressed=true] {background:var(--wb-tint);border-left-color:var(--blue);color:var(--navy)}
+#scheduleList.wb-book .wb-dates button[aria-pressed=true] {background:var(--theme-date);border-left-color:var(--blue);color:var(--ink)}
 .wb-dates b {font-size:16px}
 .wb-book small {display:block;font-size:13px;line-height:1.45}
 .wb-dates small,.wb-case small {color:var(--muted);font-weight:400}
+.wb-dates button[aria-pressed=true] small {color:inherit}
+#scheduleList.wb-book .wb-dates button[aria-pressed=true]:is(:hover,:focus-visible) {
+  outline:2px solid var(--blue);outline-offset:-3px
+}
+@media(max-width:760px){
+  #scheduleList.wb-book .wb-nav {background:var(--theme-date);color:var(--ink)}
+}
 .wb-book .wb-day {overflow:hidden;scroll-margin-top:78px}
 .wb-nav {display:flex;align-items:center;padding:9px 12px;gap:6px;font-weight:bold}
 .wb-nav span {margin-right:auto}
@@ -92,19 +96,6 @@
 #modal .wb-details .slot-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}
 #modal .wb-details .slot-actions button {white-space:normal;min-height:44px}
 #modal .wb-details .slot-actions .remove-slot {grid-column-end:-1}
-.tron-art main:has(.wb-book) {background:var(--grid-night);min-height:100vh}
-.tron-art #content:has(.wb-book)>.title {color:white}
-.tron-art #scheduleList.wb-book {
-  --wb-panel:var(--grid-panel);--wb-tint:#103348;--line:var(--grid-edge);
-  --ink:#f5faff;--muted:#c6dce8;--blue:var(--grid-cyan);--navy:var(--ink);
-  color:var(--ink)
-}
-.tron-art .wb-book :is(.wb-nav button,.wb-filter select,.session-controls summary) {background:var(--grid-panel);color:var(--ink);border-color:var(--line)}
-.tron-art .wb-book .session-head {background:var(--grid-panel)}
-.tron-art .wb-book .session-summary span:not(.main-availability) {color:var(--ink)}
-.tron-art .wb-book .session-controls button.mini {background:#103348;color:white}
-.tron-art .wb-book .session-controls button.danger {background:#a32030}
-.tron-art .wb-book .slot-card-empty .slot-title {color:#123247}
 @media(max-width:1080px){
   #dashboard.wb-home .dashboard-tools {grid-template-columns:1fr}
   .wb-day .wb-case {grid-template-columns:35px minmax(0,1fr) auto 10px;gap:6px 9px}
@@ -151,17 +142,6 @@
 #dashboard.wb-home .wb-date label {gap:4px;line-height:20px}
 #dashboard.wb-home .wb-date input {padding:6px 9px}
 #dashboard.wb-home .wb-date button {margin:0}
-.tron-art #content:has(.wb-book) :is(.wb-tools,.special-directory) {color:var(--grid-ink,#f5faff);background:var(--grid-panel);border-color:var(--grid-edge)}
-.tron-art #content:has(.wb-book) :is(.wb-tools button.secondary,.wb-tools summary,.wb-tools input,.special-directory summary) {color:#f5faff;background:var(--grid-panel);border-color:var(--grid-edge);color-scheme:dark}
-.tron-art #content:has(.wb-book) .special-directory-row {color:var(--ink);background:white}
-.tron-art #content:has(.wb-book) .wb-tools .month-options {background:white;color:#142837}
-.tron-art #content:has(.wb-book) .wb-tools .month-options select {color:#142837}
-.tron-art #scheduleList.wb-book .slot-card-empty .slot-title {color:var(--ink)}
-.tron-art #scheduleList.wb-book .slot-card-empty .badge {color:#172c40}
-.tron-art #scheduleList.wb-book .slot-card-empty {background:var(--wb-panel);color:var(--ink)}
-.tron-art #scheduleList.wb-book .slot-card-empty .muted {color:var(--muted)}
-.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-title {color:#243449}
-.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .muted {color:#243449}
 .wb-book .wb-case .wb-clinical {line-height:1.5}
 .wb-book .wb-case .wb-clinical small {margin-top:3px}
 .wb-case .wb-clinical small:before {content:'Dx · ';font-weight:650}
@@ -216,20 +196,6 @@
   .wb-tools .month-switch:has([open]) {max-width:none;flex-basis:100%}
   .wb-book .wb-day .session-head {padding-top:0}
 }
-.tron-art #content:has(.wb-book) .schedule-month-footer,
-.tron-art #content:has(.wb-book) .schedule-month-footer button {
-  color:#f5faff;background:var(--grid-panel);border-color:var(--grid-edge)
-}
-.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-title,
-.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .muted {color:#243449}
-.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty {background:#e2e8ee}
-.tron-art #scheduleList.wb-book .wb-case small {color:#ccdfec}
-
-.tron-art #scheduleList.wb-book .special-day .session-date {color:#d7b9ff}
-.tron-art #scheduleList.wb-book :is(.past,.cancelled,.holiday) .session-date {color:#ffccd1}
-.tron-art #scheduleList.wb-book .session-date em {color:#ffd5be}
-.tron-art #scheduleList.wb-book .session-summary .past-notice {color:#243449;background:#e2e8ee}
-.tron-art #scheduleList.wb-book .wb-day .manage-ot-actions .mini:not(.danger){color:var(--ink);background:var(--wb-tint)}
 @media(max-width:480px){
   #dashboard.wb-home .wb-date input {font-size:16px}
   .wb-book .wb-filter select {font-size:16px}
@@ -249,12 +215,6 @@
   justify-content:flex-end;
   gap:8px;
   --slot-accent:var(--blue);
-}
-.tron-art #scheduleList.wb-book .slot-card-empty:not(.closed-empty) .slot-actions {
-  --slot-accent:var(--grid-cyan);
-}
-.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-actions {
-  --slot-accent:#134962;
 }
 /* The classic Close Slot rule has an important solid fill. */
 #scheduleList.wb-book .slot-card-empty .slot-actions button.mini {
