@@ -16,6 +16,7 @@ function refreshPastOtCards(){
  for(const session of window._schedule||[]){
   const card=document.getElementById('d-'+session.ot_date);
   if(!card||card.classList.contains('past')||!isPastOtDate(session.ot_date))continue;
+  if(globalThis.orlDaybook?.refreshDate(card.closest('.wb-book')))break;
   const open=card.classList.contains('open'),left=card.querySelector('.slot-grid')?.scrollLeft||0;
   const holder=document.createElement('div');holder.innerHTML=scheduleCard(session,window._holidays||[]);
   const next=holder.firstElementChild;if(open)next.classList.add('open');card.replaceWith(next);

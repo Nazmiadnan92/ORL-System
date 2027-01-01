@@ -444,7 +444,7 @@ async function schedule(year,month,choosingYear=false){
     window._schedule=rows;window._specialOtDays=specials;rememberScheduleView(y,m);window._holidays=hs;
     $('#monthTabs').innerHTML=scheduleMonthTabs(counts,y,m);
     $('#specialDays').innerHTML=renderSpecialDays(specials);
-    list.innerHTML=rows.map(s=>scheduleCard(s,hs)).join('')||'<div class="card empty">No OT sessions for this month.</div>';
+    if(!globalThis.orlDaybook?.render(list,rows,hs))list.innerHTML=rows.map(s=>scheduleCard(s,hs)).join('')||'<div class="card empty">No OT sessions for this month.</div>';
     return true;
   }catch(e){
     if(stillCurrent()){
@@ -470,7 +470,7 @@ async function findNearestAvailableSlot(button){
         if(!found)continue;
         const loading=schedule(year,month),list=$('#scheduleList');
         if(!await loading||token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;
-        setTimeout(()=>{if(token!==owner||!list.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+found.ot_date);if(!card)return;card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight');const slot=card.querySelector('.collapsed-slot.available');if(slot)slot.classList.add('nearest-slot-highlight')},100);
+        setTimeout(()=>{if(token!==owner||!list.isConnected||$('#scheduleList')!==list)return;const card=globalThis.orlDaybook?.locate(found.ot_date)||document.getElementById('d-'+found.ot_date);if(!card)return;card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight');const slot=list.classList.contains('wb-book')?card.querySelector('.slot-card-empty.available'):card.querySelector('.collapsed-slot.available');if(slot)slot.classList.add('nearest-slot-highlight')},100);
         toast(`Nearest available slot: ${formatSystemDate(found.ot_date)}.`);return;
       }
     }
@@ -654,7 +654,7 @@ async function showPostponedPatient(date,requestId,owner){
     const session=(window._schedule||[]).find(s=>s.ot_date===date);
     // Same-day Main compaction may change the final slot; follow the request, not its old slot number.
     const slot=session?.slots.find(s=>s.request_id===requestId);
-    const card=document.getElementById('d-'+date);
+    const card=globalThis.orlDaybook?.locate(date)||document.getElementById('d-'+date);
     const row=slot&&card?[...card.querySelectorAll('[data-request-id]')].find(r=>r.dataset.requestId===requestId):null;
     if(!row){notice();return false}
     card.classList.add('open');
@@ -847,7 +847,7 @@ async function refreshManagementEdit(id){
 function jumpToRequest(date,requestId=''){
   if(!date){toast('This request has no OT slot yet.');return}
   if(guardRequestExit(()=>jumpToRequest(date,requestId)))return;
-  const d=new Date(date+'T12:00:00'),owner=token,loading=go('schedule',d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');Promise.resolve(loading).then(loaded=>{if(!loaded)return;setTimeout(()=>{if(token!==owner||currentPage!=='schedule'||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(!card)return;if(!card.classList.contains('open'))card.querySelector('.session-toggle')?.click();const row=requestId?[...card.querySelectorAll('[data-request-id]')].find(x=>x.dataset.requestId===requestId):null,target=row||card;target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});if(row){row.classList.remove('request-jump-highlight');void row.offsetWidth;row.classList.add('request-jump-highlight');setTimeout(()=>row.classList.remove('request-jump-highlight'),2600)}},120)})}
+  const d=new Date(date+'T12:00:00'),owner=token,loading=go('schedule',d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');Promise.resolve(loading).then(loaded=>{if(!loaded)return;setTimeout(()=>{if(token!==owner||currentPage!=='schedule'||!list?.isConnected||$('#scheduleList')!==list)return;const card=globalThis.orlDaybook?.locate(date)||document.getElementById('d-'+date);if(!card)return;if(!card.classList.contains('open'))card.querySelector('.session-toggle')?.click();const row=requestId?[...card.querySelectorAll('[data-request-id]')].find(x=>x.dataset.requestId===requestId):null,target=row||card;target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});if(row){row.classList.remove('request-jump-highlight');void row.offsetWidth;row.classList.add('request-jump-highlight');setTimeout(()=>row.classList.remove('request-jump-highlight'),2600)}},120)})}
 async function openEditFromRequest(requestId,date){if(!date){toast('This request has no OT date. Reload the list before editing.');return}const d=new Date(date+'T12:00:00'),owner=token,source=$('#requestRows'),read=Symbol('request edit');window._requestEditRead=read;const stillCurrent=()=>token===owner&&source?.isConnected&&$('#requestRows')===source&&window._requestEditRead===read;try{const rows=await rpc('orl_get_schedule',{p_session_token:owner,p_year:d.getFullYear(),p_month:d.getMonth()+1});if(!stillCurrent())return;const slot=rows.flatMap(x=>x.slots).find(x=>x.request_id===requestId);window._schedule=rows;window._scheduleYM={year:d.getFullYear(),month:d.getMonth()+1};if(slot)editSlot(slot.id);else toast('The OT slot changed. Reload the list before editing.')}catch(e){if(stillCurrent())toast(e.message)}}
 let reviewBusy=false;
 function protectedReviewSelection(id,fromSchedule=false){
@@ -1105,6 +1105,7 @@ async function account(){
     if(!a)throw new Error('Account settings are unavailable.');
     user.theme=a.theme||'OCEAN';applyTheme(user.theme);
     c.innerHTML=head('Account Settings','Settings are saved separately for '+esc(a.display_name)+'.')+`<div class="account-grid"><section class="card account-panel"><h2>Change Password</h2><p>${passwordRuleText} Changing your password signs out any other active sessions.</p><form id="passwordForm"><div class="field"><label>Current Password<input name="current_password" type="password" autocomplete="current-password" required></label></div><div class="field"><label>New Password<input name="new_password" type="password" minlength="8" maxlength="14" autocomplete="new-password" required></label></div><div class="field"><label>Confirm New Password<input name="confirm_password" type="password" minlength="8" maxlength="14" autocomplete="new-password" required></label></div>${passwordRequirementsMarkup()}<div class="actions"><button class="primary">Change Password</button></div></form></section><section class="card account-panel theme-panel"><h2>Colour Theme</h2><p>Select a colour composition. Your choice follows your account on every device.</p><div class="theme-options">${themes.map(t=>themeOption(t,document.body.dataset.theme)).join('')}</div></section></div>`;
+    globalThis.orlDaybook?.settings(c);
     const form=$('#passwordForm');if(user.role==='STAFF')configureStaffPinAccount(form);else{form.onsubmit=changeOwnPassword;bindPasswordRequirements(form)}
   }catch(e){c.innerHTML=head('Account Settings')+`<div class="card empty">${esc(e.message)}<br>Account Settings package 044 must be installed first.</div>`}
 }
@@ -1190,6 +1191,7 @@ async function dashboard(){
       <details class="card dashboard-panel block"><summary>Recent System Activity</summary>
         ${activity.length?`<div class="activity-list">${activity.map(x=>`<div><span>${new Date(x.occurred_at).toLocaleString()}</span><b>${esc(x.user_name||'System')}</b><strong>${esc(x.action.replaceAll('_',' '))}</strong><small>${esc(x.details)}</small></div>`).join('')}</div>`:'<div class="empty">No recent activity.</div>'}
       </details>`:''}`;
+    globalThis.orlDaybook?.dashboard(target);
     $('#patientSearch').onsubmit=findPatient;
     target.onclick=event=>{
       const button=event.target.closest('[data-drill]');
@@ -1285,7 +1287,7 @@ async function openDashboardList(kind,label,total){
     box.innerHTML=scope+change+listing(items)+'<div class="actions">'+action(page,esc($('#nav [data-page="'+page+'"]').textContent.trim()))+'</div>';
   }catch(e){if(active())box.textContent=e.message}
 }
-async function showSpecialDate(date){const d=new Date(date+'T12:00:00'),owner=token,loading=schedule(d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');if(!await loading)return;setTimeout(()=>{if(token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;const card=document.getElementById('d-'+date);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight')}},100)}
+async function showSpecialDate(date){const d=new Date(date+'T12:00:00'),owner=token,loading=schedule(d.getFullYear(),d.getMonth()+1),list=$('#scheduleList');if(!await loading)return;setTimeout(()=>{if(token!==owner||!list?.isConnected||$('#scheduleList')!==list)return;const card=globalThis.orlDaybook?.locate(date)||document.getElementById('d-'+date);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('date-highlight')}},100)}
 async function database(){if(user.role!=='WEBMASTER'){go('dashboard');return}const c=$('#content');c.innerHTML=head('Database Management','Webmaster-only tools for database inspection, backup, repair and controlled data removal.')+`<div id="dbStats" class="cards"><div class="card empty ui-loading-card" role="status">Loading database overview…</div></div><div class="db-tabs"><button onclick="dbFind()">${globalThis.orlUi?.icon?.('search')||''}Find Patient</button><button onclick="dbCancelled()">Cancelled Records</button><button onclick="dbClearManagement()">Clear Management</button><button onclick="dbDuplicates()">Duplicate Detector</button><button onclick="dbHealth()">Orphan Checker & Repair</button><button onclick="dbAudit()">Audit Cleanup</button><button onclick="dbImport()">Import Backup</button><button onclick="dbExport()">Export Backup</button></div><div id="dbBody"></div>`;try{const d=await rpc('orl_db_overview',{p_session_token:token});$('#dbStats').innerHTML=`<div class="card stat"><b>${d.patients}</b><span>Patients</span></div><div class="card stat"><b>${d.requests}</b><span>Requests</span></div><div class="card stat"><b>${d.active_slots}</b><span>Occupied Slots</span></div><div class="card stat"><b>${d.cancelled}</b><span>Cancelled</span></div><div class="card stat"><b>${d.postponed}</b><span>Postponed</span></div><div class="card stat"><b>${d.users}</b><span>Users</span></div><div class="card stat"><b>${d.audit}</b><span>Audit Records</span></div><div class="card stat"><b>${formatBytes(d.database_bytes)}</b><span>Database Size</span></div>`;dbFind()}catch(e){$('#dbBody').innerHTML=`<div class="card empty">${esc(e.message)}<br>Database Management package 012 must be installed first.</div>`}}
 const formatBytes=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return(n/1024).toFixed(1)+' KB';return(n/1048576).toFixed(1)+' MB'};
 function dbFind(){$('#dbBody').innerHTML=`<section class="db-panel"><h2>Find Patient Data</h2><form id="dbFindForm" class="toolbar">${managementSearch('dbMrn','Find Patient Data','MRN, patient IC, name or request ID',true)}<button class="primary">Find</button></form><div id="dbResults" aria-live="polite"></div></section>`;$('#dbFindForm').onsubmit=async e=>{e.preventDefault();const query=$('#dbMrn').value.trim(),box=$('#dbResults'),owner=token,read=box._read=Symbol();if(!query)return;box.innerHTML='<div class="empty">Searching…</div>';try{const rows=await rpc('orl_db_find_patient',{p_session_token:owner,p_query:query});if(token!==owner||!box.isConnected||box._read!==read)return;const sameMrn=rows.length>0&&rows[0].mrn&&rows.every(r=>r.mrn===rows[0].mrn);box.innerHTML=rows.length?'<p class="result-count" role="status">'+rows.length+' matching record'+(rows.length===1?'':'s')+'</p>'+dbPatientTable(rows,sameMrn):'<div class="empty">0 results. No matching patient records.</div>'}catch(x){if(token===owner&&box.isConnected&&box._read===read)box.innerHTML=`<div class="empty">${esc(x.message)}</div>`}}}
@@ -2033,7 +2035,7 @@ function collapsedSlot(sl,s){
   if(directRequestAllowed(sl,s))return `<button type="button" class="${cls} click-request" onclick="requestSlot('${sl.id}')" title="Available — click to request">${label}${sl.type==='SPECIAL'?'':'<small>Request</small>'}</button>`;
   return `<span class="${cls}">${label}</span>`;
 }
-function scheduleCard(s,hs){
+function scheduleCard(s,hs,daybook=false){
   const available=s.slots.filter(x=>x.status==='AVAILABLE').length,reserved=s.slots.filter(x=>x.status==='RESERVED').length,confirmed=s.slots.filter(x=>x.status==='CONFIRMED').length,admin=user.role!=='STAFF';
   return `<article class="session-card ${isPastOtDate(s.ot_date)?'past':''} ${s.status.toLowerCase()} ${s.special_title&&s.status==='ACTIVE'&&!s.holiday_name?'special-day':''}" id="d-${s.ot_date}"><div class="session-head"><div><div class="session-date">${esc(s.day_name)}, ${formatSystemDate(s.ot_date)} ${isPastOtDate(s.ot_date)?status('PAST')+(s.status==='ACTIVE'?'':status(s.status)):status(s.status)} ${s.special_title?`<span class="badge">${globalThis.orlUi?.icon?.('tag')||''}${esc(s.special_title)}</span>`:''} ${s.holiday_name?`<em>${esc(s.holiday_name)}</em>`:''}</div><div class="admit">Admission: ${formatSystemDate(admissionDate(s.ot_date,hs))}</div>${window.orlDayNotes?.render(s)||''}<div class="session-summary">${sessionAvailability(s)}<span>${confirmed} Confirmed</span>${reserved?`<span>${reserved} Pending Approval</span>`:''}</div></div><div class="session-controls">
     <button type="button" class="session-toggle" onclick="toggleOT('${s.ot_date}',this)">View OT ▾</button>
@@ -2047,7 +2049,7 @@ function scheduleCard(s,hs){
         ${isPastOtDate(s.ot_date)?'':s.status==='ACTIVE'?`<button class="danger mini" onclick="setSession('${s.session_id}','CANCELLED')">Cancel OT</button>`:`<button class="mini" onclick="setSession('${s.session_id}','ACTIVE')">Activate (Override)</button>`}
       </div>
     </details>`:''}
-  </div></div><div class="collapsed-slots">${s.slots.map(sl=>collapsedSlot(sl,s)).join('')}</div><div class="slot-grid"><div class="slot-list-head"><span>Slot / Status</span><span>Patient / MRN / IC</span><span>Age</span><span>Phone</span><span>Diagnosis</span><span>Surgery / Procedure</span><span>Doctor / Specialist</span><span>Sub-specialty / Remark</span><span>Actions</span></div>${s.slots.map(sl=>slotCard(sl,s,admin)).join('')}</div></article>`;
+  </div></div>${daybook?'':`<div class="collapsed-slots">${s.slots.map(sl=>collapsedSlot(sl,s)).join('')}</div>`}<div class="slot-grid"><div class="slot-list-head"><span>Slot / Status</span><span>Patient / MRN / IC</span><span>Age</span><span>Phone</span><span>Diagnosis</span><span>Surgery / Procedure</span><span>Doctor / Specialist</span><span>Sub-specialty / Remark</span><span>Actions</span></div>${s.slots.map((sl,index)=>daybook?window.orlDaybook.row(sl,s,index):slotCard(sl,s,admin)).join('')}</div></article>`;
 }
 function captureScheduleState(){
   const open=$$('.session-card.open').map(card=>card.id.replace(/^d-/,'')),horizontal={};
@@ -2078,7 +2080,7 @@ async function reloadSchedule(options={}){
     window._schedule=rows;window._holidays=holidays;window._specialOtDays=specials;
     $('#monthTabs').innerHTML=scheduleMonthTabs(counts,y,m);
     $('#specialDays').innerHTML=renderSpecialDays(specials);
-    list.innerHTML=rows.map(session=>scheduleCard(session,holidays)).join('')||'<div class="card empty">No OT sessions for this month.</div>';
+    if(!globalThis.orlDaybook?.render(list,rows,holidays,options.forceOpenDate))list.innerHTML=rows.map(session=>scheduleCard(session,holidays)).join('')||'<div class="card empty">No OT sessions for this month.</div>';
     restoreScheduleState(viewState,options.forceOpenDate||'',stillCurrent);
     if(options.updatedId)window.orlUi?.highlight?.([...list.querySelectorAll('[data-request-id]')].find(row=>row.dataset.requestId===options.updatedId));
     return true;

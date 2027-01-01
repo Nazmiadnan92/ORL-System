@@ -2,6 +2,12 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2027-01-01 — 109
+
+- Added a Webmaster-only switch under Account Settings for Pilihan B. It starts off, saves only this account's layout choice in the current browser and restores the classic layout when switched off. Staff and Admin keep the existing interface.
+- Added a date shortcut alongside dashboard search, a date register with separate Main and Special availability, and a selected-day list with masked case details. On phones, open a day, tap a case and close the sheet to resume at the same position.
+- Kept the existing OT controls, access checks, clinical actions and OT List. This release needs no database migration.
+
 ## 2026-12-31 — 108
 
 - Aligned the Webmaster TRON mobile menu rider with the illuminated road. Request counters no longer shift the motorcycle above the skyline.

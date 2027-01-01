@@ -1,0 +1,243 @@
+/* All layout changes are descendants of the opt-in Webmaster controls. */
+.wb-option {padding:18px;margin-bottom:16px}
+.wb-option label {display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.wb-option p {margin:4px 0;color:var(--muted)}
+.wb-option input {appearance:none;width:46px;height:26px;flex:none;border:1px solid var(--muted);padding:3px;border-radius:20px;background:var(--pale);cursor:pointer}
+.wb-option input:before {content:"";display:block;width:18px;height:18px;border-radius:50%;background:var(--muted)}
+.wb-option input:checked {background:var(--nav-end,var(--navy));border-color:var(--nav-end,var(--navy))}
+.wb-option input:checked:before {margin-left:auto;background:white}
+.wb-option input:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+.wb-date {display:flex;gap:6px;align-items:end;min-width:0;flex-wrap:wrap}
+.wb-date label {display:grid;gap:5px;min-width:0;font-weight:700;font-size:13px}
+.wb-date input,.wb-date button {min-height:44px;min-width:0;max-width:100%}
+.wb-date input {width:154px}
+#dashboard.wb-home .dashboard-tools {grid-template-columns:minmax(260px,1fr) auto;align-items:center}
+#dashboard.wb-home .dashboard-links {grid-column:1/-1;gap:8px}
+#dashboard.wb-home .dashboard-links button {flex:1}
+#dashboard.wb-home .dashboard-pending {margin-bottom:12px}
+#dashboard.wb-home .wb-date label {color:var(--ink)}
+.tron-art #dashboard.wb-home .wb-date {color:var(--ink);--ink:#f5faff}
+.tron-art #dashboard.wb-home .wb-date input {background:var(--grid-panel);border-color:var(--grid-edge);color:var(--ink);color-scheme:dark}
+.tron-art #dashboard.wb-home .wb-date button {background:var(--grid-panel);border-color:var(--grid-cyan);color:var(--ink)}
+.wb-tools .schedule-info {display:none}
+.wb-tools .wb-date {align-items:center}
+.wb-tools .wb-date label {display:flex;align-items:center;gap:8px}
+.wb-tools .wb-date input {min-height:42px}
+.wb-tools.card {align-items:center;gap:10px}
+#scheduleList.wb-book {
+  display:grid;
+  grid-template-columns:clamp(224px,23vw,282px) minmax(0,1fr);
+  gap:16px;align-items:start;
+  scroll-margin-top:76px;
+  --wb-panel:white;
+  --wb-tint:var(--pale);
+}
+.wb-book :is(.wb-register,.wb-day) {
+  min-width:0;background:var(--wb-panel);border:1px solid var(--line);border-radius:12px;
+}
+.wb-book .wb-register {position:sticky;top:74px;overflow:hidden}
+.wb-filter {display:block;padding:10px}
+.wb-filter select {width:100%;min-height:42px;color:var(--ink);padding:7px}
+.wb-cols,.wb-dates button {display:grid;grid-template-columns:minmax(0,1fr) 44px 52px;gap:2px;align-items:center;padding:10px;text-align:left}
+.wb-cols {background:var(--wb-tint);font-size:11px;text-transform:uppercase;font-weight:700}
+.wb-cols span+span,.wb-dates b {text-align:center}
+.wb-dates {max-height:calc(100vh - 200px);overflow:auto;position:relative}
+.wb-dates button,.wb-day .wb-case {
+  background:var(--wb-panel);color:var(--ink);border:0;border-top:1px solid var(--line);
+  width:100%;border-radius:0;font-size:14px;line-height:1.4;min-height:64px;
+  box-shadow:none;transform:none;white-space:normal;overflow-wrap:anywhere;
+}
+.wb-dates button {border-left:4px solid transparent;font-variant-numeric:tabular-nums;font-weight:500}
+.wb-dates button[aria-pressed=true] {background:var(--wb-tint);border-left-color:var(--blue);color:var(--navy)}
+.wb-dates b {font-size:16px}
+.wb-book small {display:block;font-size:13px;line-height:1.45}
+.wb-dates small,.wb-case small {color:var(--muted);font-weight:400}
+.wb-book .wb-day {overflow:hidden;scroll-margin-top:78px}
+.wb-nav {display:flex;align-items:center;padding:9px 12px;gap:6px;font-weight:bold}
+.wb-nav span {margin-right:auto}
+.wb-nav button {min-height:40px;min-width:42px;padding:6px;font-size:20px}
+.wb-nav .wb-back {display:none;font-size:13px}
+#scheduleList.wb-book .session-card {border:0;border-radius:0;background:var(--wb-panel);box-shadow:none;margin:0;scroll-margin-top:72px}
+.wb-book .session-head {padding:0 14px 14px;display:block}
+.wb-book .session-date {font-size:clamp(16px,1.55vw,21px);overflow-wrap:anywhere}
+.wb-book .session-controls {margin:12px 0 0;display:flex;flex-wrap:wrap}
+.wb-book .session-controls>* {flex:0 1 auto}
+.wb-book .session-controls :is(button,summary) {min-height:40px}
+.wb-book .session-summary span {font-size:12px}
+#scheduleList.wb-book :is(.session-toggle,.collapsed-slots,.slot-list-head) {display:none}
+#scheduleList.wb-book .session-card.open .slot-grid {display:block;max-height:none;overflow:visible;padding:0}
+.wb-group {padding:9px 13px;margin:0;background:var(--wb-tint);font-size:12px;color:var(--navy);text-transform:uppercase;letter-spacing:.05em}
+.wb-day .wb-case {
+  display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1.2fr) auto 12px;gap:12px;
+  padding:12px 14px;text-align:left;align-items:center;font-weight:500;
+}
+.wb-case .badge {white-space:normal;max-width:100px;text-align:center;margin:0;justify-self:start}
+.wb-case .patient {font-size:15px}
+.wb-num {border:1px solid var(--line);border-radius:6px;padding:5px 0;font-weight:700;text-align:center;color:var(--blue)}
+.wb-book button:is(.wb-case,[data-ot]):is(:hover,:focus-visible) {background:var(--wb-tint);color:var(--navy);outline:2px solid var(--blue);outline-offset:-3px}
+#scheduleList.wb-book .slot-card-empty.slot-row {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;min-width:0;margin:0;min-height:56px;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 12px;gap:6px}
+#scheduleList.wb-book .slot-card-empty .slot-cell {padding:0;border:0}
+#scheduleList.wb-book .slot-card-empty .slot-cell:not(.slot-title):not(.slot-actions-cell),#scheduleList.wb-book .slot-card-empty .slot-cell:before {display:none}
+#scheduleList.wb-book .slot-card-empty .slot-title {gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.wb-book .slot-card-empty .slot-actions {display:flex;flex-wrap:wrap}
+.wb-book .slot-card-empty .slot-actions button {width:auto;min-height:38px}
+.wb-details h2 {margin:0;color:var(--navy)}
+#modal .wb-details .slot-row {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;gap:12px;padding:0;background:transparent;
+  color:var(--ink);border:0;overflow-wrap:anywhere
+}
+#modal .wb-details .slot-row>.slot-cell {padding:0;border:0;display:block;font-size:14px}
+#modal .wb-details .slot-row>.slot-cell:before {content:attr(data-label);display:block;color:var(--muted);font-size:12px;font-weight:bold;margin-bottom:3px}
+#modal .wb-details .slot-row :is(.slot-mobile-only,.slot-mobile-details),#modal .wb-details .slot-row>.slot-cell:is(.slot-actions-cell,.slot-title):before {display:none!important}
+#modal .wb-details .slot-title,#modal .wb-details .slot-actions-cell {grid-column:1/-1}
+#modal .wb-details .slot-row>.slot-title {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#modal .wb-details .slot-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#modal .wb-details .slot-actions button {white-space:normal;min-height:44px}
+#modal .wb-details .slot-actions .remove-slot {grid-column-end:-1}
+.tron-art main:has(.wb-book) {background:var(--grid-night);min-height:100vh}
+.tron-art #content:has(.wb-book)>.title {color:white}
+.tron-art #scheduleList.wb-book {
+  --wb-panel:var(--grid-panel);--wb-tint:#103348;--line:var(--grid-edge);
+  --ink:#f5faff;--muted:#c6dce8;--blue:var(--grid-cyan);--navy:var(--ink);
+  color:var(--ink)
+}
+.tron-art .wb-book :is(.wb-nav button,.wb-filter select,.session-controls summary) {background:var(--grid-panel);color:var(--ink);border-color:var(--line)}
+.tron-art .wb-book .session-head {background:var(--grid-panel)}
+.tron-art .wb-book .session-summary span:not(.main-availability) {color:var(--ink)}
+.tron-art .wb-book .session-controls button.mini {background:#103348;color:white}
+.tron-art .wb-book .session-controls button.danger {background:#a32030}
+.tron-art .wb-book .slot-card-empty .slot-actions button {color:#fff;background:#103348}
+.tron-art .wb-book .slot-card-empty .slot-actions .primary {background:var(--grid-cyan);color:var(--grid-night)}
+.tron-art .wb-book .slot-card-empty .slot-title {color:#123247}
+@media(max-width:1080px){
+  #dashboard.wb-home .dashboard-tools {grid-template-columns:1fr}
+  .wb-day .wb-case {grid-template-columns:35px minmax(0,1fr) auto 10px;gap:6px 9px}
+  .wb-case .wb-clinical {grid-column:2/-1;grid-row:2}
+  .wb-case .badge {font-size:10px;max-width:82px}
+}
+@media(max-width:760px){
+  #scheduleList.wb-book {display:block}
+  .wb-book .wb-register {position:static}
+  .wb-nav .wb-back {display:block;margin-right:auto}
+  .wb-nav span {display:none}
+  .wb-book .wb-dates {max-height:none}
+  .wb-book .wb-cols,.wb-book .wb-dates button {grid-template-columns:minmax(0,1fr) 60px 68px}
+  #scheduleList.wb-book:not(.wb-reading) .wb-day,#scheduleList.wb-book.wb-reading .wb-register {display:none}
+  .wb-tools .wb-date {display:none}
+  .wb-book .wb-case {padding:11px 9px;grid-template-columns:30px minmax(0,1fr) auto 8px}
+  .wb-book .wb-case .patient {font-size:14px}
+  .wb-book .wb-case small {font-size:12px}
+  .wb-book .session-head {padding-inline:10px}
+  .wb-book .session-controls>* {flex:1 1 110px}
+  .wb-book .session-controls .manage-ot[open] {flex-basis:100%}
+  .wb-book .session-controls button.mini {width:100%}
+  .wb-book .wb-case .wb-clinical {grid-column:2/-1}
+  .wb-book .wb-case .wb-num {align-self:start}
+  #modal:has(.wb-details) {align-items:end;padding:0}
+  #modal .dialog:has(.wb-details) {width:100%;max-height:89vh;max-height:89dvh;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+  #modal .wb-details .slot-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wb-date label {flex:1;min-width:0}
+  .wb-date input {width:100%}
+  #dashboard.wb-home .dashboard-links button {flex-basis:100%}
+}
+
+/* Preserve the same date register when a narrow display opens the case list. */
+#scheduleList.wb-book .session-card .slot-row.slot-card-empty .slot-title {
+  display:flex;flex-direction:row;justify-content:flex-start
+}
+#modal .wb-details .slot-row>.slot-title {justify-content:space-between;flex-direction:row;margin:0}
+#modal .wb-details .slot-actions button {font-size:14px;line-height:1.35;height:auto;padding:8px;overflow-wrap:anywhere}
+.wb-book .wb-group {display:flex;align-items:center;gap:8px}
+.wb-book .wb-group small {font-weight:500;font-size:12px;text-transform:none;letter-spacing:0}
+.wb-book .wb-nav span {font-size:14px}
+.wb-day .wb-case .badge {font-size:11px;padding:4px 7px}
+#dashboard.wb-home .wb-date {align-self:start}
+#dashboard.wb-home .wb-date label {gap:4px;line-height:20px}
+#dashboard.wb-home .wb-date input {padding:6px 9px}
+#dashboard.wb-home .wb-date button {margin:0}
+.tron-art #content:has(.wb-book) :is(.wb-tools,.special-directory) {color:var(--grid-ink,#f5faff);background:var(--grid-panel);border-color:var(--grid-edge)}
+.tron-art #content:has(.wb-book) :is(.wb-tools button.secondary,.wb-tools summary,.wb-tools input,.special-directory summary) {color:#f5faff;background:var(--grid-panel);border-color:var(--grid-edge);color-scheme:dark}
+.tron-art #content:has(.wb-book) .special-directory-row {color:var(--ink);background:white}
+.tron-art #content:has(.wb-book) .wb-tools .month-options {background:white;color:#142837}
+.tron-art #content:has(.wb-book) .wb-tools .month-options select {color:#142837}
+.tron-art #scheduleList.wb-book .slot-card-empty .slot-title {color:var(--ink)}
+.tron-art #scheduleList.wb-book .slot-card-empty .badge {color:#172c40}
+.tron-art #scheduleList.wb-book .slot-card-empty {background:var(--wb-panel);color:var(--ink)}
+.tron-art #scheduleList.wb-book .slot-card-empty .muted {color:var(--muted)}
+.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-title {color:#243449}
+.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .muted {color:#243449}
+.wb-book .wb-case .wb-clinical {line-height:1.5}
+.wb-book .wb-case .wb-clinical small {margin-top:3px}
+.wb-case .wb-clinical small:before {content:'Dx · ';font-weight:650}
+@media(min-width:761px) and (max-width:950px) {
+  #scheduleList.wb-book {grid-template-columns:216px minmax(0,1fr);gap:10px}
+}
+@media(max-width:760px){
+  #scheduleList.wb-book {width:100%;min-width:0}
+  #scheduleList.wb-book .session-card .session-controls button {padding-inline:7px;font-size:13px}
+  .wb-book .wb-day .wb-nav button {min-height:44px}
+  .wb-book .wb-case .patient {line-height:1.4}
+  .wb-book .wb-case span {min-width:0}
+  .wb-book .wb-day .wb-case .wb-clinical {font-size:14px}
+  .wb-book .wb-case .wb-clinical small {font-size:13px}
+  #modal .wb-details .slot-actions button {font-size:13px}
+  #modal .wb-details .slot-actions .remove-slot {grid-column-start:2}
+}
+
+#scheduleList.wb-book .session-card .slot-card-empty .slot-actions {gap:7px}
+#scheduleList.wb-book .session-controls {display:flex;align-items:start;flex-wrap:wrap;gap:8px}
+#scheduleList.wb-book .session-controls>:is(.mini,.manage-ot:not([open])) {width:auto;flex:0 1 auto}
+#scheduleList.wb-book .session-controls .manage-ot[open] {flex-basis:100%}
+.wb-book .session-controls .manage-ot[open] summary {max-width:200px}
+#scheduleList.wb-book .wb-case {position:relative;padding-right:18px}
+#scheduleList.wb-book .wb-case>span:last-child {font-size:20px;font-weight:600}
+#scheduleList.wb-book .wb-case .wb-num {font-size:12px}
+.wb-book .wb-dates button[data-ot] small {font-size:12px}
+@media(max-width:760px){
+  #scheduleList.wb-book .session-controls>:is(.mini,.manage-ot:not([open])) {flex:1 1 100px}
+  #scheduleList.wb-book .wb-case {padding-right:10px}
+  #scheduleList.wb-book .wb-case .badge {font-size:10px}
+  #scheduleList.wb-book .wb-case .wb-clinical {grid-column:2/-1}
+  #scheduleList.wb-book .wb-case {grid-template-columns:33px minmax(0,1fr) auto 10px}
+  #scheduleList.wb-book .session-head {gap:4px}
+  #modal .wb-details .slot-actions button {height:auto;min-height:44px}
+}
+
+/* Keep time controls readable on narrow and dark layouts. */
+.wb-book .wb-day .wb-nav button:disabled {opacity:.55}
+.wb-book .wb-case {scroll-margin:96px 0}
+.wb-book .wb-day .session-card .slot-actions {gap:8px}
+.wb-book .wb-day .slot-row.slot-card-empty .slot-actions button {min-height:44px}
+.wb-book .wb-nav {padding-bottom:5px}
+.wb-book .wb-nav span {font-size:13px;color:var(--muted)}
+.wb-book .wb-sheet .session-controls {margin-top:8px}
+.wb-book .session-date .badge {vertical-align:middle}
+@media(min-width:761px) {
+  .wb-tools .wb-date {order:1;align-items:end}
+  .wb-tools .wb-date label {display:grid;gap:2px}
+  .wb-tools .wb-date input {padding-inline:8px}
+  .wb-tools .wb-date button {margin-bottom:0}
+  .wb-tools .schedule-shortcuts {order:2;flex:0 1 auto}
+  .wb-tools .month-switch {max-width:306px;flex:1 1 256px}
+  .wb-tools .month-switch:has([open]) {max-width:none;flex-basis:100%}
+  .wb-book .wb-day .session-head {padding-top:0}
+}
+.tron-art #content:has(.wb-book) .schedule-month-footer,
+.tron-art #content:has(.wb-book) .schedule-month-footer button {
+  color:#f5faff;background:var(--grid-panel);border-color:var(--grid-edge)
+}
+.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .slot-title,
+.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty .muted {color:#243449}
+.tron-art #scheduleList.wb-book .slot-card-empty.closed-empty {background:#e2e8ee}
+.tron-art #scheduleList.wb-book .slot-card-empty .slot-actions .close-slot {background:#344d5f;border-color:#6f8ba0}
+.tron-art #scheduleList.wb-book .wb-case small {color:#ccdfec}
+
+.tron-art #scheduleList.wb-book .special-day .session-date {color:#d7b9ff}
+.tron-art #scheduleList.wb-book :is(.past,.cancelled,.holiday) .session-date {color:#ffccd1}
+.tron-art #scheduleList.wb-book .session-date em {color:#ffd5be}
+.tron-art #scheduleList.wb-book .session-summary .past-notice {color:#243449;background:#e2e8ee}
+.tron-art #scheduleList.wb-book .wb-day .manage-ot-actions .mini:not(.danger){color:var(--ink);background:var(--wb-tint)}
+@media(max-width:480px){
+  #dashboard.wb-home .wb-date input {font-size:16px}
+  .wb-book .wb-filter select {font-size:16px}
+}
