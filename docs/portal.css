@@ -27,10 +27,11 @@ body[data-theme] #login {
  color:var(--portal-ink);
 }
 #login .login-card {
+ color-scheme:light; color-scheme:only light;
  width:min(420px,100%); padding:34px 38px 26px; border:1px solid var(--portal-line);
  border-radius:24px; box-shadow:0 24px 65px #233b5212; background:#fff;
 }
-#login .login-logo{width:102px;height:126px;margin-bottom:20px}
+#login .login-logo{height:126px;margin-bottom:20px}
 #login .login-card h1{font-size:23px;line-height:1.25;letter-spacing:-.025em;color:var(--portal-ink);max-width:310px;margin:auto}
 #login .login-card>p{font-size:13px;color:var(--portal-muted);margin:12px 0 24px}
 #login .login-card label{font-size:12px;font-weight:650;color:var(--portal-ink);margin-top:18px}
@@ -41,4 +42,4 @@ body[data-theme] #login {
 #login .login-card .primary:focus-visible{outline:3px solid var(--portal-accent);outline-offset:3px}
 #login .message{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:520px){body[data-theme] #login{padding:24px 16px}#login .login-card{padding:28px 26px 22px;border-radius:22px}#login .login-card h1{font-size:22px}}
-@media(max-height:650px){body[data-theme] #login{padding:20px 16px}#login .login-logo{width:74px;height:92px;margin-bottom:12px}}
+@media(max-height:650px){body[data-theme] #login{padding:20px 16px}#login .login-logo{height:92px;margin-bottom:12px}}

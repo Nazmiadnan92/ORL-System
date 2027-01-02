@@ -2,6 +2,11 @@
 
 This changelog records user-visible changes and major maintenance milestones in GitHub history. The dates refer to repository changes.
 
+## 2027-01-02 — 113
+
+- Paired each of the 14 sidebar gradients with a horizontal two-tone top bar. GTA VI fades from pink to peach and TRON from glacier blue to cyan. Workspace backgrounds, role access and selected account themes stay the same.
+- Removed the two elliptical masks from the sign-in crest. The logo keeps its original aspect ratio in portrait and landscape, with a light form surface when the phone uses dark mode.
+
 ## 2027-01-02 — 112
 
 - Restored the GTA VI pink header and original purple sidebar gradient. All 14 themes now pair a lighter top bar with a darker sidebar gradient, dark text and matching search, menu and sign-out controls.

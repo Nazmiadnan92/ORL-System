@@ -38,6 +38,21 @@ test('soft login and maintenance palettes match across all themes, mobile layout
   });
   assert.equal(await page.locator('.maintenance-art img').getAttribute('src'),null,'decorative image is not requested during normal login');
   await page.locator('.login-logo').evaluate(img=>img.decode());
+  // A phone in dark mode must still show the crest's entire source rectangle.
+  for(const [width,height] of [[320,568],[390,844],[844,390]]){
+    await page.setViewportSize({width,height});
+    for(const colorScheme of ['dark','light']){
+      await page.emulateMedia({colorScheme});
+      const intact=await page.locator('.login-logo').evaluate(img=>{
+        const css=getComputedStyle(img),box=img.getBoundingClientRect();
+        const expected=box.height*img.naturalWidth/img.naturalHeight;
+        return box.height>0 && box.top>=0 && box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight &&
+          Math.abs(box.width-expected)<1 && css.objectFit==='contain' && css.clipPath==='none' && css.borderRadius==='0px';
+      });
+      assert.ok(intact,'Uncropped sign-in logo '+width+' '+colorScheme);
+    }
+  }
+  await page.setViewportSize({width:1366,height:1000});
   const originalClinical={OCEAN:'rgb(0, 99, 178)',TAUPE:'rgb(129, 88, 84)',RUBY:'rgb(164, 25, 61)',ROSE:'rgb(106, 123, 162)',PURPLE:'rgb(21, 114, 70)'};
   for(const theme of themes){
    await page.evaluate(t=>{document.body.dataset.theme=t;notice.enabled=false;return controller.refresh()},theme);

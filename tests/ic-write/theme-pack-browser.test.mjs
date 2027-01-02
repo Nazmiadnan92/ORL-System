@@ -81,10 +81,13 @@ test('theme picker saves named personal themes and fits narrow screens',async()=
         const active=getComputedStyle(document.querySelector('#nav button.active'));
         const action=getComputedStyle(document.querySelector('#passwordForm button.primary'));
         const sidebar=getComputedStyle(document.querySelector('#app aside'));
-        const result={gradient:sidebar.backgroundImage,date:colour('--theme-date'),active:active.color,ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:active.backgroundColor,header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
+        const result={bar:header.backgroundImage,barEnd:colour('--theme-header-end'),gradient:sidebar.backgroundImage,date:colour('--theme-date'),active:active.color,ink:colour('--ink'),bg:colour('--bg'),start:colour('--nav-start'),end:colour('--nav-end'),navy:colour('--navy'),blue:colour('--blue'),pale:colour('--pale'),accent:active.backgroundColor,header:header.backgroundColor,headerText:header.color,action:action.backgroundColor,actionText:action.color};swatch.remove();return result;
       });
       const contrast=(a,b)=>{const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
       assert.ok(colours.gradient.includes('linear-gradient(')&&colours.gradient.includes(colours.start)&&colours.gradient.includes(colours.end),id+' sidebar gradient');
+      assert.ok(colours.bar.includes('linear-gradient(90deg')&&colours.bar.includes(colours.header)&&colours.bar.includes(colours.barEnd),id+' horizontal header gradient');
+      assert.notEqual(colours.header,colours.barEnd,id+' two header tones');
+      assert.ok(contrast(colours.headerText,colours.barEnd)>=4.5,id+' account controls contrast');
       assert.notEqual(colours.start,colours.end,id+' two sidebar tones');
       assert.ok(contrast(colours.header,colours.start)>=3,id+' top bar and sidebar separation');
       if(id==='GTA6')assert.deepEqual([colours.start,colours.end,colours.header],['rgb(114, 36, 109)','rgb(70, 29, 99)','rgb(243, 161, 170)']);

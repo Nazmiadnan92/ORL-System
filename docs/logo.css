@@ -1,11 +1,11 @@
 .login-logo {
   display: block;
-  width: 154px;
+  width: auto;
   height: 190px;
   object-fit: contain;
   margin: 0 auto 12px;
-  border-radius: 50%;
-  clip-path: ellipse(49% 49% at 50% 50%);
+  background-color: white;
+  max-width: 100%;
 }
 
 .brand {
@@ -35,7 +35,6 @@
 
 @media (max-width: 600px) {
   .login-logo {
-    width: 126px;
     height: 155px;
   }
 
